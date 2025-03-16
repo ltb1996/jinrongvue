@@ -2,7 +2,7 @@
   <div class="login-container">
     <video id="v1" autoplay muted loop class="background-video">
       <source
-        src="https://sf3-cdn-tos.toutiaostatic.com/obj/mp/welcome-video.mp4"
+        src="../assets/img/syxyjianyao.mp4"
       />
     </video>
     <div class="login-title"></div>
