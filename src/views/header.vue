@@ -54,7 +54,7 @@ timeFn();
     <div class="guang"></div>
     <div class="d-flex jc-center">
       <div class="title">
-        <span class="title-text">基于Vue.js的金融数据可视化平台</span>
+        <span class="title-text">USY金融数据可视化平台</span>
       </div>
     </div>
     <div class="timers" v-show="showContent">
