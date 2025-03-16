@@ -156,7 +156,7 @@ export default {
   user-select: none;
   margin-bottom: 25px;
   padding-top: 24px;
-  margin-left: 430px;
+  margin-left: 500px;
 }
 .navbar .center .navlink {
   display: flex;
