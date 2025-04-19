@@ -318,7 +318,7 @@ onMounted(() => {
 
 .jump-button {
   position: absolute;
-  bottom: 30px;
+  bottom: 62px;
   right: 100px;
   z-index: 2;
 }

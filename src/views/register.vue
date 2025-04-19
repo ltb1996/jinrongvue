@@ -2,7 +2,7 @@
   <div class="login-container">
     <video id="v1" autoplay muted loop class="background-video">
       <source
-        src="https://lf1-cdn-tos.bytescm.com/obj/cdn-static-resource/toutiao/xigua_cdn/xigua_video.mp4"
+        src="../assets/img/syxyjianyao.mp4"
       />
     </video>
     <div class="login-title"></div>
