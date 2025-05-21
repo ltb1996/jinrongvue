@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, inject, watch, type Ref } from "vue";
+import { ref, onMounted, inject, watch, type Ref, onBeforeUnmount } from "vue";
 import { alarmNum } from "@/api";
 import { graphic } from "echarts/core";
 import { ElMessage } from "element-plus";
@@ -7,6 +7,12 @@ import BorderBox13 from "@/components/datav/border-box-13";
 
 const option = ref({});
 const uploadedData = inject<Ref<any[]>>('uploadedData');
+const animationTimer = ref<number | null>(null);
+const originalData = ref<{xData: any[], yData: any[], yData2: any[]}>({
+  xData: [],
+  yData: [],
+  yData2: []
+});
 
 const getData = () => {
   // 如果有上传的数据，使用上传的数据
@@ -17,6 +23,8 @@ const getData = () => {
     const numOneValues = limitedData.map((item: any) => Number(item.numone) || 0);
     const numTwoValues = limitedData.map((item: any) => Number(item.numtwo) || 0);
     setOption(dates, numOneValues, numTwoValues);
+    // 设置完数据后启动波浪动画
+    startWaveAnimation();
   } else {
     // 否则使用原有的 API 数据
     alarmNum()
@@ -27,6 +35,8 @@ const getData = () => {
           const numList = res.data.numList.slice(0, 6);
           const numList2 = res.data.numList2.slice(0, 6);
           setOption(dates, numList, numList2);
+          // 设置完数据后启动波浪动画
+          startWaveAnimation();
         } else {
           ElMessage({
             message: res.msg,
@@ -48,6 +58,13 @@ watch(() => uploadedData?.value, (newVal) => {
 }, { deep: true });
 
 const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
+  // 保存原始数据，用于动画
+  originalData.value = {
+    xData: [...xData],
+    yData: [...yData],
+    yData2: [...yData2]
+  };
+  
   option.value = {
     xAxis: {
       type: "category",
@@ -102,6 +119,21 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
       textStyle: {
         color: "#FFF",
       },
+      formatter: function(params: any) {
+        // 自定义tooltip内容，只显示整数
+        let result = params[0].name + '<br/>';
+        
+        // 遍历所有数据系列
+        params.forEach((item: any) => {
+          // 使用Math.round取整
+          const roundedValue = Math.round(item.value);
+          // 构建只有整数的提示内容
+          const marker = `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:10px;height:10px;background-color:${item.color};"></span>`;
+          result += marker + item.seriesName + '：' + roundedValue + '<br/>';
+        });
+        
+        return result;
+      }
     },
     grid: {
       //布局
@@ -113,14 +145,24 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
       containLabel: true,
       borderColor: "#1F63A3",
     },
+    // 添加动画相关配置
+    animation: true,
+    animationDuration: 1000,
+    animationEasing: 'cubicInOut',
     series: [
       {
         data: yData,
         type: "line",
         smooth: true,
         symbol: "none", //去除点
-        name: "1数量",
+        name: "1",
         color: "rgba(252,144,16,.7)",
+        // 增强线条效果
+        lineStyle: {
+          width: 3,
+          shadowColor: 'rgba(252,144,16,.5)',
+          shadowBlur: 5
+        },
         areaStyle: {
           //右，下，左，上
           color: new graphic.LinearGradient(
@@ -141,53 +183,21 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
             false
           ),
         },
-        markPoint: {
-          data: [
-            {
-              name: "最大值",
-              type: "max",
-              valueDim: "y",
-              symbol: "rect",
-              symbolSize: [60, 26],
-              symbolOffset: [0, -20],
-              itemStyle: {
-                color: "rgba(0,0,0,0)",
-              },
-              label: {
-                color: "#FC9010",
-                backgroundColor: "rgba(252,144,16,0.1)",
-                borderRadius: 6,
-                padding: [7, 14],
-                borderWidth: 0.5,
-                borderColor: "rgba(252,144,16,.5)",
-                formatter: "1：{c}",
-              },
-            },
-            {
-              name: "最大值",
-              type: "max",
-              valueDim: "y",
-              symbol: "circle",
-              symbolSize: 6,
-              itemStyle: {
-                color: "#FC9010",
-                shadowColor: "#FC9010",
-                shadowBlur: 8,
-              },
-              label: {
-                formatter: "",
-              },
-            },
-          ],
-        },
+        // 移除标记点配置
       },
       {
         data: yData2,
         type: "line",
         smooth: true,
         symbol: "none", //去除点
-        name: "2数量",
+        name: "2",
         color: "rgba(9,202,243,.7)",
+        // 增强线条效果
+        lineStyle: {
+          width: 3,
+          shadowColor: 'rgba(9,202,243,.5)',
+          shadowBlur: 5
+        },
         areaStyle: {
           //右，下，左，上
           color: new graphic.LinearGradient(
@@ -208,53 +218,60 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
             false
           ),
         },
-        markPoint: {
-          data: [
-            {
-              name: "最大值",
-              type: "max",
-              valueDim: "y",
-              symbol: "rect",
-              symbolSize: [60, 26],
-              symbolOffset: [0, -20],
-              itemStyle: {
-                color: "rgba(0,0,0,0)",
-              },
-              label: {
-                color: "#09CAF3",
-                backgroundColor: "rgba(9,202,243,0.1)",
-
-                borderRadius: 6,
-                borderColor: "rgba(9,202,243,.5)",
-                padding: [7, 14],
-                formatter: "2：{c}",
-                borderWidth: 0.5,
-              },
-            },
-            {
-              name: "最大值",
-              type: "max",
-              valueDim: "y",
-              symbol: "circle",
-              symbolSize: 6,
-              itemStyle: {
-                color: "#09CAF3",
-                shadowColor: "#09CAF3",
-                shadowBlur: 8,
-              },
-              label: {
-                formatter: "",
-              },
-            },
-          ],
-        },
+        // 移除标记点配置
       },
     ],
   };
 };
 
+// 创建波浪动画效果
+const startWaveAnimation = () => {
+  // 清除可能存在的之前的定时器
+  if (animationTimer.value) {
+    clearInterval(animationTimer.value);
+  }
+  
+  let phase = 0;
+  
+  // 创建定时器实现波浪动画
+  animationTimer.value = window.setInterval(() => {
+    phase += 0.2; // 控制波浪速度
+    
+    if (!originalData.value.yData.length || !originalData.value.yData2.length) {
+      return;
+    }
+    
+    // 使用正弦函数给数据添加波动效果
+    const newData1 = originalData.value.yData.map((val, idx) => {
+      return val + Math.sin(idx + phase) * 20; // 振幅为20
+    });
+    
+    const newData2 = originalData.value.yData2.map((val, idx) => {
+      return val + Math.cos(idx + phase) * 20; // 使用余弦使两条线波浪错开
+    });
+    
+    // 更新图表数据
+    // 使用类型断言完全解决TypeScript错误
+    const chartOption = option.value as any;
+    if (chartOption && chartOption.series) {
+      // 更新线条数据
+      chartOption.series[0].data = newData1;
+      chartOption.series[1].data = newData2;
+      
+      // 移除标记点更新逻辑
+    }
+  }, 150); // 每100毫秒更新一次，让动画更流畅
+};
+
 onMounted(() => {
   getData();
+});
+
+onBeforeUnmount(() => {
+  // 组件销毁前清除定时器
+  if (animationTimer.value) {
+    clearInterval(animationTimer.value);
+  }
 });
 </script>
 

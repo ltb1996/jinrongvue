@@ -120,7 +120,7 @@ const handleFileChange = (file: any) => {
       </ItemWrap>
     </div>
     <div class="contetn_center">
-      <CenterMap class="contetn_center_top" title="曲线数据" />
+      <CenterMap class="contetn_center_top" title="" />
       <ItemWrap class="contetn_center-bottom" title="放款情况统计">
         <CenterBottom />
       </ItemWrap>
