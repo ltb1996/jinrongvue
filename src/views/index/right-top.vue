@@ -270,7 +270,7 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
       }
     },
     legend: {
-      data: ['其他学院', '盛宝学院'],
+      data: ['2024年', '2025年'],
       textStyle: {
         color: '#7EB7FD'
       },
@@ -282,6 +282,7 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
         name: item,
         max: Math.max(...[...lastSixY, ...lastSixY2]) * 1.0
       })),
+      nameGap: 8,
       splitArea: {
         areaStyle: {
           color: ['rgba(114, 172, 209, 0.2)',
@@ -314,7 +315,7 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
         data: [
           {
             value: lastSixY,
-            name: '其他学院',
+            name: '2024年',
             symbolSize: 6,
             lineStyle: {
               width: 2,
@@ -326,7 +327,7 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
           },
           {
             value: lastSixY2,
-            name: '盛宝学院',
+            name: '2025年',
             symbolSize: 6,
             lineStyle: {
               width: 2,

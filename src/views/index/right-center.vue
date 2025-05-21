@@ -6,7 +6,7 @@ import { ElMessage } from "element-plus";
 
 const config = ref({
   showValue: true,
-  unit: "人",
+  unit: "万元",
 });
 const data = ref([]);
 const getData = () => {

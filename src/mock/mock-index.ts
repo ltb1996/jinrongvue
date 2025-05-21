@@ -115,12 +115,12 @@ export default [
         success: true,
         data: {
           dateList: [
-            "教授人数",
-            "副教授人数",
-            "讲师人数",
-            "博士学位",
-            "硕士学位",
-            "国家级人才",
+            "战略",
+            "生态",
+            "应用",
+            "数据",
+            "技术",
+            "组织",
           ],
           numList: [35, 45,44, 50, 80, 60], // 盛宝学院数据
           numList2: [50, 78, 60, 80, 100, 63], // 三亚学院数据
@@ -152,14 +152,14 @@ export default [
       // }
       // return a
       const data = [
-        { value: 352, name: "国际经济与贸易" },
-        { value: 325, name: "保险学(保险科技)" },
-        { value: 252, name: "经济与金融" },
-        { value: 347, name: "金融科技" },
-        { value: 580, name: "数字经济" },
-        { value: 256, name: "投资学" },
-        { value: 101, name: "区块链工程" },
-        { value: 123, name: "国贸(中外合办)" },
+        { value: 352, name: "贷智通" },
+        { value: 325, name: "供应链贷余通" },
+        { value: 252, name: "动态贷管" },
+        { value: 347, name: "贷云析" },
+        { value: 580, name: "余利宝" },
+        { value: 256, name: "跨境贷余通" },
+        { value: 101, name: "绿色贷余宝" },
+        { value: 123, name: "贷余预警卫士" },
       ];
 
       return {

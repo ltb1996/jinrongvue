@@ -262,7 +262,7 @@ onMounted(() => {
   <div class="centermap">
     <div class="maptitle">
       <div class="zuo"></div>
-      <span class="titletext">数据主列表图</span> 
+      <span class="titletext">实时流量检测</span> 
       <div class="you"></div>
     </div>
     <div class="mapwrap">

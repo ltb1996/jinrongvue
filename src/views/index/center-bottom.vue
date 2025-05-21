@@ -36,7 +36,7 @@ const setOption = async (newData: any) => {
         var result = params[0].name + "<br>";
         params.forEach(function (item: any) {
           if (item.value) {
-            if (item.seriesName == "新能源占比") {
+            if (item.seriesName == "新增放款占比") {
               result += item.marker + " " + item.seriesName + " : " + item.value + "%</br>";
             } else {
               result += item.marker + " " + item.seriesName + " : " + item.value + "个</br>";
@@ -49,7 +49,7 @@ const setOption = async (newData: any) => {
       },
     },
     legend: {
-      data: ["月总销量", "新能源销量", "新能源占比"],
+      data: ["贷款余额", "新增放款", "新增放款占比"],
       textStyle: {
         color: "#B4B4B4",
       },
@@ -99,7 +99,7 @@ const setOption = async (newData: any) => {
     ],
     series: [
       {
-        name: "月总销量",
+        name: "贷款余额",
         type: "bar",
         barWidth: 10,
         itemStyle: {
@@ -112,7 +112,7 @@ const setOption = async (newData: any) => {
         data: newData.barData,
       },
       {
-        name: "新能源销量",
+        name: "新增放款",
         type: "bar",
         // barGap: "-100%",
         barWidth: 10,
@@ -128,7 +128,7 @@ const setOption = async (newData: any) => {
         data: newData.lineData,
       },
       {
-        name: "新能源占比",
+        name: "新增放款占比",
         type: "line",
         smooth: true,
         showAllSymbol: true,

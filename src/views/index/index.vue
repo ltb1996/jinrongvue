@@ -105,15 +105,15 @@ const handleFileChange = (file: any) => {
           </el-button>
         </el-upload>
       </div>
-      <ItemWrap class="contetn_left-top contetn_lr-item" title="三亚学院人数统计">
+      <ItemWrap class="contetn_left-top contetn_lr-item" title="中国银行客户统计">
         <LeftTop />
       </ItemWrap>
-      <ItemWrap class="contetn_left-center contetn_lr-item" title="三亚学院用户总览">
+      <ItemWrap class="contetn_left-center contetn_lr-item" title="中国银行交易金额分布">
         <LeftCenter />
       </ItemWrap>
       <ItemWrap
         class="contetn_left-bottom contetn_lr-item"
-        title="数据统计图1"
+        title="数据统计图"
         style="padding: 0 10px 16px 10px"
       >
         <LeftBottom />
@@ -121,22 +121,22 @@ const handleFileChange = (file: any) => {
     </div>
     <div class="contetn_center">
       <CenterMap class="contetn_center_top" title="曲线数据" />
-      <ItemWrap class="contetn_center-bottom" title="吉利集团新能源半年销量">
+      <ItemWrap class="contetn_center-bottom" title="放款情况统计">
         <CenterBottom />
       </ItemWrap>
     </div>
     <div class="contetn_right">
-      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="盛宝学院师资力量雷达数据">
+      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="金融科技发展能力雷达图">
         <RightTop />
       </ItemWrap>
       <ItemWrap
         class="contetn_left-bottom contetn_lr-item"
-        title="盛宝学院专业人数(TOP8)"
+        title="产品户均贷款余额"
         style="padding: 0 10px 16px 10px"
       >
         <RightCenter />
       </ItemWrap>
-      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="数据统计图2">
+      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="数据统计图">
         <RightBottom />
       </ItemWrap>
     </div>

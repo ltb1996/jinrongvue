@@ -69,7 +69,7 @@ const setOption = () => {
     },
     series: [
       {
-        name: "用户总览",
+        name: "交易总览",
         type: "pie",
         radius: ["40%", "70%"],
         // avoidLabelOverlap: false,
@@ -117,14 +117,14 @@ const setOption = () => {
         data: [
           {
             value: state.onlineNum,
-            name: "在校生",
+            name: "对公交易",
             itemStyle: {
               color: echartsGraphic(["#0BFC7F", "#A3FDE0"]),
             },
           },
           {
             value: state.offlineNum,
-            name: "专任教师",
+            name: "零售交易",
             itemStyle: {
               // color: echartsGraphic(["#A0A0A0", "#DBDFDD"]),
               color: echartsGraphic(["#F4023C", "#FB6CB7"]),
@@ -139,7 +139,7 @@ const setOption = () => {
           // },
           {
             value: state.alarmNum,
-            name: "非专任教师",
+            name: "金融市场交易",
             itemStyle: {
               // color: echartsGraphic(["#F4023C", "#FB6CB7"]),
               color: echartsGraphic(["#A0A0A0", "#DBDFDD"]),

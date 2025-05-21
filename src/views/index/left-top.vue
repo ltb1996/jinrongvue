@@ -37,25 +37,25 @@ getData();
       <div class="user_Overview_nums allnum">
         <CountUp :endVal="state.totalNum" :duration="duration" />
       </div>
-      <p>在校生人数</p>
+      <p>高净值客户</p>
     </li>
     <li class="user_Overview-item" style="color: #07f7a8">
       <div class="user_Overview_nums online">
         <CountUp :endVal="state.onlineNum" :duration="duration" />
       </div>
-      <p>有学籍人数</p>
+      <p>普通个人客户</p>
     </li>
     <li class="user_Overview-item" style="color: #e3b337">
       <div class="user_Overview_nums offline">
         <CountUp :endVal="state.offlineNum" :duration="duration" />
       </div>
-      <p>异动人数</p>
+      <p>私人银行客户</p>
     </li>
     <li class="user_Overview-item" style="color: #f5023d">
       <div class="user_Overview_nums laramnum">
         <CountUp :endVal="state.alarmNum" :duration="duration" />
       </div>
-      <p>无学籍人数</p>
+      <p>年轻客群</p>
     </li>
   </ul>
 </template>
