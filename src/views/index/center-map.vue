@@ -106,12 +106,10 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
         fontWeight: "500",
         fontSize: 12,
         margin: 8,
-        interval: 0
       },
       axisTick: {
-        alignWithLabel: true
-      },
-      splitNumber: 5
+        show: false
+      }
     },
     yAxis: {
       type: "value",
@@ -160,11 +158,11 @@ const setOption = async (xData: any[], yData: any[], yData2: any[]) => {
     grid: {
       //布局
       show: true,
-      left: "10px",
-      right: "39px",
-      bottom: "10px",
+      left: "50px",
+      right: "20px",
+      bottom: "30px",
       top: "32px",
-      containLabel: true,
+      containLabel: false,
       borderColor: "#1F63A3",
     },
     // 加速初始化动画，使图表快速呈现
