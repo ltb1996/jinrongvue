@@ -24,7 +24,7 @@ const weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "�
 // 计算当前是第几周
 const currentWeek = () => {
   // 设置学期开始日期，这里以2024年春季学期为例
-  const termStartDate = dayjs('2025-02-24'); // 可以根据实际情况修改开学日期
+  const termStartDate = dayjs('2025-09-11'); // 可以根据实际情况修改开学日期
   const today = dayjs();
   // 如果当前日期在学期开始日期之前，返回0
   if (today.isBefore(termStartDate)) {
@@ -122,6 +122,7 @@ timeFn();
       height: 20px;
       cursor: pointer;
       margin-left: 12px;
+
       img {
         width: 100%;
         height: 100%;
@@ -129,6 +130,7 @@ timeFn();
     }
   }
 }
+
 .title {
   position: relative;
   // width: 500px;
@@ -143,12 +145,10 @@ timeFn();
     font-weight: 900;
     letter-spacing: 6px;
     width: 100%;
-    background: linear-gradient(
-      92deg,
-      #0072ff 0%,
-      #00eaff 48.8525390625%,
-      #01aaff 100%
-    );
+    background: linear-gradient(92deg,
+        #0072ff 0%,
+        #00eaff 48.8525390625%,
+        #01aaff 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
