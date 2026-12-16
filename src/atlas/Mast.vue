@@ -35,7 +35,7 @@ const links = [
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: 78px;
+  min-height: clamp(57px,8.2svh,78px);
   border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   font-size: 15px;
 }
@@ -77,7 +77,7 @@ nav .active:after {
 @media (max-width: 740px) {
   .mast {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 53px 42px;
+    grid-template-rows: 42px 36px;
     font-size: 14px;
   }
   nav {

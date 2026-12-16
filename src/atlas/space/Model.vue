@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, reactive, shallowRef, watch } from 'vue'
+import type { Specimen } from '../lab/lessons'
+import type { CameraState } from './bench'
+const props = defineProps<{ data: Specimen; intro: boolean }>()
+const emit = defineEmits<{ pick: [part: number]; adjust: [day: number, value: number] }>()
+const canvas = shallowRef<HTMLCanvasElement>(),
+  lost = shallowRef(false)
+const view = reactive<CameraState>({ zoom: 1, pitch: 0, yaw: 0, split: !props.intro, focus: -1 })
+let engine: ReturnType<typeof import('./bench').bench> | undefined
+function end() {
+  engine?.destroy()
+  engine = undefined
+}
+function fallback() {
+  lost.value = true
+  end()
+}
+onMounted(async () => {
+  try {
+    const { bench } = await import('./bench')
+    await new Promise(requestAnimationFrame)
+    if (canvas.value) engine = bench(canvas.value, view, () => props.data, fallback)
+  } catch {
+    fallback()
+  }
+})
+onBeforeUnmount(end)
+watch(
+  () => props.data,
+  () => engine?.wake(),
+)
+watch(view, () => engine?.wake())
+watch(
+  () => props.intro,
+  () => reset(),
+)
+watch(
+  () => props.data.topic,
+  () => {
+    view.focus = props.data.topic
+    view.zoom = 1.06
+    view.split = true
+  },
+)
+let drag: { x: number; y: number; id: number; angle: number; pitch: number; hit: number } | undefined
+function start(e: PointerEvent) {
+  if (!e.isPrimary || e.button !== 0) return
+  const hit = props.data.kind === 3 ? (engine?.pick(e.clientX, e.clientY) ?? -1) : -1
+  drag = { hit, x: e.clientX, y: e.clientY, id: e.pointerId, angle: view.yaw, pitch: view.pitch }
+  canvas.value?.setPointerCapture(e.pointerId)
+}
+function rotate(e: PointerEvent) {
+  if (drag?.id !== e.pointerId) return
+  if (drag.hit >= 10) {
+    if (Math.abs(e.clientY - drag.y) > 4) {
+      const day = drag.hit - 10,
+        value = engine?.ordinate(e.clientX, e.clientY, day)
+      if (value != null) emit('adjust', day, value)
+    }
+    return
+  }
+  view.yaw = drag.angle - (e.clientX - drag.x) * 0.008
+  view.pitch = Math.max(-1, Math.min(0.94, drag.pitch + (e.clientY - drag.y) * 0.007))
+}
+function release(e: PointerEvent) {
+  if (!drag || drag.id !== e.pointerId) return
+  const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
+  drag = undefined
+  if (d > 6) return
+  const hit = engine?.pick(e.clientX, e.clientY) ?? -1
+  if (hit === -1) {
+    reset()
+    return
+  }
+  emit('pick', hit)
+  view.focus = hit >= 10 ? 1 : hit
+  view.zoom = 1.32
+  view.split = true
+}
+function reset(split = !props.intro) {
+  Object.assign(view, { zoom: 1, yaw: 0, pitch: 0, focus: -1, split })
+}
+defineExpose({ reset })
+</script>
+<template>
+  <div class="specimen">
+    <canvas
+      v-if="!lost"
+      ref="canvas"
+      tabindex="0"
+      aria-label="三维教学模型，可拖动旋转，点击部件聚焦"
+      @pointerdown="start"
+      @pointermove="rotate"
+      @pointerup="release"
+      @pointercancel="drag = undefined"
+      @keydown.left.prevent="view.yaw += 0.2"
+      @keydown.right.prevent="view.yaw -= 0.2"
+      @keydown.home.prevent="reset()"
+    />
+    <div v-if="lost" class="flat">
+      <span>平面交互视图</span>
+      <button
+        v-for="(n, i) in data.tags"
+        :key="i"
+        :aria-pressed="data.topic === i"
+        @click="emit('pick', i)"
+      >
+        {{ n }}
+      </button>
+    </div>
+    <div class="adjust" v-else>
+      <button @click="reset(!view.split)">{{ view.split ? '合拢' : '拆开' }}</button>
+      <button aria-label="向左旋转" @click="view.yaw += 0.42">↶</button>
+      <button aria-label="缩小" @click="view.zoom = Math.max(0.66, view.zoom - 0.2)">−</button>
+      <button aria-label="放大" @click="view.zoom = Math.min(2.35, view.zoom + 0.2)">＋</button>
+      <button @click="reset()">复位</button>
+    </div>
+  </div>
+</template>
+<style scoped>
+.specimen {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 88%, #101f50a6, transparent 32%),
+    radial-gradient(ellipse at 64% 18%, #778be7 0%, #415baf 41%, #172e73 84%);
+  color: white;
+  isolation: isolate;
+  border-radius: 20px;
+  view-transition-name: artifact;
+}
+canvas {
+  position: absolute;
+  width: 100%;
+  height: calc(100% - 44px);
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+.adjust {
+  position: absolute;
+  bottom: 7px;
+  display: flex;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 26px;
+  background: #0c1c47bb;
+  padding: 2px 8px;
+}
+button {
+  white-space: nowrap;
+  min-width: 40px;
+  padding: 6px 10px;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 24px;
+}
+button:hover,
+[aria-pressed='true'] {
+  background: #a2f6d3;
+  color: #13235a;
+}
+.flat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1em;
+  height: 100%;
+}
+.flat span {
+  width: 100%;
+  text-align: center;
+}
+</style>

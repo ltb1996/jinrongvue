@@ -2,18 +2,17 @@
 import { computed, reactive, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Mast from '../atlas/Mast.vue'
-import Plate from '../atlas/Plate.vue'
+import Lesson from '../atlas/lab/Lesson.vue'
 import Experiment from '../atlas/lab/Experiment.vue'
 import Exam from '../atlas/lab/Exam.vue'
-import { labContent, labIntros, labTheories } from '../atlas/practice'
+import { labContent } from '../atlas/practice'
 const route = useRoute(),
   router = useRouter()
 const steps = ['技术介绍', '技术理论', '技术实现', '技术习题']
 const id = computed(() => Number(route.params.id))
 const step = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.step))))
 const lab = computed(() => labContent[id.value - 1])
-const intro = computed(() => labIntros[lab.value.title]),
-  theory = computed(() => labTheories[lab.value.title])
+const series = shallowRef<number[]>()
 const answers = reactive<Record<number, number>[]>(labContent.map(() => ({})))
 const locked = shallowRef(false)
 function choose(q: number, i: number) {
@@ -61,30 +60,16 @@ async function go(section: number) {
           {{ name }}
         </button>
       </nav>
-      <div class="page" tabindex="-1" :key="id + '-' + step">
-        <section class="part" v-if="step === 0">
-          <article>
-            <h2>{{ intro.title }}</h2>
-            <p class="prose">{{ intro.description }}</p>
-            <ul>
-              <li v-for="text in intro.features" :key="text">{{ text }}</li>
-            </ul>
-          </article>
-          <figure>
-            <Plate :src="intro.image" :alt="intro.biaoti + '架构图'" />
-            <figcaption>{{ intro.biaoti }} 架构图</figcaption>
-          </figure>
-        </section>
-        <template v-else-if="step === 1"
-          ><h2>{{ theory.title }}</h2>
-          <section v-for="(item, i) in theory.principles" :key="item.name" class="part principle">
-            <div>
-              <h3>{{ i + 1 }}　{{ item.name }}</h3>
-              <p class="prose">{{ item.description }}</p>
-            </div>
-            <Plate :src="item.vuedetailimg" :alt="item.name" /></section
-        ></template>
-        <Experiment v-else-if="step === 2" :id="id" />
+      <div class="page" tabindex="-1" :key="id">
+        <Lesson
+          :series="series"
+          v-if="step < 2"
+          :id="id"
+          :intro="step === 0"
+          @theory="go(1)"
+          @series="series = $event"
+        />
+        <Experiment v-else-if="step === 2" :id="id" :series="series" />
         <Exam
           v-else
           :id="id"
@@ -110,20 +95,20 @@ async function go(section: number) {
 </template>
 <style scoped>
 .wrap {
-  padding-block: 32px calc(116px + env(safe-area-inset-bottom));
-  max-width: 1520px;
+  max-width: 1550px;
+  padding-block: clamp(12px, 2vh, 28px);
 }
 h1 {
-  font-size: clamp(20px, 2vw, 32px);
   margin-right: auto;
+  font-size: clamp(19px, 1.8vw, 32px);
 }
 nav {
-  margin: 28px 0 36px;
   display: flex;
+  margin: 1vh 0 2vh;
   border-bottom: 1px solid var(--line);
 }
 nav button {
-  padding: 14px 0;
+  padding: 10px 0;
   flex: 1;
   color: var(--quiet);
   border-bottom: 3px solid transparent;
@@ -134,95 +119,68 @@ nav button:hover {
   border-color: var(--blue);
   font-weight: bold;
 }
-.part {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5%;
-  align-items: start;
-}
-h2 {
-  font-size: clamp(24px, 2.5vw, 43px);
-}
-.principle {
-  padding-block: 36px;
-  border-bottom: 1px solid var(--line);
-}
-h3 {
-  font-size: 22px;
-  color: var(--blue);
-}
-.prose {
-  margin-top: 20px;
-}
-li {
-  margin-bottom: 14px;
-  line-height: 1.85;
-}
-ul {
-  padding-left: 1.2em;
-}
-figcaption {
-  margin-top: 10px;
-  color: var(--quiet);
-}
 .page {
   outline: none;
-  animation: paper 0.43s cubic-bezier(0.25, 0.84, 0.26, 1);
 }
-@keyframes paper {
-  from {
-    opacity: 0.35;
-    transform: translateY(18px);
-  }
+main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.wrap {
+  width: 100%;
 }
 footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #fff;
+  background: white;
+  margin-top: auto;
   border-top: 1px solid var(--line);
-  z-index: 5;
   padding-bottom: env(safe-area-inset-bottom);
 }
 footer > div {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  max-width: 1520px;
+  align-items: center;
+  max-width: 1550px;
+  padding: 10px var(--edge);
   margin: auto;
-  padding: 12px var(--edge);
 }
 footer span {
   font-size: 14px;
 }
-@media (max-width: 840px) {
-  .part {
-    display: block;
-  }
-  .part > :last-child {
-    margin-top: 24px;
+@media (max-height: 800px), (max-width: 880px) {
+  .wrap {
+    padding-block: 10px;
   }
   nav {
-    margin: 18px 0 24px;
+    margin: 6px 0 10px;
   }
+  nav button {
+    padding: 7px 0;
+  }
+  footer > div {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .row,
   nav button {
     font-size: 14px;
   }
   .row {
-    font-size: 14px;
+    gap: 6px;
   }
   h1 {
-    font-size: 18px;
-  }
-  footer button {
-    padding: 10px 13px;
+    font-size: 17px;
   }
   footer span {
     font-size: 12px;
   }
+  footer button {
+    padding: 8px 12px;
+    min-height: 40px;
+  }
 }
-@media (max-width: 365px) {
+@media (max-width: 370px) {
   footer span {
     display: none;
   }

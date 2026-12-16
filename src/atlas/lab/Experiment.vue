@@ -5,7 +5,7 @@ import Plate from '../Plate.vue'
 import SourcePane from './SourcePane.vue'
 import Runner from './execute.worker?worker'
 const ChartDemo = defineAsyncComponent(() => import('./ChartDemo.vue'))
-const props = defineProps<{ id: number }>()
+const props = defineProps<{ id: number; series?: number[] }>()
 const lesson = labContent[props.id - 1].sections[0]
 const labels = ['Vue 组件演示', 'QuickJS 同步执行', 'ECharts 实绘', 'Mock.js 随机生成', 'Axios 本地模拟']
 const prompts = [
@@ -16,7 +16,9 @@ const prompts = [
   '输入一组数字 ID。选择响应状态，观察请求成功和失败时的差异。',
 ]
 const defaults = ['Hello Vue!', lesson.code, '150, 230, 224, 218, 135, 147, 260', '18-60', '12345']
-const input = shallowRef(defaults[props.id - 1]),
+const input = shallowRef(
+    props.id === 3 && props.series ? props.series.join(', ') : defaults[props.id - 1],
+  ),
   message = shallowRef(''),
   draft = shallowRef(''),
   history = ref<string[]>([])

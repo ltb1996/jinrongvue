@@ -3,6 +3,7 @@ import type { Router } from 'vue-router'
 interface Passage {
   skipTransition: () => void
   finished: Promise<void>
+  ready: Promise<void>
 }
 interface Surface {
   startViewTransition?: (render: () => Promise<void>) => Passage
@@ -40,6 +41,7 @@ export function passages(router: Router) {
     if (to.path === from.path && (to.name !== 'lab' || to.query.step === from.query.step)) return
     const ink = !!document.querySelector('.opening')
     if (!ink && (!last || performance.now() - last > 1200)) return
+    last = 0
     const depth = [
       'login',
       'register',
@@ -75,7 +77,8 @@ export function passages(router: Router) {
         resolve()
         await ready
       })
-      const timer = setTimeout(release, 750)
+      void tx.ready.catch(() => release())
+      const timer = setTimeout(release, 480)
       const cancel = () => {
         release()
         tx.skipTransition()
