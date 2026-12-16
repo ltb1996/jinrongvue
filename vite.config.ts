@@ -14,6 +14,14 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
   console.log(command, mode)
   return {
     envDir: 'config/public',
+    optimizeDeps: {
+      include: [
+        'quickjs-emscripten-core',
+        '@jitl/quickjs-singlefile-browser-release-sync',
+        'fflate',
+        'xlsx',
+      ],
+    },
     plugins: [
       vue(),
       AutoImport({

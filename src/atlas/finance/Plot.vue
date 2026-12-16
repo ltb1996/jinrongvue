@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { init, use, type ECharts, type EChartsCoreOption } from 'echarts/core'
+import { GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components'
+import { LineChart, BarChart, PieChart, RadarChart } from 'echarts/charts'
+import { SVGRenderer } from 'echarts/renderers'
+import type { Panel } from './data'
+use([
+  GridComponent,
+  LegendComponent,
+  RadarComponent,
+  TooltipComponent,
+  LineChart,
+  BarChart,
+  PieChart,
+  RadarChart,
+  SVGRenderer,
+])
+const props = defineProps<{ panel: Panel; selected?: number }>()
+const el = shallowRef<HTMLElement>()
+const emit = defineEmits<{ select: [index: number] }>()
+let chart: ECharts | undefined, observer: ResizeObserver | undefined
+function config(p: Panel, w: number): EChartsCoreOption {
+  const dark = p.id === 'traffic',
+    loan = p.id === 'loans'
+  const ink = dark ? '#e0ebff' : '#41506c'
+  const keys = p.points.map((r) => r.key)
+  const colors = dark ? ['#8bf6d6', '#ffa570'] : ['#2646c7', '#0b987f', '#cb631f']
+  const series = (i: number) => p.points.map((r) => r.values[i])
+  const common = {
+    animation: false,
+    color: colors,
+    textStyle: { fontFamily: 'Segoe UI, Microsoft YaHei, sans-serif', color: ink },
+    tooltip: {
+      trigger: 'item',
+      renderMode: 'richText',
+      confine: true,
+      backgroundColor: '#fff',
+      textStyle: { color: '#152548', fontSize: 13 },
+    },
+    legend: {
+      selectedMode: false,
+      bottom: 0,
+      itemHeight: 8,
+      itemWidth: 15,
+      textStyle: { color: ink, fontSize: 12 },
+    },
+  }
+  if (p.id === 'trades') {
+    const sum = series(0).reduce((s, n) => s + n, 0)
+    return {
+      ...common,
+
+      series: [
+        {
+          type: 'pie',
+          center: ['50%', '43%'],
+          radius: ['47%', '68%'],
+          label: { show: false },
+          emphasis: { scaleSize: 4 },
+          tooltip: { formatter: '{b}　{c} ({d}%)' },
+          data: p.points.map((r) => ({ name: r.key, value: r.values[0] })),
+        },
+      ],
+
+      legend: {
+        ...common.legend,
+        formatter: (key: string) =>
+          key + ' ' + ((100 * series(0)[keys.indexOf(key)]) / sum).toFixed(1) + '%',
+      },
+    }
+  }
+  if (p.id === 'radar') {
+    return {
+      ...common,
+      radar: {
+        center: ['50%', '43%'],
+        radius: '57%',
+        splitNumber: 4,
+        axisName: { color: ink },
+        indicator: keys.map((name) => ({ name, max: Math.max(...series(0), ...series(1)) })),
+      },
+      series: [
+        {
+          type: 'radar',
+          symbolSize: 5,
+          data: p.columns.map((name, i) => ({ name, value: series(i), areaStyle: { opacity: 0.1 } })),
+        },
+      ],
+    }
+  }
+  const axis = {
+    axisTick: { show: false },
+    axisLine: { show: false },
+    axisLabel: { color: ink, fontSize: 12 },
+    splitLine: { lineStyle: { color: dark ? '#ffffff26' : '#e1e5f0' } },
+  }
+  if (p.id === 'products' || p.id === 'clients') {
+    return {
+      ...common,
+      legend: { show: false },
+      grid: { left: 4, right: 65, top: 6, bottom: 24, containLabel: true },
+      xAxis: {
+        ...axis,
+        type: 'value',
+        min: 0,
+        max: Math.max(...series(0)),
+        splitNumber: 5,
+        interval: Math.max(...series(0)) / 5,
+        axisLabel: { fontSize: 11, hideOverlap: true, formatter: (v: number) => String(Math.ceil(v)) },
+      },
+      yAxis: { ...axis, type: 'category', data: keys, inverse: true, splitLine: { show: false } },
+      series: [
+        {
+          type: 'bar',
+          data: series(0),
+          barMaxWidth: 16,
+          showBackground: true,
+          backgroundStyle: { color: '#edf2fc' },
+          label: { show: true, position: 'right', color: '#172353', fontWeight: 600 },
+          itemStyle: { color: '#2950bc' },
+        },
+      ],
+    }
+  }
+  const tick = { ...axis, type: 'value' }
+  return {
+    ...common,
+    tooltip: {
+      ...common.tooltip,
+      trigger: 'axis',
+      valueFormatter: (value: number) => String(value),
+      axisPointer: { type: 'line', lineStyle: { color: ink } },
+    },
+    grid: { left: 5, right: loan ? 8 : 16, top: 20, bottom: 44, containLabel: true },
+    xAxis: {
+      ...axis,
+      data: keys,
+      type: 'category',
+      boundaryGap: true,
+      splitLine: { show: false },
+      axisLabel: {
+        color: ink,
+        fontSize: 11,
+        hideOverlap: true,
+        interval: w < 420 ? 1 : 0,
+        formatter: (s: string) => (w < 530 && !loan ? s.slice(5) : s),
+      },
+    },
+    yAxis: loan
+      ? [
+          tick,
+          { ...tick, axisLabel: { formatter: '{value}%' }, splitLine: { show: false }, min: 0, max: 100 },
+        ]
+      : tick,
+    series: p.columns.map((name, i) => ({
+      type: loan && i < 2 ? 'bar' : 'line',
+      data: series(i),
+      name,
+      yAxisIndex: i === 2 ? 1 : 0,
+      barMaxWidth: 28,
+      symbol: 'circle',
+      symbolSize: w > 490 ? 8 : 6,
+      lineStyle: { width: 2.6 },
+      areaStyle: dark ? { opacity: 0.08 } : undefined,
+      emphasis: { focus: 'series' },
+    })),
+  }
+}
+function paint() {
+  if (chart && el.value) {
+    chart.resize()
+    chart.setOption(config(props.panel, el.value.clientWidth), { notMerge: true })
+  }
+}
+onMounted(() => {
+  chart = init(el.value, undefined, { renderer: 'svg' })
+  chart.on('click', (e) => {
+    if (props.panel.id !== 'radar' && e.dataIndex >= 0) emit('select', e.dataIndex)
+  })
+  observer = new ResizeObserver(paint)
+  observer.observe(el.value!)
+  paint()
+})
+watch(() => props.panel, paint)
+watch(
+  () => props.selected,
+  (i, old) => {
+    if (!chart || props.panel.id === 'radar') return
+    if (old != null) chart.dispatchAction({ type: 'downplay', dataIndex: old })
+    if (i != null) {
+      chart.dispatchAction({ type: 'highlight', dataIndex: i })
+      chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: i })
+    }
+  },
+)
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  chart?.dispose()
+})
+</script>
+<template>
+  <div class="plot">
+    <div ref="el" class="canvas" aria-hidden="true" />
+    <div v-if="panel.id === 'trades'" class="center">
+      <b>{{ panel.points.reduce((n, p) => n + p.values[0], 0).toLocaleString('en-US') }}</b
+      >总交易数
+    </div>
+  </div>
+</template>
+<style scoped>
+.plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: var(--plot, 244px);
+}
+.canvas {
+  height: 100%;
+  width: 100%;
+}
+.center {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+.center b {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(19px, 1.8vw, 30px);
+  line-height: 1.2;
+}
+</style>

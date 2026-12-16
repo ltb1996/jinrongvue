@@ -1,210 +1,271 @@
 <script setup lang="ts">
-import ItemWrap from "@/components/item-wrap";
-import LeftTop from "./left-top.vue";
-import LeftCenter from "./left-center.vue";
-import LeftBottom from "./left-bottom.vue";
-import CenterMap from "./center-map.vue";
-import CenterBottom from "./center-bottom.vue";
-import RightTop from "./right-top.vue";
-import RightCenter from "./right-center.vue";
-import RightBottom from "./right-bottom.vue";
-import UploadIcon from "../../assets/img/upload.png";
-
-import { Edit } from "@element-plus/icons-vue";
-import { ref, provide } from 'vue';
-import * as XLSX from 'xlsx';
-import { ElMessage } from 'element-plus';
-
-// 定义数据接口
-interface AlertData {
-  gatewayno: string;
-  terminalno: string;
-  alertvalue: string;
-  provinceName: string;
-  createtime: string;
-  alertdetail: string;
-  leftnumone: string;
-  leftnumtwo: string;
-  leftnumthree: string;
+import { computed, shallowRef, defineAsyncComponent } from 'vue'
+import { samples, apply, type Panel } from '../../atlas/finance/data'
+import type { Snapshot } from '../../atlas/finance/schema'
+import Plot from '../../atlas/finance/Plot.vue'
+import CashLedger from '../../atlas/finance/CashLedger.vue'
+import Preferences from '../../atlas/finance/Preferences.vue'
+import Inspect from '../../atlas/finance/Inspect.vue'
+import { useSettingStore } from '@/stores/setting/setting'
+const ImportSheet = defineAsyncComponent(() => import('../../atlas/finance/ImportSheet.vue'))
+const base = samples(),
+  snapshot = shallowRef<Snapshot | null>(null)
+const panels = computed(() => apply(base, snapshot.value))
+const inspect = shallowRef<Panel>(),
+  showImport = shallowRef(false)
+const prefs = useSettingStore()
+function activate(s: Snapshot) {
+  snapshot.value = s
+  showImport.value = false
 }
-
-// 创建全局状态来存储上传的数据
-const uploadedData = ref<AlertData[] | null>(null);
-provide('uploadedData', uploadedData);
-
-const processExcelData = (data: any[]) => {
-  return data.map(row => {
-    const excelDate = row.createtime;
-    let formattedDate;
-    
-    if (typeof excelDate === 'number') {
-      // 处理 Excel 数字格式的日期
-      const date = new Date((excelDate - 25569) * 86400 * 1000);
-      formattedDate = date.toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).replace(/\//g, '-');
-    } else if (typeof excelDate === 'string') {
-      // 处理字符串格式的日期，只保留年月日
-      formattedDate = excelDate.split(' ')[0]; // 分割日期和时间，只取日期部分
-    } else {
-      formattedDate = excelDate;
-    }
-
-    return {
-      ...row,
-      createtime: formattedDate,
-      numone: Number(row.numone) || 0,
-      numtwo: Number(row.numtwo) || 0
-    };
-  });
-};
-
-const handleFileChange = (file: any) => {
-  const fileReader = new FileReader();
-  fileReader.onload = (e: any) => {
-    try {
-      const data = e.target.result;
-      const workbook = XLSX.read(data, { type: 'array' });
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet);
-      
-      // 处理数据并转换日期
-      const processedData = processExcelData(jsonData);
-      
-      uploadedData.value = processedData;
-      console.log(uploadedData.value, '+++++++++++++++');
-      ElMessage.success('数据更新成功');
-    } catch (error) {
-      console.error('解析错误:', error);
-      ElMessage.error('文件解析失败，请检查文件格式');
-    }
-  };
-  fileReader.readAsArrayBuffer(file.raw);
-};
 </script>
-
 <template>
-  <div class="index-box">
-    <div class="contetn_left">
-      <div class="pagetab">
-        <el-upload
-          class="upload-button"
-          action=""
-          :show-file-list="false"
-          :auto-upload="false"
-          :disabled="false"
-          accept=".xlsx,.xls"
-          @change="handleFileChange"
-        >
-          <el-button type="primary">
-            <img :src="UploadIcon" class="upload-icon" />
-            上传文件
-          </el-button>
-        </el-upload>
+  <section class="board" :class="{ compact: prefs.isScale }">
+    <header class="row">
+      <div>
+        <h1>金融数据总览</h1>
+        <p class="sub" role="status">
+          {{
+            snapshot
+              ? snapshot.file +
+                ' · 首表 ' +
+                snapshot.rows.length +
+                ' 行已应用于流量和两张现金表，另五项为模拟。'
+              : '课堂模拟数据 · 八项指标，未连接实时银行服务'
+          }}
+        </p>
       </div>
-      <ItemWrap class="contetn_left-top contetn_lr-item" title="中国银行客户统计">
-        <LeftTop />
-      </ItemWrap>
-      <ItemWrap class="contetn_left-center contetn_lr-item" title="中国银行交易金额分布">
-        <LeftCenter />
-      </ItemWrap>
-      <ItemWrap
-        class="contetn_left-bottom contetn_lr-item"
-        title="数据统计图"
-        style="padding: 0 10px 16px 10px"
-      >
-        <LeftBottom />
-      </ItemWrap>
+      <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
+      <Preferences /><button class="cta" @click="showImport = true">导入 Excel ↑</button>
+    </header>
+    <div class="grid">
+      <article v-for="p in panels" :key="p.id" :class="p.id" :data-panel="p.id">
+        <div class="heading">
+          <h2>{{ p.title }}</h2>
+          <button :aria-label="'核对' + p.title" @click="inspect = p">核对 ↗</button>
+        </div>
+        <div class="caption">
+          <span :class="{ imported: p.excel }"
+            >{{ p.excel ? '首表' : '模拟' }} · {{ p.points.length }} {{ p.excel ? '行' : '条' }}</span
+          >{{ p.unit }}
+        </div>
+        <CashLedger
+          v-if="p.id === 'balances' || p.id === 'cash'"
+          :panel="p"
+          :cycle="
+            p.id === 'cash' ? prefs.indexConfig.rightBottomSwiper : prefs.indexConfig.leftBottomSwiper
+          "
+        />
+        <div v-else-if="p.id === 'clients'" class="clientsList">
+          <div v-for="item in p.points" :key="item.key">
+            {{ item.key }}<b>{{ item.values[0].toLocaleString('en-US') }}</b>
+            <div>
+              <i
+                :style="{
+                  width: (100 * item.values[0]) / Math.max(...p.points.map((x) => x.values[0])) + '%',
+                }"
+              />
+            </div>
+          </div>
+        </div>
+        <Plot v-else :panel="p" />
+        <div v-if="p.id === 'traffic'" class="peaks">
+          <span v-for="(c, i) in p.columns" :key="c"
+            >{{ c }} 峰值　<b>{{ Math.max(...p.points.map((pt) => pt.values[i])) }}</b></span
+          >
+        </div>
+      </article>
     </div>
-    <div class="contetn_center">
-      <CenterMap class="contetn_center_top" title="" />
-      <ItemWrap class="contetn_center-bottom" title="放款情况统计">
-        <CenterBottom />
-      </ItemWrap>
-    </div>
-    <div class="contetn_right">
-      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="金融科技发展能力雷达图">
-        <RightTop />
-      </ItemWrap>
-      <ItemWrap
-        class="contetn_left-bottom contetn_lr-item"
-        title="产品户均贷款余额"
-        style="padding: 0 10px 16px 10px"
-      >
-        <RightCenter />
-      </ItemWrap>
-      <ItemWrap class="contetn_left-bottom contetn_lr-item" title="数据统计图">
-        <RightBottom />
-      </ItemWrap>
-    </div>
-  </div>
+    <Inspect v-if="inspect" :panel="inspect" :snapshot="snapshot" @close="inspect = undefined" />
+    <ImportSheet v-if="showImport" @apply="activate" @close="showImport = false" />
+  </section>
 </template>
-
-<style scoped lang="scss">
-.index-box {
-  width: 100%;
+<style scoped>
+.board {
+  padding: 32px clamp(18px, 3.2vw, 64px) 50px;
+  margin: auto;
+  max-width: 1950px;
+  --pad: clamp(16px, 1.6vw, 32px);
+  --gap: 16px;
+}
+header {
+  margin-bottom: 26px;
+  overflow-wrap: anywhere;
+}
+header > div {
+  margin-right: auto;
+}
+h1 {
+  font-size: clamp(27px, 2.4vw, 50px);
+  margin-bottom: 7px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap);
+}
+article {
+  grid-column: span 4;
+  background: #fff;
+  padding: var(--pad);
+  box-shadow: 0 3px 14px #12265a05;
+  min-width: 0;
+  border-radius: 8px;
+}
+.traffic {
+  grid-column: span 6;
+  background: #0e2351;
+  color: white;
+  --plot: 228px;
+}
+.clients,
+.trades {
+  grid-column: span 3;
+}
+.balances,
+.cash {
+  grid-column: span 6;
+}
+.heading,
+.caption,
+.peaks {
   display: flex;
-  min-height: calc(100% - 64px);
+  align-items: center;
   justify-content: space-between;
+  gap: 5px;
 }
-//左边 右边 结构一样
-.contetn_left,
-.contetn_right {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  position: relative;
-  width: 540px;
-  box-sizing: border-box;
-  flex-shrink: 0;
+.heading h2 {
+  font-size: clamp(16px, 1.24vw, 25px);
+  letter-spacing: -0.025em;
 }
-.contetn_center {
-  flex: 1;
-  margin: 0 54px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  .contetn_center-bottom {
-    height: 315px;
+.heading button {
+  font-size: 14px;
+  white-space: nowrap;
+  min-height: 36px;
+  color: var(--blue);
+}
+.heading button:hover {
+  text-decoration: underline;
+}
+.caption {
+  font-size: 13px;
+  margin: 1px 0 18px;
+  color: var(--quiet);
+  flex-wrap: wrap;
+}
+.traffic button,
+.traffic .caption {
+  color: #becff6;
+}
+.peaks {
+  justify-content: center;
+  gap: 2vw;
+  color: #d6e1f8;
+  font-size: 13px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.peaks b {
+  color: var(--mint);
+  font-size: 17px;
+}
+.peaks span + span b {
+  color: #ffa570;
+}
+.clientsList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 15%;
+  align-content: space-evenly;
+  height: var(--plot, 240px);
+  font-size: 15px;
+  color: var(--quiet);
+}
+.clientsList b {
+  display: block;
+  font-size: clamp(24px, 2.2vw, 43px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin: 4px 0;
+}
+.clientsList > div > div {
+  background: #e7ecfa;
+  height: 4px;
+}
+i {
+  display: block;
+  background: var(--blue);
+  height: 100%;
+  animation: grow 0.7s cubic-bezier(0.22, 0.75, 0.23, 1);
+  transform-origin: left;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
   }
 }
-
-.contetn_lr-item {
-  height: 310px;
+.imported {
+  font-weight: bold;
+  color: #007460;
 }
-</style>
-
-<style lang="scss" scoped>
-// .upload-button {
-//   .el-upload {
-//     .el-button {
-//       .el-icon {
-//         display: none !important;
-//       }
-//     }
-//   }
-//   // margin-bottom: 20px; /* 添加一些底部间距 */
-// }
-// .index-box .upload-button .el-upload .el-button .el-icon {
-//   display: none !important;
-// }
-.upload-button {
-  position: absolute;
-  left: 0;
-  top: -40px;
-
-  .el-button {
-    padding: 18px 18px;
+.traffic .imported {
+  color: var(--mint);
+}
+.compact {
+  --pad: 14px;
+  --gap: 9px;
+  padding: 15px 2%;
+}
+.compact header {
+  margin-bottom: 14px;
+}
+.compact .caption {
+  margin-bottom: 6px;
+}
+.compact article {
+  --plot: 210px;
+}
+@media (max-width: 1200px) {
+  .grid article {
+    grid-column: span 6;
   }
-
-  .upload-icon {
-    width: 16px;
-    height: 16px;
-    vertical-align: middle;
-    margin-right: 8px;
+  .grid .traffic,
+  .grid .products {
+    grid-column: span 12;
+  }
+  .grid .products {
+    --plot: 260px;
+  }
+}
+@media (max-width: 800px) {
+  .grid {
+    display: block;
+  }
+  .board {
+    padding: 22px 12px;
+  }
+  .grid article {
+    margin-bottom: 14px;
+  }
+  .heading h2 {
+    font-size: 17px;
+  }
+  .caption {
+    margin-bottom: 10px;
+  }
+  header > div {
+    width: 100%;
+  }
+  .clientsList {
+    height: 190px;
+  }
+  .peaks {
+    justify-content: space-between;
+  }
+  .grid .trades {
+    --plot: 260px;
   }
 }
 </style>
