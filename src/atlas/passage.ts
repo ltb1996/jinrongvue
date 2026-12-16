@@ -39,6 +39,14 @@ export function passages(router: Router) {
     stop()
     if (!from.name || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (to.path === from.path && (to.name !== 'lab' || to.query.step === from.query.step)) return
+    // The first two lab steps already share a live camera and state.
+    if (
+      to.path === from.path &&
+      to.name === 'lab' &&
+      Number(to.query.step || 1) <= 2 &&
+      Number(from.query.step || 1) <= 2
+    )
+      return
     const ink = !!document.querySelector('.opening')
     if (!ink && (!last || performance.now() - last > 1200)) return
     last = 0

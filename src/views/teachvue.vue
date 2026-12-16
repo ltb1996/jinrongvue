@@ -10,6 +10,7 @@ const route = useRoute(),
   video = shallowRef<HTMLVideoElement>()
 const product = computed(() => products[id.value - 1])
 const paragraphs = computed(() => product.value.description.split(/(?=[1-9]\.\s)/))
+const article = shallowRef<HTMLDialogElement>()
 const tips = [
   '修改消息后，组件的哪些位置会同步更新？',
   '哪些数组操作会修改原数组？',
@@ -49,40 +50,50 @@ function changeSpeed() {
           >
           <a :href="product.videourl" target="_blank" rel="noopener">打开原视频 ↗</a>
         </div>
-        <p v-if="failed" role="alert">视频加载失败。请检查网络或浏览器格式支持，也可继续阅读下方课文。</p>
+        <p v-if="failed" role="alert">视频加载失败。请检查网络或浏览器格式支持，也可打开课文。</p>
       </div>
       <aside>
         <p>视频课程　{{ id }} / 5</p>
+        <h1>{{ names[id - 1] }}</h1>
+        <p class="tip">{{ tips[id - 1] }}</p>
         <nav aria-label="课程目录">
           <RouterLink v-for="(n, i) in names" :key="n" :to="'/teachvue/' + (i + 1)"
             ><span>0{{ i + 1 }}</span
             >{{ n }} <b v-if="i === id - 1">当前课</b></RouterLink
           >
         </nav>
+        <div class="rail">
+          <button class="read" @click="article?.showModal()">课文与资料</button>
+          <RouterLink :to="'/lab/' + id" class="cta">本课实验</RouterLink>
+        </div>
         <RouterLink class="rim" :to="id === 5 ? '/basicoperate' : '/teachvue/' + (id + 1)"
           >{{ id === 5 ? '进入技术实操' : '下一课 · ' + names[id] }} →</RouterLink
         >
       </aside>
     </div>
-    <article class="wrap">
-      <div>
-        <h1 class="lead">{{ names[id - 1] }}</h1>
-        <p>{{ tips[id - 1] }}</p>
-        <div class="row">
-          <a class="link" :href="product.studySrc" target="_blank" rel="noopener noreferrer">在线学习 ↗</a
-          ><RouterLink :to="'/lab/' + id" class="cta">本课实验</RouterLink>
+    <dialog ref="article" aria-label="课程阅读">
+      <button class="rim" @click="article?.close()">关闭 ×</button>
+      <article class="wrap">
+        <div>
+          <h1 class="lead">{{ names[id - 1] }}</h1>
+          <p>{{ tips[id - 1] }}</p>
+          <div class="row">
+            <a class="link" :href="product.studySrc" target="_blank" rel="noopener noreferrer"
+              >在线学习 ↗</a
+            ><RouterLink :to="'/lab/' + id" class="cta">本课实验</RouterLink>
+          </div>
         </div>
-      </div>
-      <div class="prose">
-        <p v-for="(line, i) in paragraphs" :key="i">{{ line }}</p>
-        <div class="row">
-          <RouterLink class="link" to="/knowledge">返回关系图</RouterLink
-          ><RouterLink class="rim" :to="id === 5 ? '/basicoperate' : '/teachvue/' + (id + 1)">{{
-            id === 5 ? '进入技术实操' : '下一课'
-          }}</RouterLink>
+        <div class="prose">
+          <p v-for="(line, i) in paragraphs" :key="i">{{ line }}</p>
+          <div class="row">
+            <RouterLink class="link" to="/knowledge">返回关系图</RouterLink
+            ><RouterLink class="rim" :to="id === 5 ? '/basicoperate' : '/teachvue/' + (id + 1)">{{
+              id === 5 ? '进入技术实操' : '下一课'
+            }}</RouterLink>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </dialog>
   </main>
 </template>
 <style scoped>
@@ -197,6 +208,89 @@ article .row {
   }
   .prose {
     font-size: 16px;
+  }
+}
+h1 {
+  font-size: clamp(30px, 3vw, 60px);
+  margin: 5px 0;
+}
+.theatre {
+  padding-block: clamp(16px, 3vh, 44px);
+  align-items: center;
+  min-height: calc(100svh - 80px);
+}
+nav {
+  margin: 12px 0 22px;
+}
+nav a {
+  height: clamp(42px, 6.4vh, 85px);
+}
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.read {
+  border-bottom: 1px solid;
+}
+.rail .cta {
+  background: var(--mint);
+  color: #07244b;
+}
+dialog {
+  max-width: min(980px, 94vw);
+}
+dialog .wrap {
+  padding: 24px 0;
+  gap: 30px;
+}
+@media (max-width: 800px) {
+  .theatre {
+    min-height: auto;
+    align-items: stretch;
+    gap: 16px;
+    padding-block: 16px;
+  }
+  aside p:first-child {
+    display: inline;
+  }
+  aside h1 {
+    display: inline;
+    font-size: 22px;
+    margin-left: 12px;
+  }
+  .tip {
+    margin-block: 6px;
+  }
+  nav {
+    gap: 0 16px;
+    margin: 4px 0 12px;
+  }
+  aside {
+    padding: 0;
+  }
+  .rail {
+    display: inline-flex;
+    margin: 0 12px 0 0;
+  }
+  aside a.rim,
+  .cta {
+    padding-inline: 10px;
+  }
+  video {
+    max-height: 40svh;
+  }
+}
+@media (max-height: 690px) and (min-width: 801px) {
+  .theatre {
+    padding-block: 12px;
+  }
+  nav a {
+    height: 40px;
+  }
+  nav {
+    margin-block: 6px 12px;
   }
 }
 </style>

@@ -74,4 +74,29 @@ input {
     margin-bottom: 26px;
   }
 }
+.wrap {
+  padding-block: clamp(16px, 3svh, 42px);
+}
+@media (max-width: 760px) {
+  .ring {
+    max-width: clamp(98px, 16svh, 150px);
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 12px 0 5px;
+  }
+  p {
+    line-height: 1.62;
+  }
+  label {
+    margin-top: 12px;
+  }
+  .row {
+    margin-top: 10px;
+  }
+  input {
+    margin: 8px 0;
+  }
+}
 </style>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import Brand from './Brand.vue'
+const menu = shallowRef<HTMLDialogElement>()
 const route = useRoute()
 const links = [
   ['projectindex', '项目介绍'],
@@ -26,6 +28,13 @@ const links = [
         >{{ title }}</RouterLink
       >
     </nav>
+    <button class="menu" @click="menu?.showModal()">导航 ☰</button>
+    <dialog ref="menu" aria-label="站点导航">
+      <button class="rim" @click="menu?.close()">关闭 ×</button
+      ><RouterLink v-for="[url, title] in links" :key="url" :to="'/' + url" @click="menu?.close()">{{
+        title
+      }}</RouterLink>
+    </dialog>
     <RouterLink to="/login" class="back">返回登录</RouterLink>
   </header>
 </template>
@@ -35,7 +44,7 @@ const links = [
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: clamp(57px,8.2svh,78px);
+  min-height: clamp(57px, 8.2svh, 78px);
   border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   font-size: 15px;
 }
@@ -84,6 +93,27 @@ nav .active:after {
     grid-area: 2/1/3/3;
     justify-content: space-between;
     gap: 0;
+  }
+}
+.menu {
+  display: none;
+}
+dialog a {
+  display: block;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 740px) and (max-height: 790px) {
+  .mast {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 45px;
+    min-height: 45px;
+  }
+  nav {
+    display: none;
+  }
+  .menu {
+    display: block;
   }
 }
 </style>

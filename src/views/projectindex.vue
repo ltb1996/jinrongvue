@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Mast from '../atlas/Mast.vue'
 import Plate from '../atlas/Plate.vue'
@@ -25,11 +25,28 @@ const item = computed(() => getDescription(String(index.value + 1)) || null)
 const reader = shallowRef<HTMLDialogElement>()
 let touchX = 0,
   touchY = 0
+let tracking = false
 function begin(e: TouchEvent) {
+  tracking =
+    !reader.value?.open &&
+    e.touches.length === 1 &&
+    (e.target === document.documentElement ||
+      (e.target instanceof Element && !!e.target.closest('.stage')))
+  if (!tracking) return
   touchX = e.touches[0].clientX
   touchY = e.touches[0].clientY
 }
+onMounted(() => {
+  window.addEventListener('touchstart', begin, { passive: true })
+  window.addEventListener('touchend', finish, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('touchstart', begin)
+  window.removeEventListener('touchend', finish)
+})
 function finish(e: TouchEvent) {
+  if (!tracking) return
+  tracking = false
   const dx = e.changedTouches[0].clientX - touchX
   if (Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(e.changedTouches[0].clientY - touchY))
     go(index.value + (dx < 0 ? 1 : -1))
@@ -43,7 +60,7 @@ function go(i: number) {
 <template>
   <main class="story" :class="'scene' + index">
     <Mast />
-    <div class="stage" @touchstart.passive="begin" @touchend.passive="finish">
+    <div class="stage">
       <section aria-live="polite">
         <div class="copy" :key="index">
           <p class="eyeline">{{ chapters[index] }}</p>

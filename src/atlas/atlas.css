@@ -221,7 +221,6 @@ main[tabindex='-1']:focus {
 }
 .map,
 .launch a:focus,
-.item:focus,
 .theatre .screen,
 .workspace .result,
 .board .traffic,
@@ -297,4 +296,12 @@ main[tabindex='-1']:focus {
   from {
     filter: brightness(4) saturate(0.15);
   }
+}
+/* A pointer that cancels an in-flight capture must also reach the new page. */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-new(*),
+::view-transition-old(*) {
+  pointer-events: none;
 }

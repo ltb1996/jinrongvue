@@ -5,6 +5,14 @@ import Mast from '../atlas/Mast.vue'
 const Walkthrough = defineAsyncComponent(() => import('../atlas/Walkthrough.vue'))
 const walkthrough = shallowRef(false)
 const active = shallowRef(0)
+const reading = shallowRef<HTMLDialogElement>()
+const summary = [
+  '状态更新后，重新绘制用到它的视图。',
+  '整理字段、计算占比，再交给图表。',
+  '把分类和读数画成可以点选的图形。',
+  '按照模板生成模拟记录。',
+  '发起请求，并把成功或失败交回页面。',
+]
 const nodes = [
   [0.48, 0.18],
   [0.55, 0.81],
@@ -77,7 +85,16 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
           <div :key="active">
             <h2>{{ names[active] }}</h2>
             <span class="rating">{{ knowledge[active].price }}</span>
-            <p class="prose">{{ knowledge[active].description }}</p>
+            <p class="prose">
+              {{ summary[active] }} <button class="link" @click="reading?.showModal()">详读 ↗</button>
+            </p>
+            <dialog ref="reading" aria-label="技术详情">
+              <header>
+                <h2>{{ names[active] }}</h2>
+                <button class="rim" @click="reading?.close()">关闭 ×</button>
+              </header>
+              <p class="prose">{{ knowledge[active].description }}</p>
+            </dialog>
             <button v-for="[a, b, desc] in focused" :key="desc" @click="active = a === active ? b : a">
               <strong>{{ names[a === active ? b : a] }} ↗</strong> {{ desc }}
             </button>
@@ -262,6 +279,95 @@ header {
 @media (max-width: 600px) {
   header {
     gap: 6px;
+  }
+  .trace {
+    font-size: 14px;
+  }
+}
+.wrap {
+  padding-block: clamp(16px, 3vh, 40px);
+}
+.grid {
+  margin: clamp(10px, 2vh, 24px) 0;
+}
+.map {
+  height: clamp(365px, 56vh, 670px);
+}
+article button.link,
+dialog button.rim {
+  border: 0;
+  width: auto;
+  padding: 0;
+}
+article .prose {
+  margin: 8px 0;
+  line-height: 1.7;
+}
+article .row {
+  margin-top: 16px;
+}
+article button {
+  padding-block: 10px;
+}
+@media (max-width: 930px) {
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .map {
+    height: 390px;
+  }
+  .map span {
+    width: 70px;
+  }
+}
+@media (max-width: 740px) {
+  .wrap {
+    padding-block: 12px;
+  }
+  .grid {
+    display: block;
+    margin: 6px 0;
+  }
+  .map {
+    height: clamp(176px, calc(100svh - 508px), 328px);
+    margin: 8px 0;
+  }
+  .map span {
+    width: clamp(54px, 8svh, 70px);
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+  .glyph {
+    height: 16px;
+  }
+  .lead {
+    font-size: 23px;
+  }
+  .trace {
+    padding-block: 4px;
+  }
+  article h2 {
+    font-size: 26px;
+    display: inline-block;
+    margin-right: 12px;
+  }
+  article button {
+    padding: 6px 0;
+  }
+  article .prose {
+    margin: 5px 0;
+  }
+  article .row {
+    margin-top: 9px;
+  }
+  .sub {
+    line-height: 1.5;
+  }
+}
+@media (max-width: 410px) {
+  header {
+    gap: 4px;
   }
   .trace {
     font-size: 14px;

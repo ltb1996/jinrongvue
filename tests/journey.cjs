@@ -47,6 +47,7 @@ const url = process.env.SITE || 'http://127.0.0.1:15482'
       const text = (s) => p.getByText(s, { exact: true })
       const key = (k) => p.keyboard.press(k)
       await goto('')
+      await text('跳过开场 →').click()
       await p.locator('#username').waitFor()
       await check('entry')
       await key('Tab')
@@ -156,10 +157,9 @@ const url = process.env.SITE || 'http://127.0.0.1:15482'
       await check('list')
       for (let i = 0; i < 5; i++) {
         await goto('lab/' + (i + 1))
-        await p
-          .locator('.part img')
-          .first()
-          .evaluate((n) => n.decode())
+        await text('原文与配图 ↗').click()
+        await p.locator('.part dialog[open] .plate img').evaluate((n) => n.decode())
+        await key('Escape')
         for (let n = 0; n < 4; n++) {
           const step = p.locator('nav[aria-label="实验步骤"] button').nth(n)
           await step.click()

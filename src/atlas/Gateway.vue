@@ -253,4 +253,47 @@ video {
     display: none;
   }
 }
+@media (max-height: 820px) {
+  .sheet {
+    padding-block: 20px;
+  }
+  :deep(form) {
+    margin-block: 18px 10px;
+  }
+  :deep(.cta) {
+    margin-top: 18px;
+  }
+  .divider {
+    margin-block: 14px;
+  }
+}
+@media (max-width: 800px) and (max-height: 860px) {
+  .print {
+    height: clamp(130px, 20svh, 170px);
+    padding: 12px 6%;
+  }
+  :deep(input),
+  :deep(.cta),
+  .desk > .rim {
+    height: 44px;
+  }
+  :deep(label) {
+    margin-block: 9px 3px;
+  }
+  .sheet {
+    padding-block: 12px;
+  }
+  :deep(form) {
+    margin-block: 8px;
+  }
+  .divider {
+    margin-block: 10px;
+  }
+  .caption h1 {
+    font-size: 21px;
+  }
+  h2 {
+    margin-bottom: 4px;
+  }
+}
 </style>

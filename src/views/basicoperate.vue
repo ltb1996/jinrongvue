@@ -16,7 +16,13 @@ import Mast from '../atlas/Mast.vue'
       </div>
       <nav aria-label="直接进入实验">
         <RouterLink
-          v-for="(s, i) in ['Vue 组件', 'JavaScript 数组', 'ECharts 折线图', 'Mock.js 模板', 'Axios 请求']"
+          v-for="(s, i) in [
+            'Vue 组件',
+            'JavaScript 数组',
+            'ECharts 折线图',
+            'Mock.js 模板',
+            'Axios 请求',
+          ]"
           :key="s"
           :to="'/lab/' + (i + 1)"
           :style="{ '--n': i }"
@@ -39,8 +45,8 @@ main {
   gap: 8vw;
   align-items: center;
   margin: auto;
-  min-height: calc(100svh - 90px);
-  padding: 70px var(--edge);
+  min-height: calc(100svh - 78px);
+  padding: 5vh var(--edge);
   max-width: 1720px;
 }
 h1 {
@@ -101,6 +107,30 @@ span {
   }
   nav a {
     height: 72px;
+  }
+}
+@media (max-width: 820px) {
+  .launch {
+    padding-block: 3vh;
+  }
+  .launch nav {
+    margin-top: 5vh;
+  }
+  .launch nav a {
+    height: clamp(44px, 7.6svh, 80px);
+  }
+  h1 {
+    margin: 10px 0;
+    font-size: clamp(32px, 4.2svh, 42px);
+  }
+  br {
+    display: none;
+  }
+  .row {
+    margin-top: 18px;
+  }
+  p {
+    line-height: 1.7;
   }
 }
 </style>
