@@ -1,0 +1,304 @@
+import * as T from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { dispose, v } from '../space/studio'
+import { machine } from './machine'
+
+export const steps = ['搜寻字段', '校准落足', '锁定原文', '牵引副本', '核对数值', '绘制图表', '返回待机']
+export interface Task {
+  revision: number
+  paused: boolean
+  speed: number
+  skip: boolean
+  zoom: number
+}
+// Short inextensible line with the ends pinned to the claw and its cargo.
+// Distance relaxation adapted from Sub Protocol Verlet-JS. See SPIDER-LICENSES.txt.
+function thread() {
+  const points = Array.from({ length: 13 }, () => v()),
+    old = points.map(() => v())
+  let fresh = true
+  return (start: T.Vector3, end: T.Vector3, dt: number) => {
+    const len = start.distanceTo(end) / 12 + 1.1
+    points.forEach((p, i) => {
+      if (fresh) {
+        p.lerpVectors(start, end, i / 12)
+        old[i].copy(p)
+      }
+      if (!i || i === 12) return
+      const prev = p.clone()
+      p.addScaledVector(p.clone().sub(old[i]), 0.92)
+      p.y -= 280 * dt * dt
+      old[i].copy(prev)
+    })
+    fresh = false
+    for (let pass = 0; pass < 8; pass++) {
+      points[0].copy(start)
+      points[12].copy(end)
+      for (let i = 1; i < 13; i++) {
+        const n = points[i].clone().sub(points[i - 1])
+        const m = Math.max(0.001, n.lengthSq())
+        n.multiplyScalar(T.MathUtils.clamp((len * len - m) / m, -1, 1) * 0.29)
+        if (i !== 12) points[i].add(n)
+        if (i !== 1) points[i - 1].sub(n)
+      }
+    }
+    return points
+  }
+}
+export function hunt(
+  canvas: HTMLCanvasElement,
+  frame: HTMLElement,
+  state: Task,
+  report: (n: number) => void,
+  fail: () => void,
+) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  if (!gl) throw Error('No WebGL')
+  const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true })
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(0, 1, 1, 0, 0.1, 2000)
+  camera.position.z = 900
+  const room = new RoomEnvironment(),
+    pm = new T.PMREMGenerator(renderer),
+    env = pm.fromScene(room, 0.032, 0.1, 70, { size: 128 })
+  room.dispose()
+  pm.dispose()
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.74
+  const key = new T.DirectionalLight(0xffefc2, 3.2),
+    fill = new T.DirectionalLight(0xa1daff, 2.05)
+  key.position.set(-4, 6, 7)
+  fill.position.set(4, 2, 2)
+  scene.add(key, fill)
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  key.castShadow = true
+  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.normalBias = 0.25
+  key.shadow.bias = -0.0004
+  const plane = new T.Mesh(new T.PlaneGeometry(3600, 1900), new T.ShadowMaterial({ opacity: 0.55 }))
+  plane.receiveShadow = true
+  scene.add(plane, key.target)
+  const shadow = key.shadow.camera
+  Object.assign(shadow, { left: -230, right: 230, bottom: -230, top: 230, near: 1, far: 1500 })
+  shadow.updateProjectionMatrix()
+  const rig = machine(scene),
+    { body, head, rear, feet } = rig
+  const velocity = v(),
+    goal = v()
+  let w = 0,
+    h = 0,
+    phase = -1,
+    revision = -1,
+    elapsed = 0,
+    time = 0,
+    angle = 0.8,
+    prev = 0,
+    raf = 0,
+    alive = true
+  let bounds = frame.getBoundingClientRect()
+  const locate = (el: Element) => {
+    const r = el.getBoundingClientRect()
+    return v((r.left + r.right) * 0.5 - bounds.x, h - (r.top + r.bottom) * 0.5 + bounds.y)
+  }
+  function locateWord(el: HTMLElement) {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const r = range.getClientRects()[0] || el.getBoundingClientRect()
+    return v(r.right - bounds.left - 1, h - (r.top + r.bottom) * 0.5 + bounds.top)
+  }
+  const dock = frame.querySelector('.dock')!,
+    destination = frame.querySelector('.resultPort')!
+  let batch: ReturnType<typeof measure> = []
+  function measure() {
+    bounds = frame.getBoundingClientRect()
+    const copies = frame.querySelectorAll<HTMLElement>('.cargo')
+    const silk = frame.querySelectorAll<SVGPathElement>('.silk')
+    return Array.from(frame.querySelectorAll<HTMLElement>('[data-hook]')).map((el, i) => ({
+      el,
+      copy: copies[i],
+      line: silk[i],
+      solver: thread(),
+      at: locateWord(el),
+      leg: -1,
+      picked: false,
+    }))
+  }
+  function reset() {
+    for (const { el, line, copy } of batch) {
+      el.classList.remove('caught');delete el.dataset.leg
+      line?.removeAttribute('d')
+      if (copy) copy.style.opacity = '0'
+    }
+    batch = measure()
+  }
+  function setPhase(n: number) {
+    elapsed = 0
+    phase = n
+    report(n)
+    canvas.dataset.step = String(n)
+  }
+  function resize() {
+    const width = frame.clientWidth,
+      height = frame.clientHeight
+    if (!width || !height) return
+    w = width
+    h = height
+    camera.right = w
+    camera.top = h
+    camera.updateProjectionMatrix()
+    renderer.setDrawingBufferSize(w, h, Math.min(1.75, devicePixelRatio, Math.sqrt(1350000 / (w * h))))
+    reset()
+    body.position.copy(locate(dock))
+    velocity.set(0, 0, 0)
+    revision = -1
+    wake()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(frame)
+  function wake() {
+    if (!raf && alive && !document.hidden) raf = requestAnimationFrame(draw)
+  }
+  function draw(stamp: number) {
+    raf = 0
+    if (!alive || document.hidden || !w) return
+    if (revision !== state.revision) {
+      revision = state.revision
+      reset()
+      setPhase(state.skip ? 6 : 0)
+    }
+    if (state.skip && phase !== 6) {
+      reset()
+      setPhase(6)
+    }
+    const paused = state.paused || state.skip
+    const raw = Math.min(0.05, (stamp - prev) * 0.001 || 0.016)
+    prev = stamp
+    const dt = paused ? 0 : raw * state.speed
+    if (state.skip) {body.position.copy(locate(dock));velocity.set(0,0,0)}
+    elapsed += dt
+    time += dt
+    const home = locate(dock),
+      port = locate(destination)
+    const size = Math.min(1.65, h / 188, w / 445)
+    const k = Math.min(size * (phase === 6 ? state.zoom : 1), h / (w < 810 ? 328 : 162), w / 365)
+    const center = batch.reduce((p, b) => p.add(b.at), v()).multiplyScalar(1 / Math.max(batch.length, 1))
+    const hunting = phase === 1 || phase === 2
+    goal.copy(home)
+    if (hunting) goal.set(center.x + size * 68, center.y, 0)
+    if (phase === 3 || phase === 4) goal.lerp(port, 0.63)
+    if (phase === 0) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
+    const drift = goal.clone().sub(body.position).setZ(0)
+    const forward = phase === 3 || phase === 4 ? -1.46 : phase === 6 ? 0.62 : 1.56
+    const turn = Math.atan2(Math.sin(forward - angle), Math.cos(forward - angle))
+    angle += turn * (1 - Math.exp(-dt * 6))
+    const stride = velocity.length()
+    const accel = drift.multiplyScalar(8.6).clampLength(0, 390 * k)
+    velocity.lerp(accel, 1 - Math.exp(-dt * 12))
+    body.position.addScaledVector(velocity, dt)
+    const gait = Math.sin(time * 19)
+    body.position.z =
+      k *
+      (16 + Math.sin(time * 3) * 0.75 + Math.min(1, stride / 100) * gait * 1.9 - (phase === 2 ? 3 : 0))
+    body.rotation.set(
+      0.1 + 0.09 * Math.sin(time * 2),
+      0.074 * gait * Math.min(stride / 140, 1),
+      angle,
+      'ZXY',
+    )
+    body.scale.setScalar(k)
+    head.rotation.z = 0.24 * Math.sin(time * 4.7) * (phase === 2 ? 0.1 : 1)
+    rear.rotation.z = -turn * 0.13 + 0.044 * Math.cos(time * 2)
+    body.updateMatrixWorld(true)
+    if (phase === 0 && elapsed > 0.5) setPhase(1)
+    if (phase === 1 && goal.distanceTo(body.position) < k * 24 && stride < 70) {
+      const available = new Set([5, 4, 0, 1, 6, 2, 7, 3])
+      for (const b of batch) {
+        const score = (i: number) =>
+          feet[i].rest
+            .clone()
+            .multiplyScalar(k)
+            .applyQuaternion(body.quaternion)
+            .add(body.position)
+            .distanceToSquared(b.at)
+        b.leg = [...available].sort((a, c) => score(a) - score(c))[0]
+        available.delete(b.leg)
+      }
+      setPhase(2)
+    }
+    const results = feet.map((foot, i) => {
+      const index = batch.findIndex((b) => b.leg === i),
+        b = batch[index]
+      const reach = phase === 2 && b && elapsed >= index * 0.135
+      const permit = (Math.floor(time * 6) + (i % 4) + (i >= 4 ? 1 : 0)) % 2 === 0
+      return foot.step(dt, reach ? b.at : undefined, reach ? index : -1, permit, velocity, k)
+    })
+    if (phase === 2) {
+      for (const b of batch)
+        if (results[b.leg]?.hit && !b.picked) {
+          b.picked = true
+          b.el.classList.add('caught')
+          b.el.dataset.leg = String(b.leg + 1)
+        }
+      if (batch.length && batch.every((b) => b.picked) && elapsed > 1.32) setPhase(3)
+    }
+    if (phase === 3 || phase === 4) {
+      const progress = phase === 4 ? 1 : Math.min(1, elapsed / 1.15)
+      batch.forEach(({ el, at, copy, line, solver, leg }, i) => {
+        const claw = results[leg]?.pos || body.position
+        const q = Math.max(0, Math.min(1, progress * 1.32 - i * 0.066))
+        const p = at.clone().lerp(port, q * q * (3 - 2 * q))
+        p.y += Math.sin(q * Math.PI) * ((batch.length - 1) * 0.5 - i) * 28
+        copy.style.transform =
+          'translate(' +
+          p.x +
+          'px,' +
+          (h - p.y) +
+          'px) translate(-50%,-50%) rotate(' +
+          Math.sin(q * Math.PI) * (i % 2 ? 7 : -6) +
+          'deg)'
+        copy.style.opacity = String(Math.min(1, (1 - q) * 5))
+        if (q > 0.98) {
+          line.removeAttribute('d')
+          el.classList.remove('caught')
+        } else if (dt)
+          line.setAttribute(
+            'd',
+            'M' +
+              solver(claw, p, dt)
+                .map((pt) => pt.x + ',' + (h - pt.y))
+                .join(' L'),
+          )
+      })
+      if (phase === 3 && progress >= 1) setPhase(4)
+      else if (phase === 4 && elapsed > 0.5) setPhase(5)
+    }
+    if (phase === 5 && elapsed > 0.9) setPhase(6)
+    key.target.position.copy(body.position)
+    key.position.copy(body.position).add(v(-220, 340, 740))
+    plane.position.set(w / 2, h / 2, -1)
+    canvas.style.visibility=state.skip?'hidden':'visible'
+    renderer.render(scene, camera)
+    canvas.dataset.ready = 'true'
+    if (!paused) wake()
+  }
+  canvas.addEventListener('webglcontextlost', fail)
+  document.addEventListener('visibilitychange', wake)
+  resize()
+  return {
+    wake,
+    destroy() {
+      alive = false
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', wake)
+      canvas.removeEventListener('webglcontextlost', fail)
+      dispose(scene)
+      key.shadow.dispose()
+      env.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+    },
+  }
+}
