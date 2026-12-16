@@ -42,8 +42,10 @@ const fs = require('node:fs/promises')
       assert.equal(await topics.count(), id === 1 ? 5 : 3)
       for (const topic of await topics.all()) {
         await topic.click()
-        await click('原文与配图 ↗')
-        await p.locator('.part dialog[open] .plate img').evaluate((i) => i.decode())
+        await click('图文研读 ↗')
+        await p.locator('.part dialog[open] .plate .run').waitFor()
+        await p.locator('.part dialog[open] .rim').filter({hasText:'下一页'}).click()
+        assert.match(await p.locator('.part dialog[open] .sub').innerText(),/课件原文/)
         await p.keyboard.press('Escape')
       }
       await click('下一步')

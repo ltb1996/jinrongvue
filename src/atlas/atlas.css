@@ -181,6 +181,9 @@ dialog::backdrop {
 body:has(dialog[open]) {
   overflow: hidden;
 }
+dialog .cta:hover {
+  transform: none;
+}
 dialog[open] {
   animation: open 0.32s cubic-bezier(0.21, 0.77, 0.23, 1);
 }

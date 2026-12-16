@@ -15,7 +15,27 @@ const { s, controls, model, pending, history, perform, topic, tune, undo, reset,
   props.id,
   props.series,
 )
-const detail = shallowRef(false)
+const detail = shallowRef(false),
+  solid = shallowRef(props.id === 3),
+  sheet = shallowRef(0)
+const pages = computed(() =>
+  props.intro
+    ? [guide[props.id - 1][1], profile.description, ...profile.features]
+    : [notes[props.id - 1][s.value.topic], current.value.description],
+)
+function read() {
+  sheet.value = 0
+  reader.value?.showModal()
+}
+watch(
+  () => s.value.topic,
+  () => {
+    sheet.value = 0
+  },
+)
+function turn(d: number) {
+  sheet.value = Math.max(0, Math.min(pages.value.length - 1, sheet.value + d))
+}
 const reader = shallowRef<HTMLDialogElement>(),
   stage = shallowRef<InstanceType<typeof Model>>()
 const current = computed(() => theory.principles[s.value.topic])
@@ -76,12 +96,31 @@ watch(
     @pointercancel.capture="finish"
     @keydown.capture="finish"
   >
-    <Model v-show="!detail" ref="stage" :data="model" :intro="intro" @pick="open" @adjust="adjust" />
+    <Plate
+      v-if="!solid"
+      v-show="!detail"
+      class="specimen"
+      :s="s"
+      :id="id"
+      :pending="pending"
+      @act="perform"
+      @day="open($event + 10)"
+    />
+    <Model
+      v-else
+      v-show="!detail"
+      ref="stage"
+      :data="model"
+      :intro="intro"
+      @pick="open"
+      @adjust="adjust"
+    />
     <article>
       <div class="toolbar">
-        <button class="link" @click="reader?.showModal()">原文与配图 ↗</button>
+        <button class="link" @click="read">图文研读 ↗</button>
+        <button @click="solid = !solid">{{ solid ? '交互图解' : '立体拆解' }}</button>
         <button v-if="!intro && (id === 2 || id === 3)" class="extra" @click="detail = !detail">
-          {{ detail ? '三维模型' : id === 2 ? '看代码' : '看实图' }}
+          {{ detail ? '看模型' : id === 2 ? '看代码' : '看实图' }}
         </button>
         <button :disabled="!history.length" @click="undo">撤销</button>
         <button @click="restart">重置</button>
@@ -116,9 +155,15 @@ watch(
         ][s.topic]
       }}</pre>
       <p v-if="id === 2 && !intro && s.topic === 0" class="legend">
-        左侧 μ · Promise 微任务　右侧 T · 定时器
+        {{
+          solid
+            ? '左侧 μ · Promise 微任务　右侧 T · 定时器'
+            : '点击同步脚本或调度按钮，跟着输出逐步执行。'
+        }}
       </p>
-      <p v-else-if="intro" class="legend">拖动旋转，点选部件进入对应原理。</p>
+      <p v-else-if="intro" class="legend">
+        {{ solid ? '拖动旋转，点选部件进入对应原理。' : '点按图中对象，或进入下一步切换知识点。' }}
+      </p>
       <div v-if="id === 3 && !intro" class="plot">
         <ChartDemo
           :key="String(s.svg)"
@@ -147,24 +192,41 @@ watch(
         <button class="rim" :disabled="pending" @click="perform(true)">{{ controls.other }}</button>
       </div>
     </article>
-    <dialog ref="reader" aria-label="原课件">
+    <dialog
+      ref="reader"
+      aria-label="图文研读"
+      @keydown.left.prevent="turn(-1)"
+      @keydown.right.prevent="turn(1)"
+    >
       <header>
         <h2>{{ intro ? profile.title : current.name }}</h2>
         <button class="rim" @click="reader?.close()">关闭 ×</button>
       </header>
-      <template v-if="intro"
-        ><p class="prose">{{ profile.description }}</p>
-        <ul>
-          <li v-for="f in profile.features" :key="f">{{ f }}</li>
-        </ul>
-        <Plate :src="profile.image" :alt="profile.biaoti + '架构图'" />
-      </template>
-      <template v-else>
-        <p class="prose">{{ notes[id - 1][s.topic] }}</p>
-        <p class="sub">以下为历史课件，版本差异以本页实验说明为准。</p>
-        <p class="prose">{{ current.description }}</p>
-        <Plate :src="current.vuedetailimg" :alt="current.name" />
-      </template>
+      <div class="reading">
+        <div>
+          <p class="sub">
+            {{ sheet === 0 ? '实验导读' : '课件原文' }}　{{ sheet + 1 }} / {{ pages.length }}
+          </p>
+          <p class="prose">{{ pages[sheet] }}</p>
+          <div class="row">
+            <button class="rim" :disabled="!sheet" @click="turn(-1)">上一页</button>
+            <button class="rim" :disabled="sheet === pages.length - 1" @click="turn(1)">下一页</button>
+          </div>
+        </div>
+        <Plate
+          :key="s.topic"
+          :s="s"
+          :id="id"
+          :pending="pending"
+          @act="perform"
+          @day="pick($event + 10)"
+        />
+      </div>
+      <div class="row lab-actions">
+        <button :disabled="pending" class="rim" @click="perform(true)">{{ controls.other }}</button>
+        <button class="link" @click="restart">恢复初始值</button>
+        <span>{{ controls.readout }}</span>
+      </div>
     </dialog>
   </section>
 </template>
@@ -360,7 +422,10 @@ li {
   }
 }
 @media (min-width: 881px) {
-  .specimen {
+  .plate.specimen {
+    display: grid !important;
+  }
+  .specimen:not(.plate) {
     display: block !important;
   }
 }
@@ -387,6 +452,62 @@ li {
   }
   .specimen {
     height: clamp(180px, calc(100svh - 498px), 260px);
+  }
+}
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 28px;
+}
+dialog {
+  max-width: min(94vw, 1030px);
+  max-height: 96dvh;
+}
+.lab-actions {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.plate.specimen {
+  view-transition-name: artifact;
+}
+@media (max-width: 880px) {
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .reading p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .lab-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .toolbar {
+    gap: 10px;
+    font-size: 13px;
+  }
+  dialog {
+    padding: 15px;
+  }
+  dialog p,
+  dialog header {
+    margin-bottom: 9px;
+  }
+  dialog .rim {
+    min-height: 34px;
+    padding: 5px 9px;
+  }
+  dialog .plate {
+    min-height: 177px;
+  }
+  dialog h2 {
+    font-size: 18px;
+  }
+  .reading .prose {
+    max-height: 23svh;
+    overflow: auto;
   }
 }
 </style>

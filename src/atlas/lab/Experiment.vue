@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { echartsresult, labContent } from '../practice'
-import Plate from '../Plate.vue'
+import { labContent } from '../practice'
+import { week } from '../space/ink'
 import SourcePane from './SourcePane.vue'
 import Runner from './execute.worker?worker'
 const ChartDemo = defineAsyncComponent(() => import('./ChartDemo.vue'))
@@ -163,7 +163,7 @@ async function run() {
   <div class="row title">
     <h2>{{ lesson.title }}</h2>
     <button v-if="id !== 2" class="link source" @click="source?.showModal()">查看代码 ↗</button
-    ><button v-if="id === 3" class="link" @click="archive?.showModal()">原结果图 ↗</button>
+    ><button v-if="id === 3" class="link" @click="archive?.showModal()">对照初始图 ↗</button>
   </div>
   <p class="prompt">{{ prompts[id - 1] }}</p>
   <div class="workspace" :class="{ js: id === 2 }">
@@ -207,9 +207,13 @@ async function run() {
         <ChartDemo v-else-if="id === 3" :values="values" :key="values.join(',')" />
         <pre v-else tabindex="0">{{ output }}</pre>
       </div>
-      <dialog ref="archive" aria-label="原结果图">
-        <button class="rim" @click="archive?.close()">关闭 ×</button
-        ><Plate :src="echartsresult" alt="课件折线图" />
+      <dialog ref="archive" aria-label="对照初始图">
+        <button class="rim" @click="archive?.close()">关闭 ×</button>
+        <h3>初始记录</h3>
+        <ChartDemo :values="week" /><template v-if="values.length"
+          ><h3>本次执行</h3>
+          <ChartDemo :values="values"
+        /></template>
       </dialog>
       <dialog ref="source" aria-label="示例代码">
         <button class="rim" @click="source?.close()">关闭 ×</button

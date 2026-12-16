@@ -9,11 +9,11 @@ const route = useRoute(),
   failed = shallowRef(false),
   video = shallowRef<HTMLVideoElement>()
 const product = computed(() => products[id.value - 1])
-const paragraphs = computed(() => product.value.description.split(/(?=[1-9]\.\s)/))
+import CourseRead from '../atlas/lab/CourseRead.vue'
 const article = shallowRef<HTMLDialogElement>()
 const tips = [
   '修改消息后，组件的哪些位置会同步更新？',
-  '哪些数组操作会修改原数组？',
+  '同步语句和回调按什么顺序执行？',
   '一组数值怎样对应到横轴的七个分类？',
   '怎样设置随机年龄的上下限？',
   '两种 GET 写法传入了什么参数？',
@@ -72,27 +72,7 @@ function changeSpeed() {
       </aside>
     </div>
     <dialog ref="article" aria-label="课程阅读">
-      <button class="rim" @click="article?.close()">关闭 ×</button>
-      <article class="wrap">
-        <div>
-          <h1 class="lead">{{ names[id - 1] }}</h1>
-          <p>{{ tips[id - 1] }}</p>
-          <div class="row">
-            <a class="link" :href="product.studySrc" target="_blank" rel="noopener noreferrer"
-              >在线学习 ↗</a
-            ><RouterLink :to="'/lab/' + id" class="cta">本课实验</RouterLink>
-          </div>
-        </div>
-        <div class="prose">
-          <p v-for="(line, i) in paragraphs" :key="i">{{ line }}</p>
-          <div class="row">
-            <RouterLink class="link" to="/knowledge">返回关系图</RouterLink
-            ><RouterLink class="rim" :to="id === 5 ? '/basicoperate' : '/teachvue/' + (id + 1)">{{
-              id === 5 ? '进入技术实操' : '下一课'
-            }}</RouterLink>
-          </div>
-        </div>
-      </article>
+      <CourseRead :key="id" :id="id" @close="article?.close()" />
     </dialog>
   </main>
 </template>
@@ -158,28 +138,8 @@ nav .router-link-active {
   padding-left: 8px;
   transition: padding 0.33s;
 }
-article.wrap {
-  background: white;
-  color: var(--ink);
-  display: grid;
-  max-width: none;
-  grid-template-columns: minmax(250px, 25vw) minmax(0, 43em);
-  gap: 6vw;
-  justify-content: center;
-}
-article > div:first-child p {
-  margin-top: 20px;
-  color: var(--quiet);
-}
-article .row {
-  margin-top: 32px;
-}
-.prose {
-  font-size: 18px;
-}
 @media (max-width: 800px) {
-  .theatre,
-  article.wrap {
+  .theatre {
     display: flex;
     flex-direction: column;
     padding-top: 24px;
@@ -205,9 +165,6 @@ article .row {
   nav .router-link-active {
     padding: 0;
     border-color: currentColor;
-  }
-  .prose {
-    font-size: 16px;
   }
 }
 h1 {
@@ -241,9 +198,11 @@ nav a {
 dialog {
   max-width: min(980px, 94vw);
 }
-dialog .wrap {
-  padding: 24px 0;
-  gap: 30px;
+@media (max-width: 800px) {
+  dialog {
+    padding: 14px;
+    max-height: 96dvh;
+  }
 }
 @media (max-width: 800px) {
   .theatre {

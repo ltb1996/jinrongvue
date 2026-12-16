@@ -105,6 +105,7 @@ function initial() {
     pulse: 0,
   }
 }
+export type LessonState = ReturnType<typeof initial>
 export function useLesson(kind: number, series?: number[]) {
   const data = shallowRef({ ...initial(), values: kind === 3 && series ? series : week.slice() }),
     s = computed(() => data.value)
@@ -136,7 +137,10 @@ export function useLesson(kind: number, series?: number[]) {
   function topic(i: number) {
     if (s.value.topic === i) return
     stop()
-    commit({ topic: i })
+    if (kind === 1) commit({ topic: i, old: s.value.n, bound: true, mounted: true, show: true })
+    else if (kind === 4) commit({ topic: i, hit: true, missing: false, ages: [], events: [] })
+    else if (kind === 5) commit({ topic: i, status: '就绪', fail: false, auth: true, events: [] })
+    else commit({ topic: i })
   }
   const controls = computed<Controls>(() => {
     const a = s.value,
@@ -281,7 +285,8 @@ export function useLesson(kind: number, series?: number[]) {
       t = a.topic
     if (kind === 1) {
       const update = { n: a.n + 1, old: a.bound ? a.n : a.old }
-      if (t === 3) commit(other ? update : { mounted: !(a.mounted && (a.show || !a.ifMode)), show: true })
+      if (t === 3)
+        commit(other ? update : { mounted: !(a.mounted && (a.show || !a.ifMode)), show: true })
       else if (t === 4)
         commit(other ? { ifMode: !a.ifMode, mounted: true } : { show: !a.show, mounted: true })
       else if (t === 2)

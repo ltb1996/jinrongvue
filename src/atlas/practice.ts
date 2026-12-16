@@ -1,26 +1,3 @@
-export { default as echartsresult } from '../assets/img/echartsresult.png'
-import vueall from '../assets/img/vueall.png'
-import vuesxbd1 from '../assets/img/vuesxbd1.png'
-import vuezjhkf from '../assets/img/vuezjhkf.jpeg'
-import vuexndom from '../assets/img/vuexndom.png'
-import vuesmzq from '../assets/img/vuesmzq.png'
-import vuezhiling from '../assets/img/vuezhiling.png'
-import javascriptjiagou from '../assets/img/javascriptjiagou.webp'
-import jsshijianxunhuan from '../assets/img/jsshijianxunhuan.webp'
-import jsyuanxinglian from '../assets/img/jsyuanxinglian.png'
-import jsbibao from '../assets/img/jsbibao.webp'
-import echartsjiagou from '../assets/img/echartsjiagou.png'
-import echartsxuanranyinqing from '../assets/img/echartsxuanranyinqing.webp'
-import echartsshujvchuli from '../assets/img/echartsshujvchuli.png'
-import echartsbujvsuanfa from '../assets/img/echartsbujvsuanfa.png'
-import mockjsjiagou from '../assets/img/mockjsjiagou.webp'
-import mockmobanyufa from '../assets/img/mockmobanyufa.png'
-import mockqingqiulanjie from '../assets/img/mockqingqiulanjie.png'
-import mocksuijishujv from '../assets/img/mocksuijishujv.png'
-import axiosjiagou from '../assets/img/axiosjiagou.jpg'
-import axiosqingqiuchuli from '../assets/img/axiosqingqiuchuli.png'
-import axioslanjieqilian from '../assets/img/axioslanjieqilian.png'
-import axiosshipeiqi from '../assets/img/axiosshipeiqi.webp'
 interface Section {
   title: string
   description: string
@@ -33,7 +10,6 @@ interface LabIntro {
   description: string
   features: string[]
   biaoti: string
-  image: string
 }
 
 interface LabTheory {
@@ -41,7 +17,6 @@ interface LabTheory {
   principles: {
     name: string
     description: string
-    vuedetailimg: string
   }[]
 }
 
@@ -71,7 +46,6 @@ export const labIntros: Record<string, LabIntro> = {
       '生命周期钩子：Vue 提供了生命周期钩子，允许开发者在特定阶段执行自定义逻辑。',
       '指令系统：Vue 提供了丰富的指令系统，允许开发者直接操作 DOM。',
     ],
-    image: vueall,
   },
   ECharts实验: {
     title: 'ECharts 简介',
@@ -85,7 +59,6 @@ export const labIntros: Record<string, LabIntro> = {
       '多种数据格式支持: 支持多种数据格式，如JSON、CSV等，方便数据导入和处理。',
       '高度可定制: 提供丰富的配置选项，允许开发者根据需求自定义图表样式和功能。',
     ],
-    image: echartsjiagou,
   },
   JavaScript实验: {
     title: 'JavaScript 简介',
@@ -99,7 +72,6 @@ export const labIntros: Record<string, LabIntro> = {
       '事件驱动：JavaScript 通过事件驱动模型处理用户交互。通过事件驱动模型处理用户交互。通过事件驱动模型处理用户交互。',
       '跨平台支持：JavaScript 可以在任何支持 JavaScript 的平台上运行。',
     ],
-    image: javascriptjiagou,
   },
   'Mock.js实验': {
     title: 'Mock.js 简介',
@@ -113,7 +85,6 @@ export const labIntros: Record<string, LabIntro> = {
       '支持自定义数据规则: 提供丰富的配置选项，允许开发者根据需求自定义数据生成规则。',
       '完善的中文数据支持: 提供丰富的中文数据模板，方便开发者生成符合中文习惯的模拟数据。',
     ],
-    image: mockjsjiagou,
   },
   Axios实验: {
     title: 'Axios 简介',
@@ -127,7 +98,6 @@ export const labIntros: Record<string, LabIntro> = {
       '自动转换 JSON 数据：支持自动转换 JSON 数据，可以方便地将 JSON 数据转换为 JavaScript 对象。',
       '客户端支持防御 XSRF：支持客户端支持防御 XSRF，可以防止跨站请求伪造攻击。',
     ],
-    image: axiosjiagou,
   },
 }
 
@@ -139,31 +109,26 @@ export const labTheories: Record<string, LabTheory> = {
         name: '响应式数据绑定',
         description:
           'Vue 2使用Object.defineProperty实现数据劫持，Vue 3使用Proxy实现数据劫持，提供更高效的双向数据绑定。',
-        vuedetailimg: vuesxbd1,
       },
       {
         name: '组件化开发',
         description:
           'Vue组件是可复用的代码模块，包含HTML模板、JavaScript代码和CSS样式，支持模块化开发和代码复用。',
-        vuedetailimg: vuezjhkf,
       },
       {
         name: '虚拟 DOM',
         description:
           'Vue使用虚拟DOM优化性能，通过对比新旧虚拟DOM树的差异，最小化实际DOM操作，提高渲染效率。',
-        vuedetailimg: vuexndom,
       },
       {
         name: '生命周期钩子',
         description:
           'Vue提供了完整的生命周期钩子函数，包括创建、挂载、更新和销毁阶段，方便开发者在不同阶段执行代码。',
-        vuedetailimg: vuesmzq,
       },
       {
         name: '指令系统',
         description:
           'Vue提供了16个内置指令，包括v-text、v-html、v-show、v-if等，方便开发者直接操作DOM和处理数据。',
-        vuedetailimg: vuezhiling,
       },
     ],
   },
@@ -173,17 +138,14 @@ export const labTheories: Record<string, LabTheory> = {
       {
         name: '渲染引擎',
         description: 'ECharts 使用 Canvas 或 SVG 作为渲染引擎，通过数据驱动方式进行图表绘制。',
-        vuedetailimg: echartsxuanranyinqing,
       },
       {
         name: '数据处理',
         description: '内部实现了高效的数据处理模块，支持大数据量的展示和实时更新。',
-        vuedetailimg: echartsshujvchuli,
       },
       {
         name: '布局算法',
         description: '采用智能的布局算法，确保图表元素的合理分布和展示。',
-        vuedetailimg: echartsbujvsuanfa,
       },
     ],
   },
@@ -194,17 +156,14 @@ export const labTheories: Record<string, LabTheory> = {
         name: '事件循环机制',
         description:
           'JavaScript 使用事件循环来处理异步操作，包任务和微任务队列的调度机制，确保代码的有序执行。',
-        vuedetailimg: jsshijianxunhuan,
       },
       {
         name: '原型链',
         description: '通过原型链实现对象之间的继承关系，是 JavaScript 面向对象编程的核心机制。',
-        vuedetailimg: jsyuanxinglian,
       },
       {
         name: '闭包',
         description: '闭包允许函数访问并操作函数外部的变量，是实现数据私有和模块化的要机制。',
-        vuedetailimg: jsbibao,
       },
     ],
   },
@@ -214,17 +173,14 @@ export const labTheories: Record<string, LabTheory> = {
       {
         name: '数据模板语法',
         description: '使用特定的模板语法定义数据结构和生成规则，支持属性值自定义生成规则。',
-        vuedetailimg: mockmobanyufa,
       },
       {
         name: '请求拦截',
         description: '通过重 XMLHttpRequest 和 Fetch API，实现对 Ajax 请求的拦截和模拟响应。',
-        vuedetailimg: mockqingqiulanjie,
       },
       {
         name: '随机数据生成',
         description: '基于预定义的数据池和随机算法，生成符合规则的模拟数据。',
-        vuedetailimg: mocksuijishujv,
       },
     ],
   },
@@ -234,17 +190,14 @@ export const labTheories: Record<string, LabTheory> = {
       {
         name: '请求处理',
         description: '基于 Promise 封装 XMLHttpRequest，提供统一的接口处理各种 HTTP 请求。',
-        vuedetailimg: axiosqingqiuchuli,
       },
       {
         name: '拦截器链',
         description: '通过请求和响应拦截器链，实现请求前的预处理和响应后的统一处理。',
-        vuedetailimg: axioslanjieqilian,
       },
       {
         name: '适配器模式',
         description: '使用适配器模式兼容不同环境（浏览器/Node.js），确保在不同平台上的一致性。',
-        vuedetailimg: axiosshipeiqi,
       },
     ],
   },

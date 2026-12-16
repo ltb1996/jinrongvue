@@ -26,7 +26,7 @@ function render() {
   if (!chart) return
   chart.setOption({
     animation: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-    tooltip: { trigger: 'axis', renderMode: 'richText' },
+    tooltip: { confine: true, trigger: 'axis', renderMode: 'richText' },
     grid: props.limit
       ? { left: 35, right: 20, top: 12, bottom: 24 }
       : { left: 50, right: 28, top: 30, bottom: 38 },

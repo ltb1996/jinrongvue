@@ -26,7 +26,8 @@ async function audit(browser) {
   const lab = async (n) => {
     await goto('lab/' + n + '?step=2')
     await p.locator('.topics button').first().waitFor()
-    await ready()
+    if (n === 3) await ready()
+    else await p.locator('.plate .run').first().waitFor()
   }
   const client = await p.context().newCDPSession(p)
   let tones = 0
@@ -115,6 +116,9 @@ async function audit(browser) {
   await tap('运行示例')
   await p.locator('.preview svg').waitFor()
   await lab(1)
+  await tap('立体拆解')
+  await ready()
+  await tap('交互图解')
   await tap('断开 B')
   await tap('写入 +1')
   await result(/A = 16.*B = 15/)
@@ -180,15 +184,12 @@ async function fallback() {
     const p = await b.newPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'reduce' })
     await p.goto(base + '/#/lab/3?step=2')
     await p.locator('.flat button').last().click()
-    await p.getByText('量程 600', { exact: true }).click()
+    await p.locator('.actions').getByText('量程 600', { exact: true }).click()
     assert.match(await p.locator('output').innerText(), /600/)
     await p.getByText('看实图', { exact: true }).click()
     await p.locator('.plot svg').waitFor()
-    await p.getByText('原文与配图 ↗', { exact: true }).click()
-    await p
-      .locator('dialog[open] img')
-      .first()
-      .evaluate((i) => i.decode())
+    await p.getByText('图文研读 ↗', { exact: true }).click()
+    await p.locator('dialog[open] .curve').waitFor()
     console.log('WebGL disabled: changing range, live chart and source material passed')
   } finally {
     await b.close()

@@ -160,8 +160,10 @@ const url = process.env.SITE || 'http://127.0.0.1:15482'
       await check('list')
       for (let i = 0; i < 5; i++) {
         await goto('lab/' + (i + 1))
-        await text('原文与配图 ↗').click()
-        await p.locator('.part dialog[open] .plate img').evaluate((n) => n.decode())
+        await text('图文研读 ↗').click()
+        await p.locator('.part dialog[open] .plate .run').waitFor()
+        await p.locator('.part dialog[open] .rim').filter({hasText:'下一页'}).click()
+        assert.match(await p.locator('.part dialog[open] .sub').innerText(),/课件原文/)
         await key('Escape')
         for (let n = 0; n < 4; n++) {
           const step = p.locator('nav[aria-label="实验步骤"] button').nth(n)
