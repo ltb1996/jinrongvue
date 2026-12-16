@@ -14,6 +14,7 @@ function literalArguments(file: string) {
 }
 const notices = [
   'vue/LICENSE',
+  'three/LICENSE',
   'pinia/LICENSE',
   'vue-router/LICENSE',
   'dayjs/LICENSE',

@@ -1,8 +1,19 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
+import Prelude from './space/Prelude.vue'
 import Brand from './Brand.vue'
 import Intaglio from './Intaglio.vue'
-defineProps<{ register?: boolean }>()
+const props = defineProps<{ register?: boolean }>()
+const showInk = shallowRef(false)
+try {
+  showInk.value = !props.register && !localStorage.getItem('usy-ink')
+} catch {}
+function skip() {
+  showInk.value = false
+  try {
+    localStorage.setItem('usy-ink', '1')
+  } catch {}
+}
 const movie = shallowRef<HTMLDialogElement>()
 const paused = shallowRef(false)
 const open = shallowRef(false)
@@ -12,7 +23,8 @@ function show() {
 }
 </script>
 <template>
-  <main class="gate">
+  <Prelude v-if="showInk" @skip="skip" />
+  <main v-else class="gate">
     <section class="print">
       <Brand />
       <div class="caption">
@@ -23,6 +35,7 @@ function show() {
       <footer>
         <button @click="show"><span>▷</span> 校园影像</button
         ><button class="pause" @click="paused = !paused">{{ paused ? '继续动效' : '暂停动效' }}</button>
+        <button v-if="!register" @click="showInk = true">重播开场</button>
       </footer>
     </section>
     <section class="sheet">
@@ -33,7 +46,9 @@ function show() {
         </p>
         <slot />
         <div class="divider">或</div>
-        <RouterLink class="rim" to="/projectindex">访客进入 <span aria-hidden="true">↗</span></RouterLink>
+        <RouterLink class="rim" to="/projectindex"
+          >访客进入 <span aria-hidden="true">↗</span></RouterLink
+        >
       </div>
     </section>
     <dialog aria-label="校园影像" ref="movie" @close="open = false">
