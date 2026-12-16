@@ -36,23 +36,22 @@ async function audit(browser) {
   })
   await goto('login')
   await p.locator('.opening canvas[data-ready=true]').waitFor()
-  const surface = await p.locator('.opening canvas').elementHandle()
   await tap('♫ 声音关')
-  await p.mouse.move(167, 468)
+  await p.mouse.move(181, 320)
   await p.mouse.down()
-  await p.mouse.move(816, 487, { steps: 9 })
-  assert.equal(await p.locator('.track').getAttribute('aria-valuenow'), '5')
-  await p.mouse.move(480, 380, { steps: 6 })
-  assert.equal(await p.locator('.track').getAttribute('aria-valuenow'), '3')
-  await p.mouse.move(1116, 340, { steps: 12 })
+  await p.mouse.move(800, 330, { steps: 15 })
+  await p.mouse.move(210, 340, { steps: 9 })
+  await p.mouse.up()
+  assert.match(p.url(), /login/)
+  await p.mouse.move(608, 168)
+  await p.mouse.down()
+  for (let i = 1; i <= 48; i++) {
+    const a = (i * Math.PI) / 24
+    await p.mouse.move(608 + 154 * Math.sin(a), 355 - 187 * Math.cos(a))
+  }
   await p.mouse.up()
   await p.waitForURL(/projectindex/)
-  await p.locator('.folio canvas[data-ready=true]').waitFor()
-  assert(
-    await surface.evaluate((c) => c === document.querySelector('.folio canvas')),
-    'keep the live canvas across routes',
-  )
-  await surface.dispose()
+  await p.locator('.expedition').waitFor()
   assert(tones >= 6, 'sound should follow gesture')
   for (const n of [3, 0, 2, 1]) await p.locator('.chapters button').nth(n).click()
   await p.waitForURL(/chapter=2/)

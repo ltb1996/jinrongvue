@@ -47,7 +47,7 @@ export function passages(router: Router) {
       Number(from.query.step || 1) <= 2
     )
       return
-    // The canvas itself crosses this route. Snapshotting would freeze the camera.
+    // The reveal has already opened on the first chapter photograph.
     if (document.querySelector('.opening[data-flight="true"] canvas[data-ready]')) return
     const ink = !!document.querySelector('.opening')
     if (!ink && (!last || performance.now() - last > 1200)) return

@@ -1,79 +1,79 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, shallowRef, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { mark, week, days, chime } from './ink'
+import { chime } from './ink'
+import { loop } from '../ice/loop'
+import type { Point } from '../ice/frost'
 import Brand from '../Brand.vue'
-const emit = defineEmits<{ skip: [] }>()
-const router = useRouter()
-const canvas = shallowRef<HTMLCanvasElement>(),
-  progress = shallowRef(0),
-  playing = shallowRef(false),
-  sound = shallowRef(false),
-  exit = shallowRef(0)
-const points = week.map((value, i) => ({ ...mark(i / 6), value }))
-const today = computed(() => Math.round(progress.value * 6))
-const path = (t: number) =>
-  [...points.slice(0, Math.floor(t * 6) + 1), mark(t)]
-    .map(({ x, y }) => x * 1000 + ',' + y * 1000)
-    .join(' ')
-const state = { progress: 0, x: 0, y: 0, out: 0, down: false }
-let engine: ReturnType<typeof import('./engrave').engrave> | undefined,
+defineEmits<{ skip: [] }>()
+const router = useRouter(),
+  canvas = ref<HTMLCanvasElement>(),
+  sound = ref(false),
+  flight = ref(false),
+  drawing = ref(false),
+  fallback = ref(false)
+let engine: ReturnType<typeof import('../ice/frost').frost> | undefined
+let path: Point[] = [],
+  down = -1,
+  last = 0,
   raf = 0,
-  down = -1
+  tone = 0,
+  previous: Point = { x: 0.5, y: 0.5 }
+const center = { x: 0.5, y: 0.46 }
+function audio() {
+  sound.value = !sound.value
+  if (sound.value) chime(2)
+}
 function lost() {
   engine?.destroy()
   engine = undefined
+  fallback.value = true
 }
 onMounted(async () => {
   try {
-    const { engrave } = await import('./engrave')
-    if (canvas.value) engine = engrave(canvas.value, state, lost)
+    const { frost } = await import('../ice/frost')
+    if (canvas.value) engine = frost(canvas.value, lost)
   } catch {
     lost()
   }
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
-  if (engine && state.out === 1 && router.currentRoute.value.name === 'projectindex') {
-    engine.handoff()
-    engine = undefined
-  } else lost()
+  engine?.destroy()
 })
-function manual(t: number) {
-  cancelAnimationFrame(raf)
-  playing.value = false
-  seek(t)
-}
-function seek(t: number) {
-  const last = today.value
-  progress.value = state.progress = Math.max(0, Math.min(1, t))
-  exit.value = state.out = 0
-  if (last !== today.value && sound.value) chime(today.value)
-  engine?.wake()
-}
 function move(e: PointerEvent) {
-  state.x = e.clientX / innerWidth - 0.5
-  state.y = e.clientY / innerHeight - 0.5
-  if (e.pointerId === down) seek((state.x + 0.37) / 0.74)
+  if (flight.value || !e.isPrimary) return
+  const p = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
+  const d = (a: Point) => Math.hypot((p.x - a.x) * innerWidth, (p.y - a.y) * innerHeight)
+  const held = down === e.pointerId
+  if (held && (!path.length || d(path[path.length - 1]) > 3)) {
+    if (path.length >= 1600) path = path.slice(-800)
+    path.push(p)
+    if (sound.value && e.timeStamp - tone > 135) {
+      chime(Math.min(6, Math.max(0, Math.floor(p.x * 7))))
+      tone = e.timeStamp
+    }
+  }
+  engine?.move(p, held, d(previous) / Math.max(1, e.timeStamp - last))
+  previous = p
+  last = e.timeStamp
 }
 function grab(e: PointerEvent) {
-  if (e.button !== 0 || !e.isPrimary) return
-  cancelAnimationFrame(raf)
-  playing.value = false
+  if (!e.isPrimary || e.button !== 0 || flight.value) return
   down = e.pointerId
-  state.down = true
-  ;(e.currentTarget as HTMLElement).setPointerCapture(down)
+  path = []
+  drawing.value = true
+  previous = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
+  canvas.value?.setPointerCapture(down)
   move(e)
 }
-function cancel() {
-  down = -1
-  state.down = false
-}
 function release(e: PointerEvent) {
-  if (down !== e.pointerId) return
+  if (e.pointerId !== down) return
+  drawing.value = false
   down = -1
-  state.down = false
-  if (progress.value > 0.97) run()
+  engine?.move(previous, false, 0)
+  const seed = loop(path, innerWidth, innerHeight)
+  if (e.type === 'pointerup' && seed) reveal(seed)
 }
 function enter() {
   try {
@@ -81,258 +81,171 @@ function enter() {
   } catch {}
   void router.replace('/projectindex')
 }
-function run() {
-  if (down !== -1) cancel()
-  cancelAnimationFrame(raf)
-  if (playing.value) {
-    playing.value = false
-    return
-  }
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+function reveal(p: Point) {
+  if (flight.value) return
+  flight.value = true
+  if (sound.value) chime(4)
+  if (!engine || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     enter()
     return
   }
-  playing.value = true
-  const begin = performance.now(),
-    tail = engine ? 0.64 : 0.18,
-    start = progress.value + exit.value * tail
-  function advance(t: number) {
-    const f = start + (t - begin) / 2450
-    seek(Math.min(f, 1))
-    exit.value = state.out = Math.min(1, Math.max(0, (f - 1) / tail))
-    if (exit.value === 1) raf = requestAnimationFrame(enter)
-    else raf = requestAnimationFrame(advance)
+  const start = performance.now()
+  function frame(t: number) {
+    const a = Math.min(1, (t - start) / 1370)
+    engine?.reveal(p, a * a * (2 - a))
+    if (a < 1) raf = requestAnimationFrame(frame)
+    else enter()
   }
-  raf = requestAnimationFrame(advance)
-}
-function audio() {
-  sound.value = !sound.value
-  if (sound.value) chime(today.value)
+  raf = requestAnimationFrame(frame)
 }
 </script>
 <template>
-  <main class="opening" :data-flight="exit === 1" @pointermove="move">
-    <canvas ref="canvas" aria-hidden="true" />
-    <div class="paper">
-      <header>
-        <Brand /><button :aria-pressed="sound" @click="audio">
-          {{ sound ? '♫ 声音开' : '♫ 声音关' }}</button
-        ><button @click="emit('skip')">跳过开场 →</button>
-      </header>
-      <section :style="{ opacity: Math.max(0, 1 - exit * 4) }">
-        <p>金融数据可视化　 /　 前端实验室</p>
-        <h1>从一笔，到一幅图。</h1>
-      </section>
-      <div
-        class="track"
-        :style="{ opacity: Math.max(0, 1 - exit * 2.8) }"
-        @pointerdown="grab"
-        @pointerup="release"
-        @pointercancel="cancel"
-        role="slider"
-        tabindex="0"
-        aria-label="向右描出七天的数据"
-        aria-valuemin="1"
-        aria-valuemax="7"
-        :aria-valuenow="today + 1"
-        :aria-valuetext="days[today] + ' ' + week[today]"
-        @keydown.right.prevent="manual(progress + 1 / 6)"
-        @keydown.left.prevent="manual(progress - 1 / 6)"
-        @keydown.enter.prevent="run"
-      >
-        <svg preserveAspectRatio="none" viewBox="0 0 1000 1000" aria-hidden="true">
-          <polyline :points="path(1)" class="guide" />
-          <polyline :points="path(progress)" class="stroke" />
-        </svg>
-        <div
-          v-for="(p, i) in points"
-          :key="i"
-          :class="{ lit: i <= progress * 6, here: i === today }"
-          :style="{ left: p.x * 100 + '%', top: p.y * 100 + '%' }"
-        >
-          <span>{{ p.value }}</span>
-        </div>
-      </div>
-      <footer>
-        <p>{{ days[today] }}　/　{{ week[today] }}</p>
-        <button @click="run">
-          {{ playing ? '暂停描线' : progress === 1 ? '进入序章 →' : '自动描线　↗' }}
-        </button>
-        <p class="hint" v-if="!progress && !playing">向右拖动笔尖，连起七天的数据</p>
-      </footer>
+  <main class="opening" :data-flight="flight">
+    <canvas
+      ref="canvas"
+      :class="{ fallback }"
+      tabindex="0"
+      aria-label="按住自由画，画一个圈进入项目。按回车直接进入"
+      @keydown.enter.prevent="reveal(center)"
+      @pointerdown="grab"
+      @pointermove="move"
+      @pointerup="release"
+      @lostpointercapture="release"
+      @pointercancel="release"
+    />
+    <div class="hint" :class="{ hidden: drawing || flight }">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="57" stroke="#ffffff55" fill="none" />
+        <circle
+          class="trail"
+          cx="60"
+          cy="60"
+          r="57"
+          stroke="white"
+          stroke-linecap="round"
+          stroke-width="2"
+          stroke-dasharray="58 300"
+          fill="none"
+        />
+      </svg>
+      <strong>在冰上画一个圈</strong>
     </div>
+    <header>
+      <Brand /><button @click="audio">♫ 声音{{ sound ? '开' : '关' }}</button
+      ><button @click="$emit('skip')">跳过开场 →</button>
+    </header>
+    <footer>
+      <span>金融数据可视化　 /　 USY</span><button @click="reveal(center)">直接进入 ↗</button>
+    </footer>
   </main>
 </template>
 <style scoped>
 .opening {
   position: relative;
-  min-height: 100svh;
-  color: #fcf9f1;
-  background: radial-gradient(ellipse at 68% 43%, #1e539f, #091238 70%);
-  isolation: isolate;
+  height: 100dvh;
+  overflow: hidden;
+  color: white;
+  background:
+    linear-gradient(90deg, #071a27c9, transparent 80%),
+    url('/polar/4.webp') center 54% / cover #19423d;
+  user-select: none;
 }
-canvas,
-.paper,
-.track,
-.track svg {
-  position: absolute;
-  inset: 0;
+canvas {
+  display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.fallback {
+  background:
+    linear-gradient(#20584eab, #a6ddcf66),
+    url('../ice/Color.webp') center / cover;
+  background-blend-mode: color;
 }
 header,
 footer {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 2em;
   position: absolute;
-  inset: 4% var(--edge) auto;
-  z-index: 2;
-  font-size: 15px;
+  left: 4vw;
+  right: 4vw;
+  font-size: 14px;
+  transition: opacity 0.35s;
+  pointer-events: none;
 }
-header > :first-child {
+header {
+  top: 4vh;
+  text-shadow: 0 1px 7px #0c3a36;
+}
+header .brand {
   margin-right: auto;
 }
 button {
-  min-height: 44px;
+  min-height: 42px;
+  pointer-events: auto;
 }
-section {
-  position: absolute;
-  top: 17%;
-  width: 100%;
-  text-align: center;
-}
-section p {
-  color: #ace5dc;
-  letter-spacing: 0.22em;
-  font-size: clamp(13px, 1.1vw, 20px);
-}
-h1 {
-  margin: 1.5vh 0 0;
-  font:
-    500 clamp(34px, 5vw, 104px) / 1.4 'STSong',
-    'SimSun',
-    serif;
-  letter-spacing: 0.025em;
-}
-.track {
-  touch-action: none;
-  cursor: ew-resize;
-  user-select: none;
-}
-polyline {
-  stroke: #f7ffff97;
-  stroke-width: 1.4;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-.guide {
-  stroke-dasharray: 3 7;
-}
-.stroke {
-  stroke: #defff3;
-  stroke-width: 3;
-  filter: drop-shadow(0 0 6px #61fcff);
-}
-.track div {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  translate: -50% -50%;
-  border: 1.5px solid white;
-  background: #11375c;
-  border-radius: 50%;
-}
-.track span {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  text-shadow:
-    0 1px 4px #061838,
-    0 0 6px #061838;
-  translate: -50%;
-  font:
-    16px Consolas,
-    monospace;
-  color: #fafff6;
-}
-.track .lit {
-  background: #ffda91;
-  border-color: #fff5c9;
-  box-shadow: 0 0 22px #ffdb90;
-}
-.here:after {
-  content: '';
-  position: absolute;
-  inset: -17px;
-  border: 1px solid #fff8c9;
-  border-radius: 100%;
-  animation: sonar 2s infinite;
-}
-@keyframes sonar {
-  from {
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.4);
-  }
+button:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 footer {
-  top: auto;
-  bottom: 6%;
+  bottom: 4vh;
   justify-content: space-between;
-  flex-wrap: wrap;
-  text-shadow: 0 1px 5px #071739;
+  color: #083831;
+  letter-spacing: 0.06em;
+  font-weight: 600;
 }
 footer button {
-  border: 1px solid #ffffff70;
-  border-radius: 40px;
-  padding: 0 25px;
-  background: #0a15388c;
+  border: 1px solid #09362966;
+  border-radius: 32px;
+  padding: 0 20px;
+  background: #ddfff450;
 }
 .hint {
   position: absolute;
+  top: 45%;
   left: 50%;
-  translate: -50%;
-  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: min(38svh, 55vw);
+  aspect-ratio: 1;
+  pointer-events: none;
+  transition: opacity 0.35s;
 }
-@media (max-width: 740px) {
+.hint strong {
+  letter-spacing: 0.28em;
+  position: absolute;
+  text-shadow: 0 2px 7px #113b34;
+  font-size: clamp(14px, 1.4vw, 22px);
+}
+.hint svg {
+  width: 100%;
+  animation: orbit 3.6s linear infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hidden,
+[data-flight='true'] header,
+[data-flight='true'] footer {
+  opacity: 0;
+}
+@media (max-width: 560px) {
   header,
   footer {
-    gap: 14px;
-    font-size: 14px;
+    gap: 12px;
+    font-size: 12px;
   }
-  footer p {
-    background: #081532b8;
-    padding: 5px 9px;
-    border-radius: 8px;
+  footer button {
+    padding: 0 12px;
   }
-  .hint {
-    bottom: 64px;
-  }
-  section {
-    top: 20%;
-  }
-  .track span {
-    font-size: 14px;
-  }
-  h1 {
-    font-size: 8vw;
-  }
-}
-@media (max-height: 510px) {
-  section {
-    top: 17%;
-  }
-  h1 {
-    font-size: 7vh;
-  }
-  section p {
-    display: none;
-  }
-  .hint {
-    bottom: auto;
+  .hint strong {
+    letter-spacing: 0.14em;
   }
 }
 </style>

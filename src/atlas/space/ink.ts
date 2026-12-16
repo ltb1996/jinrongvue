@@ -1,10 +1,5 @@
 export const week = [150, 230, 224, 218, 135, 147, 260]
 export const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-export function mark(t: number) {
-  const k = Math.min(5, Math.floor(t * 6)),
-    q = t * 6 - k
-  return { x: 0.13 + t * 0.74, y: 0.64 - ((1 - q) * week[k] + q * week[k + 1] - 135) * 0.00157 }
-}
 let context: AudioContext | undefined
 export function chime(i: number) {
   if (!window.AudioContext) return
