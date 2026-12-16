@@ -1,6 +1,6 @@
 # USY 金融数据可视化
 
-课堂网站，使用 Vue 3、TypeScript、Pinia、Vue Router、Vite 和 ECharts。可以从「访客进入」开始，阅读项目、学习五门课、操作实验、作答，再核对金融面板中的记录。登录注册沿用前端演示规则，请勿填写真实密码。
+首次打开可拖动钢笔连起七天的数据，或点「自动描线」进入四章序言。需要直接登录时点「跳过开场」。再次访问可在登录页点「重播开场」。从[三维实验与艺术验收说明](ART-REVIEW.md)可直接进入五门课和金融记录追踪。网站使用 Vue 3、TypeScript、Pinia、Vue Router、Vite、Three.js 和 ECharts。登录注册沿用前端演示规则，请勿填写真实密码。
 
 ## 启动和复验
 
@@ -21,7 +21,11 @@ npm run preview -- --host 127.0.0.1 --port 15483 --strictPort
 npx playwright install chromium
 $env:SITE = 'http://127.0.0.1:15483'
 npm run test:browser
+npm run test:space
+npm run test:viewport
 ```
+
+三组测试默认使用 Playwright Chromium。在安装了 Chrome 的电脑上，可先设置 `$env:TEST_CHROME = '1'`。三维测试需要能创建 WebGL 2 上下文，测试末尾另启一个禁用 WebGL 的浏览器。视口测试核对页面根节点横纵方向的溢出。
 
 ## 课堂路线与实现
 
@@ -31,26 +35,26 @@ npm run test:browser
 - [金融总览](http://127.0.0.1:15483/#/index)的八个面板调用 [原模拟数据工厂](src/mock/mock-index.ts)。[字段映射](src/atlas/finance/data.ts)供图形和明细共用。打开「核对」可定位记录，固定一条后切换到另一条比较同列差额。百分比差使用百分点。随机样本在页面本次打开后保持不变。
 - Excel 先在本地 Worker 预检，界面可下载包含[十个必填字段](src/atlas/finance/schema.ts)的空白模板。仅取 `.xls` 或 `.xlsx` 第一张表，最多 5 MB、10000 行数据和 100 列。必填字段拒绝公式、缺值、错误日期和非数值。确认应用后，流量取前六条，现金余额和经营现金取全部，另外五项仍为模拟值。失败保留现有数据，支持撤回。显示偏好保存在本机，刷新清除导入内容。
 
-## 参考机制与取舍
+## 第一轮参考与第二轮调整
 
 本轮用 Playwright 实操公开页面，结合 REA、CDP 查看序章与图表的图层、时序和状态切换。下表是观察后用于本站的机制。视觉、图形和交互独立实现，未打包参考站的专有代码或美术素材。
 
 | 场景 | 参考 | 应用与修正 |
 | --- | --- | --- |
 | 登录与注册 | [GitHub 登录](https://github.com/login) | 让键盘顺序和错误位置贴合表单，左侧可暂停的线纹独立绘制 |
-| 序言、背景与原理 | [Vide Infra](https://ai-in-banking-ux-design.videinfra.com/) | 观察 Canvas、SVG 与正文分层。用 31 层 CSS 3D 薄片连续变换形态，快速切章可打断，正文单独阅读 |
+| 序言、背景与原理 | [Vide Infra](https://ai-in-banking-ux-design.videinfra.com/) | 观察 Canvas、SVG 与正文分层。第二轮用可变曲面表现七张印有数据的票据，快速切章可打断，正文单独阅读 |
 | 技术关系与样本 | [Histography](https://histography.io/) | 选中一个节点，保留邻接关系和当前上下文，增加同一记录的五步跟踪 |
 | 课程与实验目录 | [Three.js Journey](https://threejs-journey.com/lessons/introduction) · [JavaScript.info](https://javascript.info/variables) | 视频、课序和长文分区，实验入口先选技术，目录再列内容与难度 |
-| 实验工作台 | [Vue 教程](https://vuejs.org/tutorial/) · [Grid Garden](https://cssgridgarden.com/) | 对照代码和结果，输入改变后清除旧结果，窄屏运行后定位到输出 |
+| 实验工作台 | [Vue 教程](https://vuejs.org/tutorial/) · [Grid Garden](https://cssgridgarden.com/) | 对照代码和结果，输入改变后清除旧结果，窄屏保留当前结果并提供完整代码阅读 |
 | 习题与考核 | [Flexbox Froggy](https://flexboxfroggy.com/#en) | 区分状态反馈与进入下一步，保持原提交时机，单列试算与已提交成绩 |
 | 金融总览与分析 | [Our World in Data](https://ourworldindata.org/grapher/life-expectancy) | 图表与数据表共用来源，沿选中点进入原行，比较两条记录 |
 | 导入与设置 | [Papa Parse 交互演示](https://www.papaparse.com/demo) | 输入、预检、应用分开，列出错误行列和影响范围，独立保存显示设置 |
 
 复用 [QuickJS 与其 WASM 封装](https://github.com/justjake/quickjs-emscripten)、[fflate](https://github.com/101arrowz/fflate)、[Mock.js](https://github.com/nuysoft/Mock) 等 MIT 组件，以及 Apache-2.0 的 [ECharts](https://github.com/apache/echarts) 和 [SheetJS CE](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/)。[构建配置](vite.config.ts)在开发和生产中把 Mock.js 1.1.0 的占位参数求值改为 JSON 解析，升级须复核。构建产物附 `THIRD-PARTY-NOTICES.txt`。
 
-## 版本与验收边界
+## 第一轮工程检查点与业务边界
 
-2026-12-16，分支 `codex/usy-atlas`，待最终人工艺术验收。基线 `dev-xcy@1316f61`，检查点依次为教学 `14cbe91`、实验 `0205f4e`、面板 `b63bda5`、样本跟踪 `62a4d3a`、原行定位 `070a8f9`、完整构建 `b4fad6f`。本地 P0–P1 基线保留于 `docs/usy-research/`，不随本分支上传。
+第二轮从 `codex/usy-atlas@07a8089` 接续，当前待人工艺术验收，详见[本轮记录](ART-REVIEW.md)。第一轮基线 `dev-xcy@1316f61`，检查点依次为教学 `14cbe91`、实验 `0205f4e`、面板 `b63bda5`、样本跟踪 `62a4d3a`、原行定位 `070a8f9`、完整构建 `b4fad6f`。本地 P0–P1 基线保留于 `docs/usy-research/`，不随本分支上传。
 
 - 两次构建的 126 个文件路径及 SHA-256 一致，其中一次使用隔离目录和锁文件全新安装。类型检查通过。
 - [全站回归](tests/journey.cjs)在 Chromium 1440、820、390 像素宽度覆盖原 19 个常规地址、键盘、触屏模拟、减弱动效、五课视频播放及无效编号。原空白的 `/home` 现在转入 `/index`。尚未完成实体手机和其他浏览器内核验收。
