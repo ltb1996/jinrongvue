@@ -54,6 +54,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
         },
       },
     },
+    worker: { format: 'es' },
     build: {
       outDir: 'dist',
     },

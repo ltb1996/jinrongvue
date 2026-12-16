@@ -12,18 +12,21 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.31.0",
     "axios": "^1.6.8",
     "countup.js": "^2.8.0",
     "dayjs": "^1.11.10",
     "echarts": "^5.5.0",
     "element-plus": "^2.6.2",
+    "fflate": "0.8.2",
     "lodash-es": "^4.17.21",
     "mockjs": "^1.1.0",
     "pinia": "^2.1.7",
+    "quickjs-emscripten-core": "0.31.0",
     "vue": "^3.4.21",
     "vue-echarts": "^6.6.9",
     "vue-router": "^4.3.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/lodash-es": "^4.17.12",
