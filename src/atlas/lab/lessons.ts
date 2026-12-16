@@ -265,11 +265,11 @@ export function useLesson(kind: number, series?: number[]) {
     pulse: s.value.pulse,
     loopStep: kind === 2 ? s.value.step : undefined,
   }))
-  function tune(n: number, day = s.value.day) {
+  function tune(n: number, day: number, record: boolean) {
     const a = s.value
-    if (kind === 3) commit({ day, values: a.values.map((x, i) => (i === day ? n : x)) })
-    if (kind === 4) commit({ events: [], high: n, ages: [], missing: false })
-    if (kind === 5) commit({ id: n, status: '就绪', events: [] })
+    if (kind === 3) commit({ day, values: a.values.map((x, i) => (i === day ? n : x)) }, record)
+    if (kind === 4) commit({ events: [], high: n, ages: [], missing: false }, record)
+    if (kind === 5) commit({ id: n, status: '就绪', events: [] }, record)
   }
   function pick(i: number) {
     if (kind === 3 && i >= 10) commit({ day: i - 10, topic: 1 })

@@ -38,7 +38,7 @@ const rows = Array.from({ length: 8 }, (_, i) => [
 ])
 const fixtures = 'docs/usy-research/p0/fixtures/'
 ;(async () => {
-  const b = await chromium.launch()
+  const b = await chromium.launch({ channel: process.env.TEST_CHROME ? 'chrome' : undefined })
   try {
     const p = await b.newPage({ viewport: { width: 1440, height: 920 }, deviceScaleFactor: 0.6 })
     const errors = []

@@ -35,6 +35,7 @@ function plaque(parent: T.Group, x: number, y: number, z: number, width: number)
     z,
   )
   tag.name = 'readout'
+  tag.userData.anchor = tag.position.clone()
   tag.renderOrder = 4
   let last = ''
   return (label: string, active: boolean) => {
@@ -46,10 +47,12 @@ function plaque(parent: T.Group, x: number, y: number, z: number, width: number)
     ctx.fillStyle = active ? '#a6ffe0' : '#101d42'
     ctx.fill()
     ctx.fillStyle = active ? '#092b39' : '#fff'
-    ctx.font = 'bold 66px Consolas, Microsoft YaHei'
+    ctx.font = 'bold 72px Consolas, Microsoft YaHei'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(label, 192, 60, 346)
+    if (width < 1) ctx.scale(1.86, 1)
+    ctx.fillText(label, width < 1 ? 192 / 1.86 : 192, 60, width < 1 ? 184 : 346)
+    ctx.resetTransform()
     map.needsUpdate = true
   }
 }

@@ -2,7 +2,7 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 ;(async () => {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ channel: process.env.TEST_CHROME ? 'chrome' : undefined })
   try {
     const p = await browser.newPage({ viewport: { width: 1440, height: 840 }, acceptDownloads: true })
     const errors = []

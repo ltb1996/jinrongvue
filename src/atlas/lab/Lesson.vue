@@ -26,11 +26,22 @@ const range = computed(() =>
       ? { name: '年龄上限', min: 18, max: 90, value: s.value.high }
       : { name: '用户 ID', min: 1, max: 200, value: s.value.id },
 )
+// Let the chart respond to every pointer sample, but save one undo entry per gesture.
+let tracking = false
+let recorded = false
+function begin() {
+  tracking = true
+  recorded = false
+}
+function finish() {
+  tracking = false
+}
 function change(e: Event) {
-  tune(Number((e.target as HTMLInputElement).value))
+  adjust(s.value.day, Number((e.target as HTMLInputElement).value))
 }
 function adjust(day: number, n: number) {
-  tune(n, day)
+  tune(n, day, !tracking || !recorded)
+  recorded = true
 }
 function open(i: number) {
   pick(i)
@@ -57,7 +68,14 @@ watch(
 )
 </script>
 <template>
-  <section class="part" :class="{ detail }">
+  <section
+    class="part"
+    :class="{ detail }"
+    @pointerdown.capture="begin"
+    @pointerup.capture="finish"
+    @pointercancel.capture="finish"
+    @keydown.capture="finish"
+  >
     <Model v-show="!detail" ref="stage" :data="model" :intro="intro" @pick="open" @adjust="adjust" />
     <article>
       <div class="toolbar">

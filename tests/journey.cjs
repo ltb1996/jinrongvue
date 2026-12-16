@@ -2,11 +2,12 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const url = process.env.SITE || 'http://127.0.0.1:15482'
 ;(async () => {
-  const browser = await chromium.launch(
-    process.env.TEST_PROXY
-      ? { proxy: { server: process.env.TEST_PROXY, bypass: '127.0.0.1,localhost' } }
-      : {},
-  )
+  const browser = await chromium.launch({
+    channel: process.env.TEST_CHROME ? 'chrome' : undefined,
+    proxy: process.env.TEST_PROXY
+      ? { server: process.env.TEST_PROXY, bypass: '127.0.0.1,localhost' }
+      : undefined,
+  })
   try {
     const errors = []
     for (const width of [1440, 820, 390]) {

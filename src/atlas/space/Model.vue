@@ -52,7 +52,9 @@ watch(
     view.split = true
   },
 )
-let drag: { x: number; y: number; id: number; angle: number; pitch: number; hit: number } | undefined
+let drag:
+  | { x: number; y: number; id: number; angle: number; pitch: number; hit: number; editing?: boolean }
+  | undefined
 function start(e: PointerEvent) {
   if (!e.isPrimary || e.button !== 0) return
   const hit = props.data.kind === 3 ? (engine?.pick(e.clientX, e.clientY) ?? -1) : -1
@@ -66,7 +68,8 @@ function rotate(e: PointerEvent) {
   }
   if (drag.id !== e.pointerId) return
   if (drag.hit >= 10) {
-    if (Math.abs(e.clientY - drag.y) > 4) {
+    if (drag.editing || Math.abs(e.clientY - drag.y) > 4) {
+      drag.editing = true
       const day = drag.hit - 10,
         value = engine?.ordinate(e.clientX, e.clientY, day)
       if (value != null) emit('adjust', day, value)
@@ -78,7 +81,7 @@ function rotate(e: PointerEvent) {
 }
 function release(e: PointerEvent) {
   if (!drag || drag.id !== e.pointerId) return
-  const d = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
+  const d = drag.editing ? Infinity : Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
   drag = undefined
   if (d > 6) return
   const hit = engine?.pick(e.clientX, e.clientY) ?? -1
@@ -143,9 +146,7 @@ defineExpose({ reset })
 <style scoped>
 .specimen {
   position: relative;
-  background:
-    radial-gradient(ellipse at 50% 88%, #101f50a6, transparent 32%),
-    radial-gradient(ellipse at 64% 18%, #778be7 0%, #415baf 41%, #172e73 84%);
+  background: linear-gradient(#314c97 50%, #223579 79%, #101f50);
   color: white;
   isolation: isolate;
   border-radius: 20px;
@@ -206,9 +207,6 @@ button:hover,
 }
 .specimen:has(canvas[data-ready]) .loading {
   display: none;
-}
-.specimen {
-  background: linear-gradient(#314c97 50%, #223579 79%, #101f50);
 }
 .specimen.expanded {
   position: fixed;

@@ -129,11 +129,52 @@ export function bench(
     look.lerp(focus, d)
     camera.position.copy(eye).add(look)
     camera.lookAt(look)
+    camera.updateMatrixWorld()
+    // Keep captions large enough to read in the compact bench. Anchor them
+    // in 3D and pull the bottom row inside the frame, above the tool strip.
+    const height = canvas.clientHeight,
+      width = canvas.clientWidth
+    const labels: { label: T.Object3D; ndc: T.Vector3; half: number; ry: number }[] = []
     for (const p of parts) {
-      const label = p.body.getObjectByName('readout')!
+      const label = p.body.getObjectByName('readout') as T.Mesh<T.PlaneGeometry>
       label.quaternion.copy(camera.quaternion)
-      label.scale.setScalar(canvas.clientWidth < 485 && kind !== 6 ? 1.12 : 1)
+      label.position.copy(label.userData.anchor)
+      const ndc = label.getWorldPosition(v()).applyMatrix4(camera.matrixWorldInverse)
+      const pixels = (-height * camera.projectionMatrix.elements[5] * p.body.scale.y) / (2 * ndc.z)
+      const { width: w, height: h } = label.geometry.parameters
+      const tight = kind === 6
+      const worldWidth = w * pixels
+      if (worldWidth <= 0) continue
+      const sx = Math.max(1, (tight ? 30 : 60) / worldWidth)
+      const sy = Math.max(tight ? 1.57 : 1, (tight ? 17 : 19) / (h * pixels))
+      label.scale.set(sx, sy, 1)
+      ndc.applyMatrix4(camera.projectionMatrix)
+      const margin = 1 - (sy * h * pixels + 4) / height
+      if (Math.abs(ndc.y) > 1.18 || Math.abs(ndc.x) > 1.06 || margin <= 0) continue
+      ndc.y = T.MathUtils.clamp(ndc.y, -margin, margin)
+      labels.push({ label, ndc, half: (sx * worldWidth + 3) / width, ry: 1 - margin })
     }
+    // Separating projected bounds also keeps the raycast targets distinct.
+    labels.sort((a, b) => a.ndc.x - b.ndc.x)
+    for (let k = 0; k < 12; k++) {
+      let moved = false
+      for (let i = 0; i < labels.length; i++) {
+        const a = labels[i]
+        a.ndc.x = T.MathUtils.clamp(a.ndc.x, a.half - 1, 1 - a.half)
+        for (let j = i + 1; j < labels.length; j++) {
+          const b = labels[j]
+          if (Math.abs(a.ndc.y - b.ndc.y) >= a.ry + b.ry) continue
+          const overlap = a.half + b.half + a.ndc.x - b.ndc.x
+          if (overlap <= 0.0005) continue
+          a.ndc.x -= overlap * 0.5
+          b.ndc.x += overlap * 0.5
+          moved = true
+        }
+      }
+      if (!moved) break
+    }
+    for (const { label, ndc } of labels)
+      label.position.copy(label.parent!.worldToLocal(ndc.unproject(camera)))
     for (const { a: start, b, i, pipe, packet, path, from, to } of paths) {
       const chain = kind === 2 && a.topic > 0
       const left = parts[chain && i === 2 ? 1 : start].body.position,
@@ -220,7 +261,8 @@ export function bench(
       true,
     )
     const spot = hits.find((h) => h.object.userData.pick >= 10)
-    let node: T.Object3D | null = (spot ?? hits[0])?.object
+    const nameplate = hits.find((h) => h.object.name === 'readout')
+    let node: T.Object3D | null = (spot ?? nameplate ?? hits[0])?.object
     while (node) {
       if (node.userData.pick !== undefined) return Number(node.userData.pick)
       node = node.parent
