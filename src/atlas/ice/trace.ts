@@ -1,6 +1,9 @@
 import type { Point } from './frost'
 // On devices with WebGL unavailable, retain free drawing, pressure and frost recovery.
-export function trace(canvas: HTMLCanvasElement) {
+export function trace(
+  canvas: HTMLCanvasElement,
+  present?: (x: number, y: number, held: boolean) => void,
+) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   let raf = 0,
@@ -36,6 +39,7 @@ export function trace(canvas: HTMLCanvasElement) {
   canvas.dataset.ready = '2d'
   return {
     move(p: Point, held: boolean, speed: number) {
+      present?.(p.x, p.y, held)
       if (!held) {
         prev = undefined
         return

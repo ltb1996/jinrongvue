@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { chime } from './ink'
+import { iceSound } from '../ice/sound'
 import { trace } from '../ice/trace'
 import { loop } from '../ice/loop'
 import type { Point } from '../ice/frost'
@@ -20,22 +20,28 @@ let path: Point[] = [],
   down = -1,
   last = 0,
   raf = 0,
-  tone = 0,
   previous: Point = { x: 0.5, y: 0.5 }
+let foley: ReturnType<typeof iceSound> | undefined
+function present(x: number, y: number, held: boolean) {
+  if (!flight.value) foley?.frame(x, y, held)
+}
 const center = { x: 0.5, y: 0.46 }
 function audio() {
-  sound.value = !sound.value
-  if (sound.value) chime(2)
+  if (foley) {
+    foley.close()
+    foley = undefined
+  } else if (window.AudioContext) foley = iceSound()
+  sound.value = !!foley
 }
 function lost() {
   engine?.destroy()
-  engine = paper.value ? trace(paper.value) : undefined
+  engine = paper.value ? trace(paper.value, present) : undefined
   fallback.value = true
 }
 onMounted(async () => {
   try {
     const { frost } = await import('../ice/frost')
-    if (canvas.value) engine = frost(canvas.value, lost)
+    if (canvas.value) engine = frost(canvas.value, lost, present)
   } catch {
     lost()
   }
@@ -43,6 +49,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   engine?.destroy()
+  foley?.close()
 })
 function move(e: PointerEvent) {
   if (flight.value || !e.isPrimary) return
@@ -55,10 +62,6 @@ function move(e: PointerEvent) {
     if (engine?.enclose) {
       const near = d(path[0]) < Math.min(innerWidth, innerHeight) * 0.26
       engine.enclose(near ? loop(path, innerWidth, innerHeight) : undefined)
-    }
-    if (sound.value && e.timeStamp - tone > 135) {
-      chime(Math.min(6, Math.max(0, Math.floor(p.x * 7))))
-      tone = e.timeStamp
     }
   }
   engine?.move(p, held, d(previous) / Math.max(1, e.timeStamp - last))
@@ -93,7 +96,7 @@ function enter() {
 function reveal(p: Point) {
   if (flight.value) return
   flight.value = true
-  if (sound.value) chime(4)
+  foley?.open()
   if (!engine || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     enter()
     return
@@ -170,9 +173,7 @@ function reveal(p: Point) {
   height: 100dvh;
   overflow: hidden;
   color: white;
-  background:
-    linear-gradient(90deg, #071a27c9, transparent 80%),
-    url('/polar/4.webp') center 54% / cover #19423d;
+  background: radial-gradient(ellipse at center, #fffef7, #ede8dd);
   user-select: none;
 }
 canvas {
@@ -238,7 +239,7 @@ footer button {
 }
 .hint {
   position: absolute;
-  top: 45%;
+  top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   display: grid;
