@@ -11,6 +11,7 @@ export interface Specimen {
   limit: number
   broken: boolean
   pulse: number
+  loopStep?: number
 }
 export const guide = [
   [
@@ -157,13 +158,17 @@ export function useLesson(kind: number, series?: number[]) {
           a.bound ? '断开 B' : '绑定 B',
           'A = ' + a.n + '　B = ' + value + (a.bound ? '　共享状态' : '　保留快照'),
         ],
-        ['子组件发出 +1', a.bound ? '断开 B' : '绑定 B', 'emit → 父组件 ' + a.n + ' → A / B'],
+        [
+          '子组件发出 +1',
+          a.bound ? '断开 B' : '绑定 B',
+          'emit → 父组件 ' + a.n + (a.bound && b ? ' → A / B' : ' → A'),
+        ],
         [
           '更新文本',
           '不改值再比较',
           '文本更新 ' + (delta ? 1 + Number(b && a.bound) : 0) + ' 处　A ' + a.old + ' → ' + a.n,
         ],
-        [a.mounted ? '卸载 B' : '挂载 B', '父级 +1', b ? 'B 已挂载 · ' + value : 'B 已卸载 · DOM 已移除'],
+        [b ? '卸载 B' : '挂载 B', '父级 +1', b ? 'B 已挂载 · ' + value : 'B 已卸载 · DOM 已移除'],
         [
           a.show ? '隐藏 B' : '显示 B',
           a.ifMode ? '改用 v-show' : '改用 v-if',
@@ -258,11 +263,12 @@ export function useLesson(kind: number, series?: number[]) {
     limit: s.value.limit,
     broken: !!controls.value.broken,
     pulse: s.value.pulse,
+    loopStep: kind === 2 ? s.value.step : undefined,
   }))
   function tune(n: number, day = s.value.day) {
     const a = s.value
     if (kind === 3) commit({ day, values: a.values.map((x, i) => (i === day ? n : x)) })
-    if (kind === 4) commit({ high: n, ages: [], missing: false })
+    if (kind === 4) commit({ events: [], high: n, ages: [], missing: false })
     if (kind === 5) commit({ id: n, status: '就绪', events: [] })
   }
   function pick(i: number) {
@@ -275,7 +281,7 @@ export function useLesson(kind: number, series?: number[]) {
       t = a.topic
     if (kind === 1) {
       const update = { n: a.n + 1, old: a.bound ? a.n : a.old }
-      if (t === 3) commit(other ? update : { mounted: !a.mounted, show: true })
+      if (t === 3) commit(other ? update : { mounted: !(a.mounted && (a.show || !a.ifMode)), show: true })
       else if (t === 4)
         commit(other ? { ifMode: !a.ifMode, mounted: true } : { show: !a.show, mounted: true })
       else if (t === 2)
@@ -303,6 +309,7 @@ export function useLesson(kind: number, series?: number[]) {
     } else if (other) {
       if (kind === 4)
         commit({
+          events: [],
           ages: [],
           missing: false,
           ...(t === 1 ? { hit: !a.hit } : { high: a.high === 18 ? 60 : 18 }),

@@ -23,11 +23,18 @@ function plaque(parent: T.Group, x: number, y: number, z: number, width: number)
   const tag = place(
     parent,
     new T.PlaneGeometry(width, (width * 112) / 384),
-    new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.2, toneMapped: false }),
+    new T.MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthTest: false,
+      alphaTest: 0.2,
+      toneMapped: false,
+    }),
     x,
     y,
     z,
   )
+  tag.name = 'readout'
   tag.renderOrder = 4
   let last = ''
   return (label: string, active: boolean) => {
@@ -366,14 +373,17 @@ export function instrument(root: T.Group, kind: number) {
       })
     }
     if (kind === 2) {
-      // Each occupied stack frame corresponds to a running callback.
+      // The empty plate is the base of the stack. Each lit queue holds one job.
       parts[0].wheel.children.forEach((frame, i) => {
         frame.visible = i < 2 || a.tags[0] !== '—'
       })
     }
     if (kind === 2)
       bells.forEach((m, i) => {
-        m.visible = !a.tags[1 + Math.floor(i / 6)].includes('—')
+        m.visible =
+          a.topic === 0
+            ? i % 6 === 0 && a.tags[1 + Math.floor(i / 6)].includes(i < 6 ? 'then' : 'timer')
+            : i % 6 === 0
       })
   }
   return { parts, refresh, markers }

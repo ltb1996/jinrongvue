@@ -336,7 +336,7 @@ li {
     border-radius: 14px;
   }
 }
-@media (max-width: 880px) and (max-height: 790px) {
+@media (max-width: 880px) and (max-height: 820px) {
   .part:not(.detail) .plot {
     display: none;
   }

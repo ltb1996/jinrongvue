@@ -36,6 +36,11 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   lost()
 })
+function manual(t: number) {
+  cancelAnimationFrame(raf)
+  playing.value = false
+  seek(t)
+}
 function seek(t: number) {
   const last = today.value
   progress.value = state.progress = Math.max(0, Math.min(1, t))
@@ -74,6 +79,7 @@ function enter() {
   void router.replace('/projectindex')
 }
 function run() {
+  if (down !== -1) cancel()
   cancelAnimationFrame(raf)
   if (playing.value) {
     playing.value = false
@@ -125,8 +131,8 @@ function audio() {
         aria-valuemax="7"
         :aria-valuenow="today + 1"
         :aria-valuetext="days[today] + ' ' + week[today]"
-        @keydown.right.prevent="seek(progress + 1 / 6)"
-        @keydown.left.prevent="seek(progress - 1 / 6)"
+        @keydown.right.prevent="manual(progress + 1 / 6)"
+        @keydown.left.prevent="manual(progress - 1 / 6)"
         @keydown.enter.prevent="run"
       >
         <svg preserveAspectRatio="none" viewBox="0 0 1000 1000" aria-hidden="true">

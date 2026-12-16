@@ -4,10 +4,19 @@ import type { Specimen } from '../lab/lessons'
 import type { CameraState } from './bench'
 const props = defineProps<{ data: Specimen; intro: boolean }>()
 const emit = defineEmits<{ pick: [part: number]; adjust: [day: number, value: number] }>()
+const expanded = shallowRef(false),
+  hover = shallowRef(-1)
 const canvas = shallowRef<HTMLCanvasElement>(),
   lost = shallowRef(false)
 const view = reactive<CameraState>({ zoom: 1, pitch: 0, yaw: 0, split: !props.intro, focus: -1 })
 let engine: ReturnType<typeof import('./bench').bench> | undefined
+function closeView(e: KeyboardEvent) {
+  if (expanded.value) {
+    e.preventDefault()
+    e.stopPropagation()
+    expanded.value = false
+  }
+}
 function end() {
   engine?.destroy()
   engine = undefined
@@ -51,7 +60,11 @@ function start(e: PointerEvent) {
   canvas.value?.setPointerCapture(e.pointerId)
 }
 function rotate(e: PointerEvent) {
-  if (drag?.id !== e.pointerId) return
+  if (!drag) {
+    if (e.pointerType === 'mouse') hover.value = engine?.hover(e.clientX, e.clientY) ?? -1
+    return
+  }
+  if (drag.id !== e.pointerId) return
   if (drag.hit >= 10) {
     if (Math.abs(e.clientY - drag.y) > 4) {
       const day = drag.hit - 10,
@@ -73,6 +86,7 @@ function release(e: PointerEvent) {
     reset()
     return
   }
+  if (props.intro && props.data.kind !== 6) expanded.value = false
   emit('pick', hit)
   view.focus = hit >= 10 ? 1 : hit
   view.zoom = 1.32
@@ -84,7 +98,10 @@ function reset(split = !props.intro) {
 defineExpose({ reset })
 </script>
 <template>
-  <div class="specimen">
+  <div class="specimen" :class="{ expanded }" @keydown.esc="closeView">
+    <span class="tip" v-if="hover >= 0 || expanded">{{
+      hover >= 10 ? '上下拖动 · ' + data.values[hover - 10] : data.tags[hover] || '拖动旋转 · 点选聚焦'
+    }}</span>
     <canvas
       v-if="!lost"
       ref="canvas"
@@ -92,6 +109,7 @@ defineExpose({ reset })
       aria-label="三维教学模型，可拖动旋转，点击部件聚焦"
       @pointerdown="start"
       @pointermove="rotate"
+      @pointerleave="hover = -1"
       @pointerup="release"
       @pointercancel="drag = undefined"
       @keydown.left.prevent="view.yaw += 0.2"
@@ -115,6 +133,9 @@ defineExpose({ reset })
       <button aria-label="缩小" @click="view.zoom = Math.max(0.66, view.zoom - 0.2)">−</button>
       <button aria-label="放大" @click="view.zoom = Math.min(2.35, view.zoom + 0.2)">＋</button>
       <button @click="reset()">复位</button>
+      <button class="expand" :aria-pressed="expanded" @click="expanded = !expanded">
+        {{ expanded ? '收起' : '大图' }}
+      </button>
     </div>
   </div>
 </template>
@@ -133,6 +154,7 @@ canvas {
   position: absolute;
   width: 100%;
   height: calc(100% - 44px);
+  border-radius: 20px;
   touch-action: none;
   cursor: grab;
 }
@@ -173,5 +195,41 @@ button:hover,
 .flat span {
   width: 100%;
   text-align: center;
+}
+.specimen {
+  background: linear-gradient(#314c97 50%, #223579 79%, #101f50);
+}
+.specimen.expanded {
+  position: fixed;
+  inset: 0;
+  height: 100svh !important;
+  z-index: 8;
+  border-radius: 0;
+}
+.expanded canvas {
+  border-radius: 0;
+}
+.tip {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  background: #081a43d6;
+  border-radius: 5px;
+  padding: 4px 12px;
+  z-index: 2;
+  pointer-events: none;
+  font:
+    14px/1.6 Consolas,
+    'Microsoft YaHei',
+    sans-serif;
+}
+@media (max-width: 420px) {
+  .adjust {
+    padding-inline: 2px;
+  }
+  .adjust button {
+    min-width: 33px;
+    padding-inline: 7px;
+  }
 }
 </style>

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { studio, ease, v, place, finish } from './studio'
+import { showroom } from './showroom'
 import { instrument } from './instruments'
 import type { Specimen } from '../lab/lessons'
 
@@ -23,6 +24,7 @@ export function bench(
     kind = get().kind
   scene.add(root)
   const { parts, refresh, markers } = instrument(root, kind)
+  const lightRoom = showroom(root, kind)
   const order =
     kind === 1
       ? [
@@ -63,7 +65,8 @@ export function bench(
     pitch = 0,
     pos = -1,
     spin = 0,
-    activity = 0
+    activity = 0,
+    motion = false
   let prev: Specimen | undefined
   const cold = new T.Color('#000000'),
     hot = new T.Color('#2355a7'),
@@ -73,12 +76,13 @@ export function bench(
       d = still ? 1 : ease(8, dt),
       n = still ? 1 : ease(13, dt)
     if (prev !== a) {
+      motion = !!prev && prev.topic === a.topic && prev.pulse !== a.pulse
       refresh(a)
       activity = 1
       prev = a
     }
     activity = still ? 0 : Math.max(0, activity - dt * 0.92)
-    spin += activity * dt * 5
+    if (motion) spin += activity * dt * 5
     turn += (view.yaw - turn) * n
     pitch += (view.pitch - pitch) * n
     zoom += (view.zoom - zoom) * n
@@ -86,7 +90,15 @@ export function bench(
     const index = view.focus < 0 ? -1 : parts.findIndex((p) => p.body.userData.pick === view.focus)
     focus.set(0, 0, 0)
     parts.forEach(({ body, wheel, light, normal, open }, i) => {
-      body.position.lerpVectors(normal, open, separation)
+      const next = v().lerpVectors(normal, open, separation)
+      if (kind === 2 && a.topic > 0) {
+        const layout =
+          a.topic === 1
+            ? v((i - 1) * 1.79, (1 - i) * 0.72, 0.14)
+            : [v(-1.64, 0.38, -0.3), v(0, -0.58, 0.75), v(1.67, 0.51, -0.28)][i]
+        next.lerp(layout, 0.64 + separation * 0.36)
+      }
+      body.position.lerp(next, kind === 2 ? d : 1)
       const k = body.userData.pick
       if (index === i)
         focus.copy(body.position).multiplyScalar(view.zoom > 1.25 ? 0.84 : kind === 3 ? 0.15 : 0.24)
@@ -101,9 +113,10 @@ export function bench(
     const dir = kind === 6 ? -0.2 : kind === 5 ? 0.59 : kind === 3 ? -0.51 : -0.24
     const angle = dir + turn + (a.topic - (parts.length - 1) / 2) * (kind === 3 ? 0.26 : 0.084)
     const elev = (kind === 2 ? 0.48 : kind === 3 ? 0.26 : 0.18) + pitch
+    lightRoom(angle, elev, activity)
     const radius =
       (((kind === 3 ? 9.1 : 8.65) + separation * 1.8) / Math.min(1.1, camera.aspect) / zoom) *
-      (camera.aspect > 1.65 ? 0.86 : 1)
+      (camera.aspect > 1.65 ? 0.86 : camera.aspect < 0.72 ? 1.12 : 1)
     target
       .set(Math.sin(angle) * Math.cos(elev), Math.sin(elev), Math.cos(angle) * Math.cos(elev))
       .multiplyScalar(radius)
@@ -116,10 +129,17 @@ export function bench(
     look.lerp(focus, d)
     camera.position.copy(eye).add(look)
     camera.lookAt(look)
+    for (const p of parts) {
+      const label = p.body.getObjectByName('readout')!
+      label.quaternion.copy(camera.quaternion)
+      label.scale.setScalar(canvas.clientWidth < 485 && kind !== 6 ? 1.12 : 1)
+    }
     for (const { a: start, b, i, pipe, packet, path, from, to } of paths) {
-      const left = parts[start].body.position,
+      const chain = kind === 2 && a.topic > 0
+      const left = parts[chain && i === 2 ? 1 : start].body.position,
         right = parts[b].body.position
-      const cut = a.broken && ((kind === 1 && b === 2) || (kind !== 1 && i === 1))
+      const cut =
+        a.broken && ((kind === 1 && b === 2) || (kind === 4 && i === 1) || (kind === 2 && i === 0))
       if (from.distanceToSquared(left) + to.distanceToSquared(right) > 0.00001) {
         from.copy(left)
         to.copy(right)
@@ -145,14 +165,36 @@ export function bench(
         pipe.geometry = new T.TubeGeometry(path, 42, 0.037, 7, false)
       }
       pipe.visible = !cut
-      packet.material = cut ? broken : beam
+      packet.material = cut || (kind === 5 && a.broken && i === 2) ? broken : beam
       packet.visible = kind !== 2 || a.active === start || a.active === b
       const travel = (1 - activity) * 3
       const u = kind === 4 || kind === 5 ? Math.min(1, Math.max(0, travel - i)) : 1 - activity
       if (kind === 4 || kind === 5)
-        packet.visible = still ? i === 1 : travel >= i && travel < i + 1 && (!a.broken || i !== 2)
-      if (kind === 1) packet.visible = !cut && activity > 0 && !(a.topic === 2 && a.active !== 0)
-      if (kind === 2) packet.visible = packet.visible && activity > 0
+        packet.visible =
+          motion &&
+          (kind === 5 ? !a.tags[2].includes('就绪') : a.broken || !a.tags[2].includes('待生成')) &&
+          (still ? i === 1 : travel >= i && travel < i + 1 && (!a.broken || kind === 5 || i !== 2))
+      if (kind === 1) packet.visible = motion && !cut && activity > 0 && (i < 2 || a.topic > 2)
+      if (kind === 2) {
+        if (a.topic === 0)
+          packet.visible =
+            a.loopStep === 1
+              ? i === 0 || i === 2
+              : a.loopStep === 3
+                ? i === 1
+                : a.loopStep === 4
+                  ? i === 3
+                  : false
+        if (a.topic === 1) {
+          pipe.visible = (i === 0 || i === 2) && !a.broken
+          packet.visible = i === 0 && !a.broken
+        }
+        if (a.topic === 2) {
+          pipe.visible = i === 0 || i === 2
+          packet.visible = i === 2
+        }
+        packet.visible = packet.visible && motion && activity > 0
+      }
       path.getPoint(cut ? u * 0.43 : u, packet.position)
     }
     return (
@@ -201,9 +243,15 @@ export function bench(
       Math.max(1, Math.round(((p.y - local.y + pt.position.y + 0.92) / 1.84) * get().limit)),
     )
   }
+  function hover(x: number, y: number) {
+    const hit = pick(x, y)
+    canvas.style.cursor = hit < 0 ? 'grab' : hit >= 10 ? 'ns-resize' : 'pointer'
+    return hit
+  }
   app.start(draw)
   return {
     pick,
+    hover,
     ordinate,
     wake: app.wake,
     destroy() {
