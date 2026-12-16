@@ -1,7 +1,7 @@
-import type { UserConfig, ConfigEnv } from 'vite';
+import type { UserConfig, ConfigEnv } from 'vite'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { resolve } from "path";
+import { resolve } from 'path'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
@@ -10,26 +10,29 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 // import { default as ElementPlusPlugin } from 'unplugin-element-plus/vite'
 import ElementPlus from 'unplugin-element-plus/vite'
 export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
-
   // const env = loadEnv(mode, process.cwd(), '')
-  console.log(command, mode);
+  console.log(command, mode)
   return {
-    plugins: [vue(),
-    AutoImport({
-      resolvers: [ElementPlusResolver()],
-    }),
-    Components({
-      resolvers: [ElementPlusResolver()],
-    }),
-    
-    ElementPlus({
-      // useSource: true
-    })
+    envDir: 'config/public',
+    plugins: [
+      vue(),
+      AutoImport({
+        dts: false,
+        resolvers: [ElementPlusResolver()],
+      }),
+      Components({
+        dts: false,
+        resolvers: [ElementPlusResolver()],
+      }),
+
+      ElementPlus({
+        // useSource: true
+      }),
     ],
-    publicDir: "public",
-    base: "./",
+    publicDir: 'public',
+    base: './',
     server: {
-      host: '0.0.0.0',
+      host: '127.0.0.1',
       port: 8112,
       open: false,
       strictPort: false,
@@ -37,9 +40,9 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
     },
     resolve: {
       alias: {
-        "@": resolve(__dirname, "./src"),
-        "components": resolve(__dirname, "./src/components"),
-        "api": resolve(__dirname, "./src/api"),
+        '@': resolve(__dirname, './src'),
+        components: resolve(__dirname, './src/components'),
+        api: resolve(__dirname, './src/api'),
       },
     },
     css: {
@@ -55,5 +58,4 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
       outDir: 'dist',
     },
   }
-
 })
