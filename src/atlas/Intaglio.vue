@@ -9,6 +9,7 @@ onMounted(() => {
   const canvas = surface.value!,
     ctx = canvas.getContext('2d')
   if (!ctx) return
+  const lean = (navigator.hardwareConcurrency || 4) <= 4
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let x = 0,
     y = 0,
@@ -32,7 +33,7 @@ onMounted(() => {
     if (document.hidden) return
     const still = reduced.matches || props.stopped
     const dt = Math.min(65, now - last)
-    if (!still && dt < 32) {
+    if (!still && dt < (lean ? 50 : 30)) {
       frame = requestAnimationFrame(tick)
       return
     }
@@ -51,7 +52,7 @@ onMounted(() => {
     ctx.rotate(-0.52 + m * 0.43 + 0.09 * Math.sin(time) + x * 0.36)
     ctx.scale(scale, scale)
     const tau = Math.PI * 2,
-      lines = w < 850 ? 112 : 177
+      lines = lean ? 86 : w < 850 ? 112 : 177
     // Each section follows the changing local normal of an elliptical centreline.
     const twist = time * 0.58 + y * 1.4,
       tilt = 0.59 + 0.13 * Math.sin(time * 0.7) + y * 0.36
@@ -85,7 +86,7 @@ onMounted(() => {
             ',' +
             Math.round(146 + 109 * light) +
             ',.86)'
-      ctx.lineWidth = ((i % 15 === 0 ? 1.6 : 1.03) * Math.min(2, devicePixelRatio)) / scale
+      ctx.lineWidth = ((i % 15 === 0 ? 1.6 : 1.03) * Math.min(lean ? 1.25 : 2, devicePixelRatio)) / scale
       ctx.stroke()
     }
     if (!still) frame = requestAnimationFrame(tick)
@@ -95,7 +96,7 @@ onMounted(() => {
     frame = requestAnimationFrame(tick)
   }
   observer = new ResizeObserver(() => {
-    const d = Math.min(2, devicePixelRatio)
+    const d = Math.min(lean ? 1.25 : 2, devicePixelRatio)
     canvas.width = Math.max(1, canvas.clientWidth * d)
     canvas.height = Math.max(1, canvas.clientHeight * d)
     draw()

@@ -119,6 +119,9 @@ function download() {
 aside {
   position: sticky;
   top: 24px;
+  max-height: calc(100dvh - 125px);
+  overflow: auto;
+  padding: 4px;
   align-self: start;
 }
 aside > button,
@@ -216,6 +219,7 @@ header,
   }
   aside {
     position: static;
+    max-height: none;
     margin-bottom: 32px;
   }
   .split {

@@ -2,7 +2,7 @@
 import Gateway from "../atlas/Gateway.vue"
 import { reactive, shallowRef, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+
 
 interface LoginState {
   username: string;
@@ -23,13 +23,13 @@ const login = () => {
     router.push("/projectindex");
   } else {
     state.errorMessage = "用户名或密码错误";
-    ElMessage.error(state.errorMessage);
+
   }
 };
 
 const help=shallowRef(false)
 </script>
-<template><Gateway ><form class="login-form" @submit.prevent="login">
+<template><Gateway ><form class="login-form" @input="state.errorMessage=''" @submit.prevent="login">
       <div class="form-group">
         <label for="username">用户名</label>
         <input type="text" id="username" autocomplete="off" v-model="state.username" required />

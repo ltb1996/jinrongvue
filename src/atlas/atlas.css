@@ -2,6 +2,7 @@
   box-sizing: border-box;
 }
 :root {
+  scroll-padding-bottom: 95px;
   --ink: #111837;
   --blue: #273cce;
   --fog: #f3f5fb;

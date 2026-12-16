@@ -2,11 +2,12 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { echartsresult, labContent } from '../practice'
 import Plate from '../Plate.vue'
+import SourcePane from './SourcePane.vue'
 import Runner from './execute.worker?worker'
 const ChartDemo = defineAsyncComponent(() => import('./ChartDemo.vue'))
 const props = defineProps<{ id: number }>()
 const lesson = labContent[props.id - 1].sections[0]
-const labels = ['Vue 组件实跑', 'QuickJS 同步执行', 'ECharts 实绘', 'Mock.js 随机生成', 'Axios 本地模拟']
+const labels = ['Vue 组件演示', 'QuickJS 同步执行', 'ECharts 实绘', 'Mock.js 随机生成', 'Axios 本地模拟']
 const prompts = [
   '尝试修改初始消息，再输入一条新消息，观察标题与历史如何一起更新。',
   '编辑数组或运算后运行。支持同步 JavaScript，限时 0.9 秒，无网络和 DOM。',
@@ -31,9 +32,10 @@ const code = computed(() => {
     return lesson.code
       .replace('< setup>', '<script setup>')
       .replaceAll("'Hello Vue!'", () => JSON.stringify(t))
-  if (props.id === 3) return lesson.code.replace(defaults[2], () => t)
+  if (props.id === 3) return lesson.code.replace(defaults[2], () => t.replaceAll('，', ','))
   if (props.id === 4) return lesson.code.replace('18-60', () => t)
-  if (props.id === 5) return lesson.code.replaceAll('12345', () => t)
+  if (props.id === 5)
+    return lesson.code.replaceAll('12345', () => t).replace('ID: ' + t, 'ID: ' + JSON.stringify(t))
   return t
 })
 let worker: Worker | undefined,
@@ -48,6 +50,23 @@ function clear() {
   visible.value = false
   output.value = error.value = ''
 }
+const result = shallowRef<HTMLElement>()
+watch(
+  [visible, error],
+  ([ok, reason]) => {
+    if (!ok && !reason) return
+    const el = result.value
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (rect.bottom > innerHeight - 90 || rect.top < 0) {
+      el.scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    }
+  },
+  { flush: 'post' },
+)
 watch([input, failure], clear, { flush: 'sync' })
 onBeforeUnmount(clear)
 function restore() {
@@ -157,21 +176,11 @@ async function run() {
   <h2>{{ lesson.title }}</h2>
   <p>{{ lesson.description }}。{{ prompts[id - 1] }}</p>
   <div class="workspace">
-    <section class="source">
-      <header>{{ id === 2 ? '可编辑代码' : '参数对应的示例代码' }}</header>
-      <textarea
-        v-if="id === 2"
-        v-model="input"
-        spellcheck="false"
-        aria-label="JavaScript 代码"
-        maxlength="32000"
-      />
-      <pre v-else tabindex="0">{{ code }}</pre>
-    </section>
-    <section class="result">
+    <SourcePane :code="code" :editable="id === 2" @change="input = $event" @run="run" />
+    <section class="result" ref="result">
       <h3>{{ labels[id - 1] }}</h3>
       <p v-if="id !== 2" class="sub">
-        只运行下方参数控制的示例。{{ id === 5 ? '请求由本地适配器响应，不发送到服务器。' : '' }}
+        下方参数驱动预设示例。{{ id === 5 ? '仅演示 params 写法，本地适配器响应，无外部请求。' : '' }}
       </p>
       <label v-if="id !== 2"
         >{{ ['初始消息', '', '七天的数值', '年龄范围', '用户 ID'][id - 1]
@@ -185,7 +194,7 @@ async function run() {
         ><button class="link" @click="restore">还原</button>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <div v-if="visible" class="preview" aria-live="polite">
+      <div v-if="visible" class="preview" :class="{ chartResult: id === 3 }" aria-live="polite">
         <template v-if="id === 1"
           ><h3>{{ message }}</h3>
           <button class="link" @click="update('Message Changed!')">改变消息</button>
@@ -228,16 +237,6 @@ h2 {
 section {
   min-width: 0;
 }
-.source {
-  background: #111936;
-  color: #c8fbe3;
-}
-header {
-  padding: 14px 22px;
-  color: #d6daf8;
-  border-bottom: 1px solid #ffffff2e;
-}
-textarea,
 pre {
   font:
     15px/1.8 Consolas,
@@ -248,21 +247,16 @@ pre {
   overflow: auto;
   margin: 0;
 }
-.source pre,
-textarea {
-  display: block;
-  width: 100%;
-  height: clamp(350px, 53vh, 650px);
-  border: 0;
-  background: none;
-  resize: vertical;
-  padding: 20px;
-}
 .result {
+  scroll-margin-top: 18px;
   padding: clamp(16px, 2.5vw, 48px);
   overflow-wrap: anywhere;
 }
+.chartResult {
+  min-height: 338px;
+}
 .preview {
+  animation: reveal 0.35s ease-out;
   margin-top: 20px;
   border-top: 1px solid var(--line);
   padding-top: 16px;
@@ -299,9 +293,11 @@ summary {
   .workspace {
     display: block;
   }
-  .source pre,
-  textarea {
-    height: 250px;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.35;
+    transform: translateY(8px);
   }
 }
 </style>

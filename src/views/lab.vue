@@ -39,6 +39,7 @@ async function go(section: number) {
   }
   await router.push({ path: '/lab/' + n, query: section ? { step: section + 1 } : {} })
   window.scrollTo(0, 0)
+  document.querySelector<HTMLElement>('.page')?.focus({ preventScroll: true })
 }
 </script>
 <template>
@@ -60,7 +61,7 @@ async function go(section: number) {
           {{ name }}
         </button>
       </nav>
-      <div class="page" :key="id + '-' + step">
+      <div class="page" tabindex="-1" :key="id + '-' + step">
         <section class="part" v-if="step === 0">
           <article>
             <h2>{{ intro.title }}</h2>
@@ -165,6 +166,7 @@ figcaption {
   color: var(--quiet);
 }
 .page {
+  outline: none;
   animation: paper 0.43s cubic-bezier(0.25, 0.84, 0.26, 1);
 }
 @keyframes paper {
