@@ -13,7 +13,7 @@ const { chromium } = require('playwright')
     p.on('console', (e) => {
       if (e.type() === 'error') errors.push(e.text().slice(0, 90))
     })
-    await p.goto((process.env.SITE || 'http://127.0.0.1:15482') + '/#/index')
+    await p.goto((process.env.SITE || 'http://127.0.0.1:15482') + '/#/index?mode=fields')
     const btn = (t) => p.getByRole('button', { name: t, exact: true })
     const click = (t) => btn(t).click()
     const grab = async (n) => {

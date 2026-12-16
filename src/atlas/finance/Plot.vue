@@ -16,16 +16,16 @@ use([
   RadarChart,
   SVGRenderer,
 ])
-const props = defineProps<{ panel: Panel; selected?: number }>()
+const props = defineProps<{ panel: Panel; selected?: number; terminal?: boolean }>()
 const el = shallowRef<HTMLElement>()
 const emit = defineEmits<{ select: [index: number] }>()
 let chart: ECharts | undefined, observer: ResizeObserver | undefined
 function config(p: Panel, w: number): EChartsCoreOption {
-  const dark = p.id === 'traffic',
+  const dark = props.terminal || p.id === 'traffic',
     loan = p.id === 'loans'
   const ink = dark ? '#e0ebff' : '#41506c'
   const keys = p.points.map((r) => r.key)
-  const colors = dark ? ['#8bf6d6', '#ffa570'] : ['#2646c7', '#0b987f', '#cb631f']
+  const colors = props.terminal ? ['#ff5664', '#f7e9df', '#e8a04d'] : dark ? ['#8bf6d6', '#ffa570'] : ['#2646c7', '#0b987f', '#cb631f']
   const series = (i: number) => p.points.map((r) => r.values[i])
   const common = {
     animation: false,
@@ -117,8 +117,8 @@ function config(p: Panel, w: number): EChartsCoreOption {
           barMaxWidth: 16,
           showBackground: true,
           backgroundStyle: { color: '#edf2fc' },
-          label: { show: true, position: 'right', color: '#172353', fontWeight: 600 },
-          itemStyle: { color: '#2950bc' },
+          label: { show: true, position: 'right', color: ink, fontWeight: 600 },
+          itemStyle: { color: colors[0] },
         },
       ],
     }

@@ -24,6 +24,9 @@ export interface Task {
   spin?: number
   tilt?: number
   sleeping?: boolean
+  idle?: boolean
+  singleStep?: boolean
+  lamps?: boolean
 }
 // Short inextensible line with the ends pinned to the claw and its cargo.
 // Distance relaxation adapted from Sub Protocol Verlet-JS. See SPIDER-LICENSES.txt.
@@ -80,16 +83,24 @@ export function hunt(
   pm.dispose()
   scene.environment = env.texture
   scene.environmentIntensity = 0.74
-  const key = new T.DirectionalLight(0xffefc2, 3.2),
-    fill = new T.DirectionalLight(0xa1daff, 2.05)
+  const key = new T.DirectionalLight(0xfff6ed, 3.9),
+    fill = new T.DirectionalLight(0xc7d5ff, 2.25)
   key.position.set(-4, 6, 7)
   fill.position.set(4, 2, 2)
   scene.add(key, fill)
+  const rim = new T.DirectionalLight(0xff1626, 3.6)
+  rim.position.set(2, -5, 1)
+  scene.add(rim)
+  const guided = frame.classList.contains('guided')
+  const modest = (navigator.hardwareConcurrency || 8) <= 4
+  let budget = modest ? 780000 : 1610000,
+    slow = 0,
+    fast = 0
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.mapSize.setScalar(modest ? 512 : 1024)
   key.shadow.normalBias = 0.25
   key.shadow.bias = -0.0004
   const plane = new T.Mesh(new T.PlaneGeometry(3600, 1900), new T.ShadowMaterial({ opacity: 0.55 }))
@@ -157,7 +168,7 @@ export function hunt(
   }
   frame.addEventListener('pointermove', notice)
   frame.addEventListener('pointerleave', forget)
-  const rigSize = () => Math.min(1.65, h / 188, w / 445)
+  const rigSize = () => Math.min(guided ? 1.48 : 1.65, h / 188, w / 445)
   function nextStop() {
     batch = pending.shift() || []
     if (!batch.length) return
@@ -168,7 +179,11 @@ export function hunt(
       maxY = Math.max(...batch.map((b) => b.at.y))
     const above = minY < k * 63 && maxY + k * 46 < h
     const centerX = (minX + maxX) / 2
-    station.set(T.MathUtils.clamp(centerX, k * 55, w - k * 55), above ? maxY + 35 * k : minY - 28 * k, 0)
+    station.set(
+      T.MathUtils.clamp(centerX, k * 55, w - k * 55),
+      above ? maxY + 35 * k : minY - (guided ? 37 : 28) * k,
+      0,
+    )
     facing = Math.atan2(station.x - centerX, (minY + maxY) / 2 - station.y)
   }
   function measure() {
@@ -180,7 +195,7 @@ export function hunt(
       copy: copies[i],
       line: silk[i],
       landing: el.dataset.record
-        ? frame.querySelector<SVGCircleElement>(
+        ? frame.querySelector<Element>(
             '[data-landing="' + el.dataset.record + '/' + el.dataset.hook + '"]',
           )
         : null,
@@ -207,7 +222,8 @@ export function hunt(
     onRows?.([])
     if (patrol) {
       const span = Math.min(rigSize() * 0.9, h / (window.innerWidth <= 880 ? 328 : 164))
-      pending = stops(all, span * 151)
+      pending = stops(all, span * (guided ? 127 : 151))
+      if (guided && frame.dataset.order === 'reverse') pending.reverse()
       nextStop()
     } else batch = all
     routes()
@@ -217,6 +233,7 @@ export function hunt(
     phase = n
     report(n)
     canvas.dataset.step = String(n)
+    if (state.singleStep && n >= 4 && n <= 5) state.paused = true
   }
   function resize() {
     const width = frame.clientWidth,
@@ -228,7 +245,7 @@ export function hunt(
     camera.right = w
     camera.top = h
     camera.updateProjectionMatrix()
-    renderer.setDrawingBufferSize(w, h, Math.min(1.75, devicePixelRatio, Math.sqrt(1350000 / (w * h))))
+    renderer.setDrawingBufferSize(w, h, Math.min(1.75, devicePixelRatio, Math.sqrt(budget / (w * h))))
     reset()
     body.position.copy(locate(dock))
     velocity.set(0, 0, 0)
@@ -282,7 +299,7 @@ export function hunt(
     if (revision !== state.revision) {
       revision = state.revision
       reset()
-      setPhase(state.skip ? 6 : frame.querySelector('.probe') ? 7 : 0)
+      setPhase(state.skip || state.idle ? 6 : frame.querySelector('.probe') ? 7 : 0)
     }
     if (state.skip && phase !== 6) {
       reset()
@@ -293,7 +310,17 @@ export function hunt(
       wake()
       return
     }
-    const raw = Math.min(0.05, (stamp - prev) * 0.001 || 0.016)
+    const interval = stamp - prev
+    if (!paused && phase < 6 && interval > 0 && interval < 200) {
+      slow = interval > 39 ? slow + 1 : Math.max(0, slow - 2)
+      fast = interval < 21 ? fast + 1 : 0
+      if (slow >= 24 || fast > 220) {
+        budget = slow >= 24 ? Math.max(540000, budget * 0.72) : Math.min(1610000, budget * 1.24)
+        renderer.setDrawingBufferSize(w, h, Math.min(1.75, devicePixelRatio, Math.sqrt(budget / (w * h))))
+        slow = fast = 0
+      }
+    }
+    const raw = Math.min(0.05, interval * 0.001 || 0.016)
     prev = stamp
     const dt = paused ? 0 : raw * state.speed
     if (state.skip) {
@@ -308,13 +335,16 @@ export function hunt(
     const paired = frame.classList.contains('paired')
     const compact = frame.classList.contains('mini')
     const narrow = window.innerWidth <= 880 && !compact
-    const zoom = patrol ? 0.9 : phase === 6 && (!paired || !narrow) ? 1.12 : 1
+    const zoom =
+      guided && phase === 6
+        ? Math.min(1.11, Math.max(0.69, w / 1060), (h * 0.38) / (size * 170))
+        : patrol
+          ? 0.9
+          : phase === 6 && (!paired || !narrow)
+            ? 1.12
+            : 1
     magnification += (zoom - magnification) * (1 - Math.exp(-dt * 6))
-    const k = Math.min(
-      size * magnification,
-      h / (narrow ? 328 : 164),
-      w / (paired && narrow ? 430 : 365),
-    )
+    const k = Math.min(size * magnification, h / (narrow ? 328 : 164), w / (paired && narrow ? 430 : 365))
     const center = batch.reduce((p, b) => p.add(b.at), v()).multiplyScalar(1 / Math.max(batch.length, 1))
     const hunting = phase === 1 || phase === 2
     const collecting = patrol && pending.length > 0
@@ -326,13 +356,14 @@ export function hunt(
     }
     if (phase === 3 || phase === 4) {
       goal.lerp(port, narrow ? 0.38 : 0.24)
-      if (collecting) goal.copy(station)
+      if (collecting || (guided && phase === 3)) goal.copy(station)
+      if (guided && phase === 4) goal.copy(home)
       if (phase === 3 && elapsed < 0.29) goal.lerp(body.position, 1 - Math.pow(elapsed / 0.29, 2))
     }
     if (phase === 0 && !(narrow && paired)) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
     const pin = phase >= 7 ? frame.querySelector('.probe') : null
     const point = pin ? locate(pin) : null
-    if (point) goal.copy(point).add(v(-k * 62, k * 12, 0))
+    if (point) goal.copy(point).add(v(guided && point.x < k * 105 ? k * 49 : -k * 62, k * 12, 0))
     else if (phase >= 7) setPhase(0)
     // Let the optics lead before shifting weight. Stay in the clear aisle while reading.
     const curious = phase === 6 && attentive && !state.skip && !narrow && !compact && state.zoom <= 1.2
@@ -362,10 +393,12 @@ export function hunt(
                 ? 0.04
                 : 1.56
     const turn = Math.atan2(Math.sin(forward - angle), Math.cos(forward - angle))
-    angle += turn * (1 - Math.exp(-dt * 6))
+    angle += turn * (1 - Math.exp(-dt * (guided ? 10 : 6)))
     const stride = velocity.length()
     const range = drift.length()
-    const accel = drift.multiplyScalar(8.6).clampLength(0, k * (265 - 65 * Math.min(1, Math.abs(turn))))
+    const accel = drift
+      .multiplyScalar(guided ? 12 : 8.6)
+      .clampLength(0, k * (guided ? 490 : 265) * (1 - 0.33 * Math.min(1, Math.abs(turn))))
     velocity.lerp(accel, 1 - Math.exp(-dt * 12))
     body.position.addScaledVector(velocity, dt)
     cycle += dt * (5.4 + 2.7 * Math.min(1, stride / (k * 220)))
@@ -425,7 +458,7 @@ export function hunt(
       batch.forEach((b, i) => (b.leg = legs[i]))
       setPhase(2)
     }
-    if (phase === 7 && range < k * 16 && stride < 75) setPhase(8)
+    if (phase === 7 && range < k * 18 && stride < 75) setPhase(8)
     const results = feet.map((foot, i) => {
       const index = batch.findIndex((b) => b.leg === i),
         b = batch[index]
@@ -450,7 +483,14 @@ export function hunt(
           const tip = results[b.leg].pos
           b.el.dataset.contact = [tip.x, h - tip.y].join(',')
         }
-      if (batch.length && batch.every((b) => b.picked) && elapsed > (patrol ? 1.08 : 1.62)) setPhase(3)
+      if (
+        batch.length &&
+        batch.every((b) => b.picked) &&
+        elapsed > (guided ? 0.82 : patrol ? 1.08 : 1.62)
+      ) {
+        if (state.singleStep) state.paused = true
+        setPhase(3)
+      }
     }
     if (
       phase === 2 &&
@@ -462,7 +502,12 @@ export function hunt(
     }
     if (phase === 3 || phase === 4) {
       const progress =
-        phase === 4 ? 1 : Math.min(1, elapsed / (patrol ? (narrow ? 0.89 : 1.24) : compact ? 0.9 : 1.62))
+        phase === 4
+          ? 1
+          : Math.min(
+              1,
+              elapsed / (guided ? 0.84 : patrol ? (narrow ? 0.89 : 1.24) : compact ? 0.9 : 1.62),
+            )
       batch.forEach(({ el, at, copy, line, solver, leg, landing }, i) => {
         const claw = results[leg]?.pos || body.position
         const q = Math.max(
@@ -487,14 +532,24 @@ export function hunt(
           p.x -= Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? 8 : 104)
           p.y += Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? -5 : 5)
         }
+        if (guided) {
+          const snap = Math.sin(Math.min(1, q * 2.4) * Math.PI)
+          p.lerp(claw, snap * 0.18)
+          p.y += lane * snap * (narrow ? 24 : 43)
+          p.x += snap * (i % 2 ? 20 : -20)
+          p.x = T.MathUtils.clamp(p.x, Math.min(w * 0.26, 80), w - Math.min(w * 0.26, 80))
+          p.y = T.MathUtils.clamp(p.y, 25, h - 25)
+        }
         copy.style.transform =
           'translate(' +
           p.x +
           'px,' +
           (h - p.y) +
           'px) translate(-50%,-50%) rotate(' +
-          Math.sin(q * Math.PI) * (i % 2 ? 7 : -6) +
-          'deg)'
+          lift * (guided ? (i % 2 ? -1 : 1) * (9 + 27 * Math.cos(q * 4.1 + leg)) : i % 2 ? 7 : -6) +
+          'deg) scale(' +
+          (guided ? 1 + lift * (narrow ? 0.18 : 0.62) : 1) +
+          ')'
         copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * (landing ? 9 : 5)))
         if (q > 0.98) {
           line.removeAttribute('d')
@@ -522,6 +577,13 @@ export function hunt(
       } else if (phase === 4 && elapsed > 0.5) setPhase(5)
     }
     if (phase === 5 && elapsed > 0.9) setPhase(6)
+    rig.light(
+      phase,
+      time,
+      batch.filter((b) => b.picked && phase <= 3).map((b) => b.leg),
+      state.lamps,
+    )
+    rim.intensity = state.lamps === false ? 0 : phase === 2 ? 6 : 3.3
     key.target.position.copy(body.position)
     key.position.copy(body.position).add(v(-220, 340, 740))
     plane.position.set(w / 2, h / 2, -1)

@@ -68,7 +68,7 @@ onMounted(() => {
     </div>
     <div class="compare" :class="{ pair: showChart }">
       <div v-if="showChart" :class="{ night: panel.id === 'traffic' }">
-        <Plot :panel="panel" :selected="index" @select="move" />
+        <Plot terminal :panel="panel" :selected="index" @select="move" />
       </div>
       <section>
         <div class="focus" aria-live="polite">
@@ -128,6 +128,14 @@ onMounted(() => {
 </template>
 <style scoped>
 dialog {
+  --ink:#f3f1ef;
+  --quiet:#bbb9bc;
+  --line:#38373c;
+  --blue:#ff9297;
+  --fog:#151419;
+  background:#141316;
+  border:1px solid #524448;
+  color-scheme:dark;
   width: 1350px;
   max-width: 95vw;
   --plot: 348px;
@@ -160,14 +168,14 @@ input {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 .night {
-  background: #0e2351;
+  background: #100f13;
   padding: 14px;
   align-self: start;
 }
 .focus {
   padding: 12px;
-  background: #eff3ff;
-  color: #173d99;
+  background: #361b20;
+  color: #ffc7c8;
 }
 .scroll {
   overflow: auto;
@@ -188,7 +196,7 @@ td {
 th {
   position: sticky;
   top: 0;
-  background: #f6f8fe;
+  background: #242329;
   color: var(--quiet);
 }
 td button {
@@ -200,10 +208,10 @@ tbody tr {
   cursor: pointer;
 }
 tr.selected {
-  background: #d5f4e9;
+  background: #512229;
 }
 tr:hover {
-  background: #eef1fb;
+  background: #353137;
 }
 summary {
   cursor: pointer;

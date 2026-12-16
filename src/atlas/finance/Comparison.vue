@@ -5,23 +5,7 @@ const props = defineProps<{ panel: Panel; position: number }>()
 const anchor = shallowRef<number>()
 const current = computed(() => props.panel.points[props.position])
 const base = computed(() => (anchor.value == null ? null : props.panel.points[anchor.value]))
-// Subtract the displayed decimal numbers as scaled integers to avoid artefacts such as 0.3 - 0.1.
-function parts(n: number) {
-  const [mantissa, e] = String(n).split('e')
-  const [whole, fraction = ''] = mantissa.split('.')
-  return { digits: BigInt(whole + fraction), scale: fraction.length - Number(e || 0) }
-}
-function delta(x: number, y: number) {
-  const a = parts(x),
-    b = parts(y),
-    scale = Math.max(0, a.scale, b.scale)
-  const n = a.digits * 10n ** BigInt(scale - a.scale) - b.digits * 10n ** BigInt(scale - b.scale)
-  const str = String(n < 0n ? -n : n).padStart(scale + 1, '0')
-  const decimal = scale ? str.slice(-scale).replace(/0+$/, '') : ''
-  return (
-    (n > 0n ? '+' : n < 0n ? '−' : '') + str.slice(0, str.length - scale) + (decimal ? '.' + decimal : '')
-  )
-}
+import { delta } from './decimal'
 </script>
 <template>
   <div class="analysis">
@@ -33,7 +17,9 @@ function delta(x: number, y: number) {
       }}</span>
     </div>
     <template v-if="base">
-      <p class="sub">{{ current.key }}（行 {{ current.line }}）减去 {{ base.key }}（行 {{ base.line }}）</p>
+      <p class="sub">
+        {{ current.key }}（行 {{ current.line }}）减去 {{ base.key }}（行 {{ base.line }}）
+      </p>
       <dl aria-live="polite">
         <div v-for="(column, i) in panel.columns" :key="column">
           <dt>{{ column }}</dt>

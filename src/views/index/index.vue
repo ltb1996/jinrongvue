@@ -6,6 +6,9 @@ import Plot from '../../atlas/finance/Plot.vue'
 import CashLedger from '../../atlas/finance/CashLedger.vue'
 import Preferences from '../../atlas/finance/Preferences.vue'
 import Inspect from '../../atlas/finance/Inspect.vue'
+import Terminal from '../../atlas/finance/Terminal.vue'
+import { useRoute } from 'vue-router'
+import { initialPair } from '../../atlas/finance/analysis'
 import { useSettingStore } from '@/stores/setting/setting'
 const Spider = defineAsyncComponent(() => import('../../atlas/spider/Spider.vue'))
 const exploring = shallowRef(true),
@@ -15,6 +18,12 @@ const ImportSheet = defineAsyncComponent(() => import('../../atlas/finance/Impor
 const base = samples(),
   snapshot = shallowRef<Snapshot | null>(null)
 const panels = computed(() => apply(base, snapshot.value))
+const route = useRoute()
+const detailed = shallowRef(route.query.mode === 'fields' || route.query.read === '1')
+const overview = computed(() => exploring.value && !detailed.value)
+const selectedPanel = base.findIndex((p) => p.id === route.query.panel)
+if (selectedPanel >= 0) job.value = { panel: selectedPanel, row: initialPair(base[selectedPanel])[1] }
+const terminalRow = shallowRef<number>()
 const inspect = shallowRef<Panel>(),
   showImport = shallowRef(false)
 const positions = reactive<Record<string, number>>({ balances: 0, cash: 0 })
@@ -23,6 +32,7 @@ watch(
   () => {
     positions.balances = positions.cash = 0
     focus.value = undefined
+    terminalRow.value = undefined
     job.value = { panel: 0, row: 0 }
   },
   { flush: 'sync' },
@@ -37,6 +47,7 @@ narrow.addEventListener('change', adapt)
 onBeforeUnmount(() => narrow.removeEventListener('change', adapt))
 const tab = shallowRef(0)
 function openTask(i: number, j = positions[panels.value[i].id] ?? 0) {
+  detailed.value = true
   job.value = { panel: i, row: j }
   exploring.value = true
 }
@@ -51,8 +62,15 @@ function toggle() {
   if (exploring.value) analyze(job.value.panel, job.value.row)
   else openTask(tab.value, positions[panels.value[tab.value].id] ?? focus.value ?? 0)
 }
+function overviewAt(i: number, row?: number) {
+  detailed.value = false
+  exploring.value = true
+  terminalRow.value = row
+  job.value = { panel: i, row: row ?? initialPair(panels.value[i])[1] }
+}
 function choose(i: number) {
-  if (exploring.value) openTask(i)
+  if (overview.value) overviewAt(i)
+  else if (exploring.value) openTask(i)
   else {
     tab.value = i
     focus.value = undefined
@@ -76,10 +94,11 @@ function activate(s: Snapshot) {
 }
 </script>
 <template>
-  <section class="board" :class="{ compact: prefs.isScale, exploring }">
+  <section class="board" :class="{ compact: prefs.isScale, exploring, overview }">
     <header class="row">
       <div>
-        <h1>金融数据总览</h1>
+        <h1 v-if="!overview">金融数据总览</h1>
+        <strong v-else>金融数据分析</strong>
         <p class="sub" role="status">
           {{
             snapshot
@@ -87,11 +106,18 @@ function activate(s: Snapshot) {
                 ' · 首表 ' +
                 snapshot.rows.length +
                 ' 行已应用于流量和两张现金表，另五项为模拟。'
-              : '课堂模拟数据 · 八项指标，未连接实时银行服务'
+              : '课堂模拟数据 · 非实时'
           }}
         </p>
       </div>
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
+      <button
+        v-if="!overview"
+        class="link"
+        @click="overviewAt(exploring ? job.panel : tab, exploring ? job.row : focus)"
+      >
+        分析总览
+      </button>
       <button class="link switch" @click="toggle">{{ exploring ? '关闭蜘蛛' : '蜘蛛追踪' }}</button
       ><Preferences /><button class="cta" @click="showImport = true">导入 Excel ↑</button>
     </header>
@@ -103,11 +129,45 @@ function activate(s: Snapshot) {
         :data-open="p.id"
         @click="choose(i)"
       >
-        {{ labels[i] }}
+        <span v-if="overview" aria-hidden="true">0{{ i + 1 }}</span
+        >{{ labels[i] }}
+        <svg
+          v-if="overview"
+          viewBox="0 0 28 26"
+          fill="none"
+          aria-hidden="true"
+          stroke="currentColor"
+          stroke-width="1.6"
+        >
+          <path
+            :d="
+              [
+                'M1 19L9 7l7 9L27 3M1 11l7 7 9-6 9 10',
+                'M1 6h13M1 11h25M1 16h7M1 21h16',
+                'M13 2A11 11 0 1 0 24 14H13ZM17 2V10H25A10 10 0 0 0 17 2',
+                'M4 23V10M11 23V5M18 23V9M25 23V2M1 16l9-4 8 5 9-7',
+                'M14 2L25 9V19L14 24L3 19V9ZM14 6L20 12 14 19 6 14Z',
+                'M2 5h24M2 10h17M2 15h13M2 20h8',
+                'M14 1v24M2 6h12M14 12h10M4 18h10',
+                'M1 5h26M1 13h26M1 21h26M8 5v16M19 5v16',
+              ][i]
+            "
+          />
+        </svg>
       </button>
     </nav>
+    <Terminal
+      v-if="overview"
+      :key="panels[job.panel].id + (snapshot ? 'sheet' : 'base')"
+      :panel="panels[job.panel]"
+      :row="terminalRow"
+      :sleeping="showImport || !!inspect"
+      @explore="openTask(job.panel, $event)"
+      @sync="job.row = $event"
+      @inspect="view"
+    />
     <Spider
-      v-if="exploring"
+      v-else-if="exploring"
       :panels="panels"
       :start="job.panel"
       :row="job.row"
@@ -148,6 +208,7 @@ function activate(s: Snapshot) {
           </button>
         </div>
         <Plot
+          terminal
           v-else
           :panel="p"
           :selected="panels[tab] === p ? focus : undefined"
@@ -168,12 +229,7 @@ function activate(s: Snapshot) {
       @close="inspect = undefined"
       @trace="trace"
     />
-    <ImportSheet
-      v-if="showImport"
-      :exploring="exploring"
-      @apply="activate"
-      @close="showImport = false"
-    />
+    <ImportSheet v-if="showImport" :exploring="exploring" @apply="activate" @close="showImport = false" />
   </section>
 </template>
 <style scoped>
@@ -525,3 +581,4 @@ nav button:nth-child(6) {
   }
 }
 </style>
+<style src="../../atlas/finance/console.css"></style>

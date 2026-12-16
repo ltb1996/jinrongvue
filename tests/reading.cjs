@@ -17,7 +17,7 @@ const { chromium } = require('playwright')
       await p.getByLabel('本地检索').fill(name)
       await p.getByLabel('本地检索').press('Enter')
     }
-    await p.goto(base + '/#/index')
+    await p.goto(base + '/#/index?mode=fields')
     await search('贷款')
     assert.equal(await p.locator('.transcript p').count(), 3)
     const contact = await p.waitForFunction(() => {

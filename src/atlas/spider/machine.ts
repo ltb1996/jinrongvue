@@ -34,18 +34,21 @@ function group(p: T.Object3D, x = 0, y = 0, z = 0) {
 export function machine(stage: T.Scene) {
   const metal = (color: string, roughness: number, metalness = 0.78) =>
     new T.MeshStandardMaterial({ color, metalness, roughness })
-  const graphite = metal('#27323c', 0.39),
-    ceramic = metal('#aaa895', 0.36, 0.74),
-    rubber = metal('#10181d', 0.71, 0.14),
-    brass = metal('#cd8440', 0.3),
-    silver = metal('#bec8c7', 0.18, 0.91),
-    inset = metal('#4b5c63', 0.36),
+  const graphite = metal('#27252a', 0.3),
+    ceramic = metal('#686870', 0.24, 0.61),
+    rubber = metal('#0e0a0e', 0.71, 0.14),
+    brass = metal('#cc1428', 0.25, 0.54),
+    silver = metal('#dedee3', 0.24, 0.85),
+    inset = metal('#454449', 0.31),
     glass = new T.MeshPhysicalMaterial({
-      color: '#194453',
+      color: '#b4091a',
       roughness: 0.13,
       metalness: 0.3,
       clearcoat: 1,
     })
+  const diode = metal('#e90e23', 0.25, 0.32)
+  const emitters = Array.from({ length: 8 }, () => diode.clone())
+  for (const led of [diode, glass, ...emitters]) led.emissive.set('#ff071b')
   type Mat = T.MeshStandardMaterial
   const block = (
     p: T.Object3D,
@@ -118,6 +121,24 @@ export function machine(stage: T.Scene) {
   ])
   // Split dorsal carapace over a recessed heat exchanger.
   for (const s of [-1, 1]) {
+    const blade = group(rear, s * 7.9, -11, 8.2)
+    blade.rotation.z = -s * 0.13
+    shell(blade, graphite, [
+      [-17, 0.2, 0.5, -5],
+      [-9, 3.35, 1.6, 0.3],
+      [2, 4, 2, 2],
+      [7, 2, 1, 0.3],
+    ])
+    shell(blade, diode, [
+      [-14, 0.18, 0.2, -2.7],
+      [-7, 0.76, 0.32, 2.6],
+      [1, 1.05, 0.3, 4.1],
+      [5, 0.28, 0.2, 2.2],
+    ])
+    for (let i = 0; i < 3; i++) {
+      axle(head, rubber, s * (6.1 + i * 0.9), 7 - i * 2.45, 5, 1.37, 1, 12)
+      axle(head, diode, s * (6.1 + i * 0.9), 7 - i * 2.45, 5.68, 1.04 - i * 0.13, 0.62, 12)
+    }
     const cover = group(rear, 5.9 * s, -11, -1)
     cover.rotation.y = 0.23 * s
     shell(cover, graphite, [
@@ -173,8 +194,7 @@ export function machine(stage: T.Scene) {
     for (let j = 0; j < 3; j++) axle(rear, inset, side * 7, -15 - 1.7 * j, 8 - j * 0.38, 0.54, 0.7, 8)
   }
 
-  for (let i = 0; i < 4; i++)
-    block(body, i === 0 ? brass : inset, 0, 5 - i * 3, 10.82, 4, 0.95, 0.7, 0.1)
+  for (let i = 0; i < 4; i++) block(body, i === 0 ? diode : inset, 0, 5 - i * 3, 10.82, 4, 0.95, 0.7, 0.1)
   block(head, graphite, 0, 3, 0, 15, 12, 10, 2)
   for (const [i, m] of [rubber, silver, brass, rubber, glass].entries())
     axle(head, m, 0, 4, 4 + i, 6.1 - i * 0.68, 1.6, 24)
@@ -214,6 +234,24 @@ export function machine(stage: T.Scene) {
       pad = group(stage)
     pin(pivot, 3.45)
     pin(ankle, 2.42)
+    axle(pivot, emitters[i], 0, 0, 3.98, 1.31, 0.45, 10)
+    shell(upper, emitters[i], [
+      [-0.13, 0.38, 0.1, 3.03],
+      [0.12, 0.69, 0.2, 2.8],
+      [0.19, 0.22, 0.1, 2.39],
+    ])
+    shell(lower, emitters[i], [
+      [-0.19, 0.58, 0.17, 3.08],
+      [-0.06, 0.46, 0.16, 2.92],
+      [0.19, 0.17, 0.09, 2.13],
+    ])
+    for (const side of [-1, 1]) {
+      shell(lower, ceramic, [
+        [-0.38, 0.27, 0.18, 0.7],
+        [-0.15, 0.48, 0.3, 1.2],
+        [0.3, 0.16, 0.24, 0.55],
+      ]).position.x = side * 1.9
+    }
     shell(upper, inset, [
       [-0.5, 1.8, 1.3, 0],
       [-0.32, 3.1, 2.55, 0],
@@ -363,5 +401,29 @@ export function machine(stage: T.Scene) {
       obj.receiveShadow = true
     }
   })
-  return { feet, head, body, rear }
+  function light(phase: number, t: number, legs: number[], enabled = true) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * (phase === 6 ? 2.7 : 12))
+    const intensity =
+      phase === 6
+        ? 0.16 + pulse * 0.45
+        : phase === 2
+          ? 2.3
+          : phase === 3
+            ? 1.58
+            : phase === 4
+              ? 0.55 + 1.7 * pulse
+              : 0.65 + 0.56 * pulse
+    diode.emissiveIntensity = enabled ? intensity : 0
+    glass.emissiveIntensity = enabled ? intensity * 1.65 : 0
+    emitters.forEach((led, i) => {
+      led.emissiveIntensity = enabled
+        ? legs.includes(i)
+          ? 2.25
+          : phase === 1
+            ? 0.85 * Math.max(0, Math.cos(8 * t - i * 1.57))
+            : 0.1
+        : 0
+    })
+  }
+  return { feet, head, body, rear, light }
 }

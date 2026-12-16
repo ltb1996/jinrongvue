@@ -131,7 +131,7 @@ function trace(i: number) {
   reversed.value = true
   message.value = '反查 · 第 ' + row.value.line + (p.value.excel ? ' 行' : ' 条')
 }
-const colors = ['#8ae6db', '#ffa968', '#ccbcff', '#fbd77f']
+const colors = ['#ff8589', '#efece6', '#ccbcff', '#fbd77f']
 const ready = computed(() => stage.value >= 5 || task.skip || reversed.value || failed.value)
 function skip() {
   task.zoom = 1.12
@@ -463,8 +463,8 @@ onBeforeUnmount(() => engine?.destroy())
               :cx="((0.5 - series.series.length / 2) * 157) / series.pts.length / series.series.length"
               :cy="series.y(r.values[series.series[0]])"
               r="4.4"
-              stroke="#ffc181"
-              fill="#0b151f"
+              stroke="#ff9096"
+              fill="#121115"
             />
             <text y="137" fill="#a4bfcd" text-anchor="middle" font-size="10">
               {{ p.id === 'loans' ? r.key.slice(-2) + '月' : r.line }}
@@ -527,13 +527,13 @@ onBeforeUnmount(() => engine?.destroy())
 </template>
 <style scoped>
 .spider {
-  background: #0b151f;
+  background: #121115;
   color: #e2eaea;
   border-radius: 12px;
   overflow: clip;
-  --amber: #ffc181;
-  --muted: #98afb8;
-  --rule: #acdde32b;
+  --amber: #ff9096;
+  --muted: #c5bcc0;
+  --rule: #eedde02b;
   font-size: 14px;
 }
 .line,
@@ -580,7 +580,7 @@ button:hover {
 .exact,
 .state,
 form button {
-  color: #87edda;
+  color: #ff8387;
 }
 .signal,
 code,
@@ -631,7 +631,7 @@ canvas,
 .cargo {
   inset: 0 auto auto 0;
   opacity: 0;
-  background: #8ae6db;
+  background: #ff8589;
   color: #123038;
   height: auto;
   width: max-content;
@@ -667,7 +667,7 @@ h2 {
   color: var(--muted);
 }
 .fields button[aria-pressed='true'] {
-  color: #d3f1ef;
+  color: #ebe8e8;
 }
 .fields span {
   flex-shrink: 0;
@@ -732,7 +732,7 @@ h2 {
 }
 .foot {
   border-top: 1px solid var(--rule);
-  background: #101f29;
+  background: #1e1b20;
 }
 .foot code {
   overflow-wrap: anywhere;
@@ -1043,8 +1043,8 @@ form button,
 }
 .paired .fields b.caught {
   color: #061c23;
-  background: #9de4e1;
-  box-shadow: 0 0 0 3px #9de4e1;
+  background: #f9e9dc;
+  box-shadow: 0 0 0 3px #f9e9dc;
 }
 .paired .outcome {
   grid-column: 3;
@@ -1106,7 +1106,7 @@ form button,
   z-index: 3;
 }
 .probe.touched {
-  fill: #ffc181;
+  fill: #ff9096;
   stroke: #fff;
   stroke-width: 1.5;
 }
@@ -1168,14 +1168,14 @@ form button,
   font:
     12px/1.6 Consolas,
     monospace;
-  color: #91adbb;
+  color: #afadb1;
 }
 .transcript .number {
   font-family: Consolas, monospace;
 }
 .transcript .fields .term[aria-pressed='true']:not(.caught):not(.taken) {
-  color: #d6ebe6;
-  border-bottom: 1px dotted #61a7a6;
+  color: #ebe8e8;
+  border-bottom: 1px dotted #be6370;
 }
 .transcript .fields .number {
   color: #d3dfea;
@@ -1184,7 +1184,7 @@ form button,
   margin-left: 0.28em;
 }
 .transcript .fields button:not(.caught) {
-  background-color: #0b151fd9;
+  background-color: #121115d9;
 }
 .transcript .current .lineNo,
 .transcript .current .lineNo + .number:not(.caught) {
@@ -1195,7 +1195,7 @@ form button,
 }
 .transcript .fields button.taken {
   border-color: transparent;
-  color: #91dbcb;
+  color: #ff9999;
 }
 .transcript .fields button.caught,
 .transcript .fields button.caught:hover {
@@ -1206,7 +1206,7 @@ form button,
 }
 .transcript .scanned:after {
   content: '✓';
-  color: #91dbcb;
+  color: #ff9999;
   margin-left: 0.5em;
   position: absolute;
 }
@@ -1223,7 +1223,7 @@ form button,
   font-size: 13px;
 }
 .controls .switchText {
-  color: #a0e9dc;
+  color: #ff8387;
 }
 @media (max-width: 880px) {
   .patrol {
