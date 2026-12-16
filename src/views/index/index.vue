@@ -111,6 +111,7 @@ function activate(s: Snapshot) {
       :panels="panels"
       :start="job.panel"
       :row="job.row"
+      :sleeping="showImport || !!inspect"
       @sync="(panel, row) => (job = { panel, row })"
       @inspect="view"
       @analyse="analyze"
@@ -167,7 +168,12 @@ function activate(s: Snapshot) {
       @close="inspect = undefined"
       @trace="trace"
     />
-    <ImportSheet v-if="showImport" @apply="activate" @close="showImport = false" />
+    <ImportSheet
+      v-if="showImport"
+      :exploring="exploring"
+      @apply="activate"
+      @close="showImport = false"
+    />
   </section>
 </template>
 <style scoped>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, shallowRef } from 'vue'
+import { defineAsyncComponent, onMounted, onBeforeUnmount, shallowRef } from 'vue'
 import { headers, type Snapshot } from './schema'
 import Parser from './sheet.worker?worker'
+defineProps<{ exploring: boolean }>()
+const SheetTrace = defineAsyncComponent(() => import('../spider/SheetTrace.vue'))
+const issue = shallowRef<{ line: number; field: string }>()
 const emit = defineEmits<{ close: []; apply: [snapshot: Snapshot] }>()
 const phase = shallowRef(0),
   preview = shallowRef(0)
@@ -32,11 +35,13 @@ function drop(event: DragEvent) {
   else {
     stop()
     ready.value = undefined
+    issue.value = undefined
     error.value = '一次请选择一份工作簿。'
   }
 }
 async function read(file: File) {
   stop()
+  issue.value = undefined
   phase.value = preview.value = 0
   error.value = ''
   ready.value = undefined
@@ -62,7 +67,10 @@ async function read(file: File) {
         phase.value = data.phase
         return
       }
-      if (data.error) return fail(data.error)
+      if (data.error) {
+        issue.value = data.issue
+        return fail(data.error)
+      }
       phase.value = 3
       ready.value = { file: file.name, sheet: data.sheet, rows: data.rows }
       stop()
@@ -102,6 +110,7 @@ async function template() {
       正在核对日期、字段和数值… <button class="link" @click="stop">中止</button>
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}　现有数据未更改。</p>
+    <SheetTrace v-if="exploring && (ready || issue)" :row="ready?.rows[preview]" :issue="issue" />
     <template v-if="ready"
       ><p role="status">
         {{ ready.file }} / {{ ready.sheet }} · {{ ready.rows.length }} 行通过核验，尚未应用。

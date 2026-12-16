@@ -33,6 +33,7 @@ function number(v: unknown) {
     return Number(v)
   throw Error('需要有效数值，请检查空值、文本或超长数字')
 }
+let issue: { line: number; field: string } | undefined
 function parse(buffer: ArrayBuffer) {
   const bytes = new Uint8Array(buffer)
   if (bytes[0] === 80 && bytes[1] === 75) {
@@ -58,8 +59,13 @@ function parse(buffer: ArrayBuffer) {
   self.postMessage({ phase: 1 })
   const keys = Array.from({ length: range.e.c + 1 }, (_, c) => cell(0, c)?.v)
   const missing = headers.filter((k) => !keys.includes(k))
+  if (missing.length) issue = { line: 1, field: missing[0] }
   if (missing.length) throw Error('首行缺少字段 ' + missing.join('、'))
-  if (headers.some((h) => keys.indexOf(h) !== keys.lastIndexOf(h))) throw Error('首行有重复字段。')
+  const duplicate = headers.find((h) => keys.indexOf(h) !== keys.lastIndexOf(h))
+  if (duplicate) {
+    issue = { line: 1, field: duplicate }
+    throw Error('首行有重复字段 ' + duplicate)
+  }
   const indexes = headers.map((h) => keys.indexOf(h))
   self.postMessage({ phase: 2 })
   const rows: RecordRow[] = []
@@ -78,6 +84,7 @@ function parse(buffer: ArrayBuffer) {
         else values.push(number(v))
         raw.push(v)
       } catch (e) {
+        issue = { line: i + 1, field: headers[n] }
         throw Error(
           '第 ' + (i + 1) + ' 行 · ' + headers[n] + '　' + (e instanceof Error ? e.message : '格式错误'),
         )
@@ -90,9 +97,11 @@ function parse(buffer: ArrayBuffer) {
 }
 self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
   try {
+    issue = undefined
     self.postMessage(parse(data))
   } catch (e) {
     self.postMessage({
+      issue,
       error:
         e instanceof Error && /[\u4e00-\u9fff]/.test(e.message)
           ? e.message.slice(0, 260)

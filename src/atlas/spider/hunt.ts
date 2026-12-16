@@ -3,13 +3,26 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { dispose, v } from '../space/studio'
 import { machine } from './machine'
 
-export const steps = ['搜寻字段', '校准落足', '锁定原文', '牵引副本', '核对数值', '绘制图表', '返回待机']
+export const steps = [
+  '搜寻字段',
+  '校准落足',
+  '锁定原文',
+  '牵引副本',
+  '核对数值',
+  '绘制图表',
+  '返回待机',
+  '沿图表反查',
+  '读取数据点',
+]
 export interface Task {
   revision: number
   paused: boolean
   speed: number
   skip: boolean
   zoom: number
+  spin?: number
+  tilt?: number
+  sleeping?: boolean
 }
 // Short inextensible line with the ends pinned to the claw and its cargo.
 // Distance relaxation adapted from Sub Protocol Verlet-JS. See SPIDER-LICENSES.txt.
@@ -94,6 +107,7 @@ export function hunt(
     elapsed = 0,
     time = 0,
     angle = 0.8,
+    magnification = 1,
     prev = 0,
     raf = 0,
     alive = true
@@ -106,7 +120,10 @@ export function hunt(
     const range = document.createRange()
     range.selectNodeContents(el)
     const r = Array.from(range.getClientRects()).at(-1) || el.getBoundingClientRect()
-    return v(r.right - bounds.left - 1, h - (r.top + r.bottom) * 0.5 + bounds.top)
+    return v(
+      (el.dataset.side === 'right' ? r.left + 1 : r.right - 1) - bounds.left,
+      h - (r.top + r.bottom) * 0.5 + bounds.top,
+    )
   }
   const dock = frame.querySelector('.dock')!,
     destination = frame.querySelector('.resultPort')!
@@ -126,9 +143,11 @@ export function hunt(
     }))
   }
   function reset() {
+    frame.querySelector('.probe')?.classList.remove('touched')
     for (const { el, line, copy } of batch) {
       el.classList.remove('caught')
       delete el.dataset.leg
+      delete el.dataset.contact
       line?.removeAttribute('d')
       if (copy) copy.style.opacity = '0'
     }
@@ -147,6 +166,7 @@ export function hunt(
     if (!width || !height) return
     w = width
     h = height
+    frame.style.setProperty('--reach', Math.round(Math.min(1.65, h / 188, w / 445) * 131) + 'px')
     camera.right = w
     camera.top = h
     camera.updateProjectionMatrix()
@@ -200,18 +220,18 @@ export function hunt(
   }
   function draw(stamp: number) {
     raf = 0
-    if (!alive || document.hidden || !w) return
+    if (!alive || document.hidden || !w || state.sleeping) return
     if (revision !== state.revision) {
       revision = state.revision
       reset()
-      setPhase(state.skip ? 6 : 0)
+      setPhase(state.skip ? 6 : frame.querySelector('.probe') ? 7 : 0)
     }
     if (state.skip && phase !== 6) {
       reset()
       setPhase(6)
     }
     const paused = state.paused || state.skip
-    if (!paused && phase === 6 && stamp - prev < 38) {
+    if (!paused && phase === 6 && state.zoom <= 1.2 && stamp - prev < 38) {
       wake()
       return
     }
@@ -227,15 +247,32 @@ export function hunt(
     const home = locate(dock),
       port = locate(destination)
     const size = Math.min(1.65, h / 188, w / 445)
-    const k = Math.min(size * (phase === 6 ? state.zoom : 1), h / (w < 810 ? 328 : 162), w / 365)
+    const paired = frame.classList.contains('paired')
+    const compact = frame.classList.contains('mini')
+    const narrow = window.innerWidth <= 880 && !compact
+    const zoom = phase === 6 && (!paired || !narrow) ? 1.12 : 1
+    magnification += (zoom - magnification) * (1 - Math.exp(-dt * 6))
+    const k = Math.min(
+      size * magnification,
+      h / (narrow ? 328 : 164),
+      w / (paired && narrow ? 430 : 365),
+    )
     const center = batch.reduce((p, b) => p.add(b.at), v()).multiplyScalar(1 / Math.max(batch.length, 1))
     const hunting = phase === 1 || phase === 2
     goal.copy(home)
-    if (hunting) goal.set(center.x + size * 68, center.y, 0)
-    if (phase === 3 || phase === 4) goal.lerp(port, 0.63)
-    if (phase === 0) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
+    if (hunting) {
+      const right = batch.find((b) => b.el.dataset.side === 'right')
+      goal.set(right ? right.at.x - 1 - size * 65.5 : center.x + size * 68, center.y, 0)
+    }
+    if (phase === 3 || phase === 4) goal.lerp(port, narrow ? 0.38 : 0.24)
+    if (phase === 0 && !(narrow && paired)) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
+    const pin = phase >= 7 ? frame.querySelector('.probe') : null
+    const point = pin ? locate(pin) : null
+    if (point) goal.copy(point).add(v(-k * 62, k * 12, 0))
+    else if (phase >= 7) setPhase(0)
     const drift = goal.clone().sub(body.position).setZ(0)
-    const forward = phase === 3 || phase === 4 ? -1.46 : phase === 6 ? 0.62 : 1.56
+    const forward =
+      phase >= 7 ? -1.58 : phase === 3 || phase === 4 ? -1.46 : phase === 6 ? 0.62 : paired ? 0.04 : 1.56
     const turn = Math.atan2(Math.sin(forward - angle), Math.cos(forward - angle))
     angle += turn * (1 - Math.exp(-dt * 6))
     const stride = velocity.length()
@@ -258,28 +295,44 @@ export function hunt(
     body.updateMatrixWorld(true)
     if (phase === 0 && elapsed > 0.5) setPhase(1)
     if (phase === 1 && goal.distanceTo(body.position) < k * 24 && stride < 70) {
-      const available = new Set([5, 4, 0, 1, 6, 2, 7, 3])
-      for (const b of batch) {
-        const score = (i: number) =>
-          feet[i].rest
-            .clone()
-            .multiplyScalar(k)
-            .applyQuaternion(body.quaternion)
-            .add(body.position)
-            .distanceToSquared(b.at)
-        b.leg = [...available].sort((a, c) => score(a) - score(c))[0]
-        available.delete(b.leg)
+      // Minimum total travel for the entire group, reserving support feet.
+      const neutral = feet.map((f) =>
+        f.rest.clone().multiplyScalar(k).applyQuaternion(body.quaternion).add(body.position),
+      )
+      const memo = new Map<number, { cost: number; legs: number[] }>()
+      function assign(j: number, mask: number): { cost: number; legs: number[] } {
+        if (j === batch.length) return { cost: 0, legs: [] }
+        const saved = memo.get(mask)
+        if (saved) return saved
+        let best: { cost: number; legs: number[] } = { cost: Infinity, legs: [] }
+        for (let i = 0; i < 8; i++) {
+          if (mask & (1 << i)) continue
+          const next = assign(j + 1, mask | (1 << i))
+          const cost = neutral[i].distanceToSquared(batch[j].at) + next.cost
+          if (cost < best.cost) best = { cost, legs: [i, ...next.legs] }
+        }
+        memo.set(mask, best)
+        return best
       }
+      const { legs } = assign(0, 0)
+      batch.forEach((b, i) => (b.leg = legs[i]))
       setPhase(2)
     }
+    if (phase === 7 && drift.length() < k * 165 && stride < 75) setPhase(8)
     const results = feet.map((foot, i) => {
       const index = batch.findIndex((b) => b.leg === i),
         b = batch[index]
-      const reach = phase === 2 && b && elapsed >= index * 0.135
+      const reach = phase === 2 && b && elapsed >= index * 0.092
       const permit = (Math.floor(time * 6) + (i % 4) + (i >= 4 ? 1 : 0)) % 2 === 0
+      if (phase === 8 && point && i === 1) return foot.step(dt, point, 12, true, velocity, k)
       return foot.step(dt, reach ? b.at : undefined, reach ? index : -1, permit, velocity, k)
     })
+    if (phase === 8 && pin && results[1].hit) {
+      pin.classList.add('touched')
+      if (elapsed > 0.98) setPhase(1)
+    }
     if (phase === 2) {
+      bounds = frame.getBoundingClientRect()
       for (const b of batch) b.at.copy(locateWord(b.el))
       for (const b of batch)
         if (results[b.leg]?.hit && !b.picked) {
@@ -289,15 +342,20 @@ export function hunt(
           const tip = results[b.leg].pos
           b.el.dataset.contact = [tip.x, h - tip.y].join(',')
         }
-      if (batch.length && batch.every((b) => b.picked) && elapsed > 1.32) setPhase(3)
+      if (batch.length && batch.every((b) => b.picked) && elapsed > 1.62) setPhase(3)
+    }
+    if (phase === 2 && frame.classList.contains('halt') && batch.every((b) => b.picked)) {
+      state.paused = true
     }
     if (phase === 3 || phase === 4) {
-      const progress = phase === 4 ? 1 : Math.min(1, elapsed / 1.15)
+      const progress = phase === 4 ? 1 : Math.min(1, elapsed / (compact ? 0.9 : 1.62))
       batch.forEach(({ el, at, copy, line, solver, leg }, i) => {
         const claw = results[leg]?.pos || body.position
-        const q = Math.max(0, Math.min(1, progress * 1.32 - i * 0.066))
+        const q = Math.max(0, Math.min(1, progress * 1.55 - i * 0.107))
         const p = at.clone().lerp(port, q * q * (3 - 2 * q))
-        p.y += Math.sin(q * Math.PI) * ((batch.length - 1) * 0.5 - i) * 28
+        const lane = (batch.length - 1) * 0.5 - i
+        p.y += Math.sin(q * Math.PI) * lane * (compact ? 14 : narrow ? 18 : 44)
+        if (paired && !narrow) p.x -= Math.sin(q * Math.PI) * 46
         copy.style.transform =
           'translate(' +
           p.x +
@@ -306,7 +364,7 @@ export function hunt(
           'px) translate(-50%,-50%) rotate(' +
           Math.sin(q * Math.PI) * (i % 2 ? 7 : -6) +
           'deg)'
-        copy.style.opacity = String(Math.min(1, (1 - q) * 5))
+        copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * 5))
         if (q > 0.98) {
           line.removeAttribute('d')
           el.classList.remove('caught')
@@ -327,6 +385,35 @@ export function hunt(
     key.position.copy(body.position).add(v(-220, 340, 740))
     plane.position.set(w / 2, h / 2, -1)
     canvas.style.visibility = state.skip ? 'hidden' : 'visible'
+    // Inspect the moving rig with its own orthographic framing. DOM/IK stay in page coordinates.
+    if (state.zoom > 1.2 && !state.skip) {
+      const spin = state.spin || 0,
+        tilt = state.tilt ?? 0.76
+      const x = body.position.x,
+        y = body.position.y
+      camera.left = -w / 2
+      camera.right = w / 2
+      camera.bottom = -h / 2
+      camera.top = h / 2
+      camera.zoom = Math.min(w, h) / (k * 164)
+      camera.position.set(
+        x + 900 * Math.sin(tilt) * Math.sin(spin),
+        y - 900 * Math.sin(tilt) * Math.cos(spin),
+        900 * Math.cos(tilt) + 20 * k,
+      )
+      camera.up.set(-Math.sin(spin) * Math.cos(tilt), Math.cos(spin) * Math.cos(tilt), Math.sin(tilt))
+      camera.lookAt(x, y, 20 * k)
+    } else {
+      camera.left = 0
+      camera.bottom = 0
+      camera.right = w
+      camera.top = h
+      camera.zoom = 1
+      camera.position.set(0, 0, 900)
+      camera.up.set(0, 1, 0)
+      camera.quaternion.identity()
+    }
+    camera.updateProjectionMatrix()
     renderer.render(scene, camera)
     canvas.dataset.ready = 'true'
     if (!paused) wake()

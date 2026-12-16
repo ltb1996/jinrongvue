@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, nextTick } 
 import type { Panel } from '../finance/data'
 import { headers } from '../finance/schema'
 import { steps, hunt } from './hunt'
-const props = defineProps<{ panels: Panel[]; start: number; row: number }>()
+const props = defineProps<{ panels: Panel[]; start: number; row: number; sleeping?: boolean }>()
 const emit = defineEmits<{
   sync: [panel: number, row: number]
   inspect: [panel: Panel, index: number]
@@ -20,24 +20,62 @@ const stage = ref(reduced.matches ? 6 : 0),
   index = ref(props.row),
   filter = ref(''),
   message = ref('')
-const task = reactive({ revision: 0, paused: false, speed: 1, skip: reduced.matches, zoom: 1.12 })
-const wordTargets = ref(true)
+const task = reactive({
+  revision: 0,
+  paused: false,
+  speed: 1,
+  skip: reduced.matches,
+  zoom: 1.12,
+  spin: 0,
+  tilt: 0.76,
+  sleeping: false,
+})
+const wordTargets = ref(true),
+  paired = ref(true)
+function changeGrip() {
+  paired.value = !paired.value
+  wordTargets.value = true
+  run(true)
+}
 const p = computed(() => props.panels[panelIndex.value]),
   row = computed(() => p.value.points[index.value])
 const names = computed(() => [p.value.dimension, ...p.value.columns])
 const records = computed(() => [row.value.key, ...row.value.values.map(String)])
 const available = computed(() => p.value.points.length)
 const columns = computed(() => [0, ...picked.value])
-const source = computed(() => {
-  if (!p.value.excel) return p.value.source
-  const first = p.value.id === 'cash' ? 6 : p.value.id === 'balances' ? 3 : 1
+function fieldNames(panel: Panel) {
+  const first = panel.id === 'cash' ? 6 : panel.id === 'balances' ? 3 : 1
   return [
-    p.value.id === 'balances' ? '源行' : headers[0],
-    ...headers.slice(first, first + p.value.columns.length),
+    panel.id === 'balances' ? '源行' : headers[0],
+    ...headers.slice(first, first + panel.columns.length),
   ]
-    .filter((_, i) => columns.value.includes(i))
-    .join(' · ')
+}
+const labels = computed(() => (p.value.excel ? fieldNames(p.value) : names.value))
+const source = computed(() =>
+  p.value.excel ? labels.value.filter((_, i) => columns.value.includes(i)).join(' · ') : p.value.source,
+)
+// Keep two legs planted. On longer rows alternate the remaining contacts across the two sides.
+const hooks = computed(() => {
+  const n = columns.value.length
+  return labels.value.map((_, i) => {
+    const j = columns.value.indexOf(i)
+    if (j < 0) return { word: false, value: false }
+    if (!paired.value) return { word: wordTargets.value, value: !wordTargets.value }
+    if (n <= 3) return { word: true, value: true }
+    if (n === 4) return { word: true, value: j === 0 || j === 3 }
+    return { word: j % 2 === 0, value: j === 0 || j % 2 !== 0 }
+  })
 })
+const payload = computed(() =>
+  hooks.value.flatMap(({ word, value }, i) => {
+    const both = word && value
+    const pair = labels.value[i] + '　' + records.value[i]
+    return [
+      ...(word ? [{ i, text: both ? labels.value[i] : pair }] : []),
+      ...(value ? [{ i, text: both ? records.value[i] : pair }] : []),
+    ]
+  }),
+)
 const computedLoan = computed(
   () => p.value.id === 'loans' && [1, 2].every((n) => picked.value.includes(n)),
 )
@@ -52,9 +90,7 @@ const result = computed(() => {
 const series = computed(() => {
   const start = Math.max(0, Math.min(index.value - 5, available.value - 12))
   const pts = p.value.points.slice(start, start + 12)
-  const series = picked.value
-    .map((i) => i - 1)
-    .filter((i) => p.value.id !== 'loans' || i !== 2 || picked.value.length === 1)
+  const series = picked.value.map((i) => i - 1)
   const all = series.flatMap((i) => pts.map((pt) => pt.values[i]))
   const min = Math.min(0, ...all),
     max = Math.max(0, ...all)
@@ -68,8 +104,15 @@ function trace(i: number) {
   message.value = '反查 · 第 ' + row.value.line + (p.value.excel ? ' 行' : ' 条')
 }
 const colors = ['#8ae6db', '#ffa968', '#ccbcff', '#fbd77f']
-const ready = computed(() => stage.value >= 5 || failed.value)
+const ready = computed(() => stage.value >= 5 || task.skip || reversed.value || failed.value)
+function skip() {
+  task.zoom = 1.12
+  task.skip = true
+  stage.value = 6
+}
 function run(force = false) {
+  if (!force) task.zoom = 1.12
+  if (force) reversed.value = false
   task.skip = failed.value || (!force && reduced.matches)
   task.paused = false
   task.revision++
@@ -93,11 +136,12 @@ function toggle(i: number) {
     run(true)
     return
   }
-  if (picked.value.includes(i))
+  if (p.value.id === 'loans' && (i === 3 || picked.value.includes(3))) picked.value = [i]
+  else if (picked.value.includes(i))
     picked.value = picked.value.length === 1 ? [i] : picked.value.filter((n) => n !== i)
   else picked.value = [...picked.value, i].sort((a, b) => a - b)
   wordTargets.value = true
-  message.value = ''
+  message.value = p.value.id === 'loans' && i === 3 ? '百分比单独绘图' : ''
   run(true)
 }
 function search() {
@@ -108,13 +152,23 @@ function search() {
   }
   const contains = (s: string) => s.toLowerCase().includes(word)
   for (const [i, panel] of props.panels.entries()) {
-    const matches = panel.columns.map((s, j) => (contains(s) ? j + 1 : 0)).filter(Boolean)
+    const keys = panel.excel ? fieldNames(panel) : []
+    const matches = panel.columns
+      .map((s, j) => (contains(s) || (keys[j + 1] && contains(keys[j + 1])) ? j + 1 : 0))
+      .filter(Boolean)
     const key = panel.points.findIndex(
       (r) => contains(r.key) || r.values.some((n) => String(n) === word),
     )
-    if (contains(panel.title) || contains(panel.dimension) || matches.length || key !== -1) {
+    if (
+      contains(panel.title) ||
+      contains(panel.dimension) ||
+      (keys[0] && contains(keys[0])) ||
+      matches.length ||
+      key !== -1
+    ) {
       select(i, key < 0 ? panel.points.length - 1 : key)
-      if (matches.length && word !== '贷款') picked.value = matches
+      if (matches.length && word !== '贷款')
+        picked.value = panel.id === 'loans' && matches.includes(3) ? [3] : matches
       else if (panel.id === 'loans') picked.value = [1, 2]
       wordTargets.value = true
       message.value = '已定位 · ' + panel.title
@@ -124,13 +178,26 @@ function search() {
   }
   message.value = '本地八个面板中没有匹配项'
 }
+let grabbing = -1,
+  lastX = 0,
+  lastY = 0
+function startOrbit(e: PointerEvent) {
+  if (task.zoom < 1.2 || e.button !== 0) return
+  grabbing = e.pointerId
+  lastX = e.clientX
+  lastY = e.clientY
+  frame.value?.setPointerCapture(grabbing)
+}
+function orbit(e: PointerEvent) {
+  if (e.pointerId !== grabbing) return
+  task.spin += (e.clientX - lastX) * 0.013
+  task.tilt = Math.min(1.34, Math.max(0, task.tilt + (e.clientY - lastY) * 0.009))
+  lastX = e.clientX
+  lastY = e.clientY
+}
 function closeUp() {
   task.zoom = task.zoom === 1.12 ? 1.95 : 1.12
-  if (stage.value !== 6 || task.skip) {
-    task.skip = false
-    task.paused = false
-    task.revision++
-  }
+  if (task.skip) task.skip = false
   engine?.wake()
 }
 function unavailable() {
@@ -140,6 +207,11 @@ function unavailable() {
   task.skip = true
   stage.value = 6
 }
+watch(
+  () => props.sleeping,
+  (value) => (task.sleeping = !!value),
+  { immediate: true },
+)
 watch(task, () => engine?.wake(), { flush: 'post' })
 watch(
   () => props.panels,
@@ -181,38 +253,55 @@ onBeforeUnmount(() => engine?.destroy())
         message || '本地爬虫教学模拟'
       }}</span>
       <div class="controls" v-if="!failed">
+        <button @click="changeGrip" aria-label="切换抓取方式" :aria-pressed="paired">
+          {{ paired ? '单侧抓取' : '双侧抓取' }}
+        </button>
         <button @click="task.paused = !task.paused" :disabled="task.skip">
           {{ task.paused ? '继续' : '暂停' }}
         </button>
         <button @click="task.speed = task.speed === 1 ? 2 : 1" aria-label="切换抓取速度">
           {{ task.speed }}×
         </button>
-        <button @click="task.skip = true">跳过</button><button @click="run(true)">回放</button
+        <button @click="skip">跳过</button><button @click="run(true)">回放</button
         ><button @click="closeUp">{{ task.zoom > 1.2 ? '还原' : '近观' }}</button>
       </div>
       <button class="exact" @click="emit('analyse', panelIndex, index)">精确分析 ↗</button>
     </div>
-    <div class="arena" ref="frame">
+    <div
+      class="arena"
+      :class="{ paired, macro: task.zoom > 1.2 && !task.skip && !failed }"
+      ref="frame"
+      @pointerdown="startOrbit"
+      @pointermove="orbit"
+      @lostpointercapture="grabbing = -1"
+    >
+      <span class="lens" v-if="task.zoom > 1.2 && !task.skip && !failed"
+        >拖动旋转视角　·　点还原查看读数</span
+      >
       <div class="record">
         <div class="eyebrow">01　/　{{ p.excel ? '首表' : '模拟' }} · {{ row.line }}　点选字段</div>
         <h2>{{ p.title }}</h2>
-        <div class="fields" :class="{ words: wordTargets }">
+        <div class="fields" :class="{ words: wordTargets && !paired }">
           <button
-            v-for="(label, i) in names"
+            v-for="(label, i) in labels"
             :key="label"
             @click="toggle(i)"
             :aria-pressed="columns.includes(i)"
-            :title="i ? '点选加入或移出抓取' : '重新抓取当前记录'"
+            :title="i ? names[i] + ' · 点选加入或移出抓取' : '重新抓取当前记录'"
           >
-            <span :data-hook="wordTargets && columns.includes(i) ? i : undefined">{{ label }}</span>
-            <b :data-hook="!wordTargets && columns.includes(i) ? i : undefined">{{ records[i] }}</b>
+            <span :data-hook="hooks[i].word ? i : undefined">{{ label }}</span>
+            <b :data-hook="hooks[i].value ? i : undefined" :data-side="paired ? 'right' : undefined">{{
+              records[i]
+            }}</b>
           </button>
         </div>
       </div>
       <div class="dock"></div>
       <div class="outcome">
         <div class="eyebrow">02　/　{{ computedLoan ? '新增占比' : '字段取值' }}</div>
-        <strong :class="{ ratio: computedLoan }">{{ stage >= 4 ? result : '等待读取' }}</strong>
+        <strong :class="{ ratio: computedLoan }">{{
+          stage >= 4 || task.skip || reversed ? result : '等待读取'
+        }}</strong>
         <div class="resultPort"></div>
         <svg class="chart" viewBox="0 0 310 139" role="group" aria-label="点选图形反查记录">
           <path d="M12 20H301M12 68H301M12 116H301" stroke="#bbede933" stroke-dasharray="2 4" />
@@ -238,7 +327,7 @@ onBeforeUnmount(() => engine?.destroy())
               <rect
                 v-for="(col, k) in series.series"
                 class="bar"
-                :class="{ instant: task.skip, stopped: task.paused }"
+                :class="{ instant: task.skip || reversed, stopped: task.paused }"
                 :style="{ animationDelay: i * 0.028 + 's', transformOrigin: '0 ' + series.y(0) + 'px' }"
                 :x="((k - series.series.length / 2) * 157) / series.pts.length / series.series.length"
                 :y="Math.min(series.y(r.values[col]), series.y(0))"
@@ -247,6 +336,15 @@ onBeforeUnmount(() => engine?.destroy())
                 :fill="colors[col]"
               />
             </g>
+            <circle
+              v-if="reversed && i + series.start === index"
+              class="probe"
+              :cx="((0.5 - series.series.length / 2) * 157) / series.pts.length / series.series.length"
+              :cy="series.y(r.values[series.series[0]])"
+              r="4.4"
+              stroke="#ffc181"
+              fill="#0b151f"
+            />
             <text y="137" fill="#a4bfcd" text-anchor="middle" font-size="10">
               {{ p.id === 'loans' ? r.key.slice(-2) + '月' : r.line }}
             </text>
@@ -265,11 +363,17 @@ onBeforeUnmount(() => engine?.destroy())
         :class="{ reverse: reversed, still: task.skip || task.paused }"
         aria-hidden="true"
       >
-        <path class="route" v-for="i in columns" :stroke="colors[Math.max(0, i - 1)]" />
+        <path class="route" v-for="part in payload" :stroke="colors[Math.max(0, part.i - 1)]" />
       </svg>
-      <svg class="filaments" aria-hidden="true"><path v-for="i in columns" class="silk" /></svg>
+      <svg class="filaments" aria-hidden="true"><path v-for="part in payload" class="silk" /></svg>
       <canvas v-if="!failed" ref="canvas" aria-hidden="true" />
-      <span class="cargo" v-for="i in columns" aria-hidden="true">{{ names[i] }}　{{ records[i] }}</span>
+      <span
+        class="cargo"
+        v-for="part in payload"
+        :style="{ background: colors[Math.max(0, part.i - 1)] }"
+        aria-hidden="true"
+        >{{ part.text }}</span
+      >
     </div>
     <div class="foot">
       <div class="choose">
@@ -747,5 +851,124 @@ form button,
   .outcome .chart {
     max-height: 86px;
   }
+}
+.paired .record {
+  grid-column: 1/3;
+  grid-row: 1;
+  width: 73%;
+}
+.paired .dock {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: 22%;
+}
+.paired .fields button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--reach, 195px);
+  border: 0;
+  position: relative;
+}
+.paired .fields button:before,
+.paired .fields button:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 1px;
+  width: calc(50% - var(--reach, 195px) / 2);
+  background: var(--rule);
+}
+.paired .fields button:after {
+  right: 0;
+}
+.paired .fields span {
+  max-width: 100%;
+  justify-self: end;
+  text-align: right;
+}
+.paired .fields b {
+  justify-self: start;
+  text-align: left;
+}
+.paired .fields button:hover b:not(.caught) {
+  color: var(--amber);
+  box-shadow: none;
+  background: none;
+}
+.paired .fields button:hover span:not(.caught) {
+  color: var(--amber);
+}
+.paired .fields .caught {
+  position: relative;
+  z-index: 2;
+}
+.paired .fields b.caught {
+  color: #061c23;
+  background: #9de4e1;
+  box-shadow: 0 0 0 3px #9de4e1;
+}
+.paired .outcome {
+  grid-column: 3;
+  grid-row: 1;
+}
+.paired .filaments.paths {
+  opacity: 0.45;
+}
+@media (max-width: 880px) {
+  .paired .record {
+    width: 100%;
+  }
+  .paired .dock {
+    grid-column: 1/3;
+    margin: 30px 0 0;
+  }
+  .paired .outcome {
+    grid-column: 1/3;
+    grid-row: 2;
+  }
+  .paired .fields button {
+    gap: var(--reach, 95px);
+  }
+  .paired:before,
+  .paired:after {
+    left: 50%;
+    top: 32%;
+  }
+}
+.macro {
+  touch-action: none;
+  cursor: grab;
+}
+.macro:active {
+  cursor: grabbing;
+}
+.macro .outcome,
+.macro .record,
+.macro .filaments,
+.macro .cargo {
+  visibility: hidden;
+}
+.lens {
+  position: absolute;
+  bottom: 9px;
+  right: 14px;
+  z-index: 3;
+  background: #09131dcc;
+  color: #c3dadf;
+  padding: 4px;
+  font-size: 12px;
+}
+.fields :is(span, b),
+.outcome {
+  position: relative;
+  z-index: 2;
+}
+.cargo {
+  z-index: 3;
+}
+.probe.touched {
+  fill: #ffc181;
+  stroke: #fff;
+  stroke-width: 1.5;
 }
 </style>
