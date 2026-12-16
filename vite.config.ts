@@ -1,70 +1,93 @@
-import type { UserConfig, ConfigEnv } from 'vite'
+import { readFileSync, realpathSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { resolve } from 'path'
-import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-//https://github.com/element-plus/unplugin-element-plus/blob/HEAD/README.zh-CN.md
-// import * as ElementPlus from 'unplugin-element-plus/vite'
-// import { default as ElementPlusPlugin } from 'unplugin-element-plus/vite'
-import ElementPlus from 'unplugin-element-plus/vite'
-export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
-  // const env = loadEnv(mode, process.cwd(), '')
-  console.log(command, mode)
-  return {
-    envDir: 'config/public',
-    optimizeDeps: {
-      include: [
-        'quickjs-emscripten-core',
-        '@jitl/quickjs-singlefile-browser-release-sync',
-        'fflate',
-        'xlsx',
+
+// Mock.js 1.1.0 reads literal arguments like @integer(0, 1000). Only JSON literals
+// are needed by the course. Keep the library's string fallback for other syntax.
+const mockPath = /[\\\/]mockjs[\\\/]dist[\\\/]mock\.js$/
+function literalArguments(file: string) {
+  const original = readFileSync(file, 'utf8')
+  const safe = original.replace(/params = eval\([^\r\n]+/, "params = JSON.parse('[' + params + ']')")
+  if (safe === original) throw Error('Review the Mock.js placeholder parser after upgrading')
+  return safe
+}
+const notices = [
+  'vue/LICENSE',
+  'pinia/LICENSE',
+  'vue-router/LICENSE',
+  'dayjs/LICENSE',
+  'mockjs/LICENSE',
+  'axios/LICENSE',
+  'echarts/LICENSE',
+  'echarts/NOTICE',
+  'echarts/licenses/LICENSE-d3',
+  'zrender/LICENSE',
+  'tslib/LICENSE.txt',
+  'tslib/CopyrightNotice.txt',
+  'xlsx/LICENSE',
+  'fflate/LICENSE',
+  'quickjs-emscripten-core/LICENSE',
+  '@jitl/quickjs-singlefile-browser-release-sync/LICENSE',
+]
+
+function license(path: string) {
+  const root = resolve(__dirname, 'node_modules')
+  // pnpm keeps ECharts' dependencies next to its real package directory.
+  const pathInTree = resolve(realpathSync(resolve(root, 'echarts')), '..', path)
+  const nested = /^(tslib|zrender)\//.test(path)
+  return readFileSync(nested && existsSync(pathInTree) ? pathInTree : resolve(root, path), 'utf8')
+}
+export default defineConfig({
+  envDir: 'config/public',
+  base: './',
+  plugins: [
+    vue(),
+    {
+      name: 'usy-mock-literals',
+      enforce: 'pre',
+      load(id) {
+        if (mockPath.test(id)) return literalArguments(id)
+      },
+    },
+    {
+      name: 'usy-notices',
+      apply: 'build',
+      generateBundle() {
+        const source = notices.map((path) => path + '\n\n' + license(path)).join('\n\n')
+        this.emitFile({
+          type: 'asset',
+          fileName: 'THIRD-PARTY-NOTICES.txt',
+          source: 'USY uses Mock.js with JSON-only placeholder arguments.\n\n' + source,
+        })
+      },
+    },
+  ],
+  optimizeDeps: {
+    esbuildOptions: {
+      plugins: [
+        {
+          name: 'usy-mock-literals',
+          setup(build) {
+            build.onLoad({ filter: mockPath }, (args) => ({
+              contents: literalArguments(args.path),
+              loader: 'js',
+            }))
+          },
+        },
       ],
     },
-    plugins: [
-      vue(),
-      AutoImport({
-        dts: false,
-        resolvers: [ElementPlusResolver()],
-      }),
-      Components({
-        dts: false,
-        resolvers: [ElementPlusResolver()],
-      }),
-
-      ElementPlus({
-        // useSource: true
-      }),
-    ],
-    publicDir: 'public',
-    base: './',
-    server: {
-      host: '127.0.0.1',
-      port: 8112,
-      open: false,
-      strictPort: false,
-      // proxy: {}
+    include: ['quickjs-emscripten-core', '@jitl/quickjs-singlefile-browser-release-sync', 'fflate', 'xlsx'],
+  },
+  server: { host: '127.0.0.1', port: 8112 },
+  preview: { host: '127.0.0.1' },
+  resolve: {
+    alias: {
+      '@': resolve(__dirname, 'src'),
+      components: resolve(__dirname, 'src/components'),
+      api: resolve(__dirname, 'src/api'),
     },
-    resolve: {
-      alias: {
-        '@': resolve(__dirname, './src'),
-        components: resolve(__dirname, './src/components'),
-        api: resolve(__dirname, './src/api'),
-      },
-    },
-    css: {
-      // css预处理器
-      preprocessorOptions: {
-        scss: {
-          // charset: false,
-          additionalData: `@use "./src/assets/css/variable.scss" as *;`,
-        },
-      },
-    },
-    worker: { format: 'es' },
-    build: {
-      outDir: 'dist',
-    },
-  }
+  },
+  worker: { format: 'es' },
+  build: { outDir: 'dist' },
 })

@@ -82,4 +82,29 @@ router.beforeEach((to) => {
   if (['lab', 'teachvue'].includes(String(to.name)) && !/^[1-5]$/.test(String(to.params.id)))
     return to.name === 'lab' ? '/basicoperate' : '/teachvue/1'
 })
+const titles: Record<string, string> = {
+  login: '登录',
+  register: '用户注册',
+  projectindex: '项目介绍',
+  knowledge: '核心技术',
+  teachvue: '视频课程',
+  basicoperate: '技术实操',
+  shoppage: '实验目录',
+  kaohe: '考核说明',
+  lab: '实验工作台',
+  index: '金融数据总览',
+}
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  document.title = (titles[String(to.name)] ?? '首页') + ' · USY 金融数据可视化'
+  if (from.name && to.path !== from.path) {
+    requestAnimationFrame(() => {
+      const main = document.querySelector('main')
+      if (main) {
+        main.tabIndex = -1
+        main.focus({ preventScroll: true })
+      }
+    })
+  }
+})
 export default router

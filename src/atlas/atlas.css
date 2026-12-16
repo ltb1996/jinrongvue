@@ -212,3 +212,7 @@ dialog[open] {
     scroll-behavior: auto !important;
   }
 }
+
+main[tabindex='-1']:focus {
+  outline: none;
+}

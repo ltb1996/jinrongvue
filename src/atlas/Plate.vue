@@ -7,8 +7,8 @@ const zoom = shallowRef<HTMLDialogElement>()
   <button class="plate" @click="zoom?.showModal()">
     <img :src="src" :alt="alt" loading="lazy" /><span>放大原图 ⤢</span>
   </button>
-  <dialog ref="zoom">
-    <button class="rim" @click="zoom?.close()">关闭 ×</button><img :src="src" :alt="alt" />
+  <dialog ref="zoom" :aria-label="alt">
+    <button class="rim" @click="zoom?.close()">关闭 ×</button><img :src="src" :alt="alt" loading="lazy" />
   </dialog>
 </template>
 <style scoped>

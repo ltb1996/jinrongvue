@@ -87,6 +87,22 @@ const url = process.env.SITE || 'http://127.0.0.1:15482'
       await p.locator('a[href="#/projectindex"]').click()
       const ch = p.locator('.chapters button')
       await ch.first().waitFor()
+      assert.equal(await p.locator('.el-message,[role=alert]').count(), 0)
+      if (width === 390) {
+        const client = await p.context().newCDPSession(p)
+        for (const [name, x] of [
+          ['touchStart', 330],
+          ['touchMove', 200],
+          ['touchMove', 110],
+          ['touchEnd', 0],
+        ]) {
+          await client.send('Input.dispatchTouchEvent', {
+            type: name,
+            touchPoints: x ? [{ x, y: 220 }] : [],
+          })
+        }
+        await p.waitForURL(/chapter=2/)
+      }
       for (let i = 0; i < 4; i++) {
         await ch.nth(i).click()
         await p.waitForTimeout(width === 820 ? 30 : 1200)

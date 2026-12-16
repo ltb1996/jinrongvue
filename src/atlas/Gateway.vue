@@ -36,7 +36,7 @@ function show() {
         <RouterLink class="rim" to="/projectindex">访客进入 <span aria-hidden="true">↗</span></RouterLink>
       </div>
     </section>
-    <dialog ref="movie" @close="open = false">
+    <dialog aria-label="校园影像" ref="movie" @close="open = false">
       <button class="rim" @click="movie?.close()">关闭影像 ×</button
       ><video v-if="open" controls playsinline autoplay muted src="../assets/img/syxyjianyao.mp4" />
     </dialog>
