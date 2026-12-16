@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, shallowRef, onMounted } from 'vue'
+import { nextTick, computed, shallowRef, onMounted } from 'vue'
 import type { Panel } from './data'
 import type { Snapshot } from './schema'
 import { headers } from './schema'
 import Plot from './Plot.vue'
+import Comparison from './Comparison.vue'
 const props = defineProps<{ panel: Panel; snapshot: Snapshot | null }>()
 const emit = defineEmits<{ close: [] }>()
 const modal = shallowRef<HTMLDialogElement>(),
@@ -14,8 +15,17 @@ const plotted = !['cash', 'balances'].includes(props.panel.id)
 const showChart = shallowRef(plotted)
 const offset = computed(() => Math.floor(index.value / 50) * 50)
 const visible = computed(() => props.panel.points.slice(offset.value, offset.value + 50))
+const table = shallowRef<HTMLDivElement>()
 function move(n: number) {
   index.value = Math.min(Math.max(0, n), props.panel.points.length - 1)
+  nextTick(() => {
+    const area = table.value,
+      row = area?.querySelector<HTMLElement>('tr.selected')
+    if (!area || !row) return
+    const pos = row.getBoundingClientRect(),
+      box = area.getBoundingClientRect()
+    if (pos.top < box.top + 42 || pos.bottom > box.bottom) area.scrollTop += pos.top - box.top - 50
+  })
 }
 onMounted(() => modal.value?.showModal())
 </script>
@@ -60,7 +70,7 @@ onMounted(() => modal.value?.showModal())
         <div class="focus" aria-live="polite">
           {{ current.key }}　{{ panel.columns.map((n, i) => n + ' ' + current.values[i]).join('　') }}
         </div>
-        <div class="scroll" tabindex="0">
+        <div ref="table" class="scroll" tabindex="0">
           <table>
             <thead>
               <tr>
@@ -94,6 +104,7 @@ onMounted(() => modal.value?.showModal())
         </p>
       </section>
     </div>
+    <Comparison v-if="panel.points.length > 1" :position="index" :panel="panel" />
     <details v-if="raw">
       <summary>核对第 {{ raw.line }} 行原始单元格</summary>
       <dl>
