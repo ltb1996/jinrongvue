@@ -1,36 +1,46 @@
-# USY 第二轮艺术验收
+# USY 第三轮艺术验收
 
-分支 `codex/usy-atlas`，起点 `07a8089`，本轮功能检查点 `22b33ea`。保留第一轮的课件、题键、计分规则、导入范围和业务待核标识。当前交给课程方和设计方实看，还没有人工定稿、合并或发布。
+在 `codex/usy-atlas` 上从 [第二轮检查点 6c73923](https://github.com/ltb1996/jinrongvue/blob/6c73923/ART-REVIEW.md) 接续。当前为人工验收候选。沿用题键、计分、金融口径、导入范围、核心技术和技术实操主界面。未合并或发布。
 
-## 先试一次
+按 [README](README.md) 启动。下方为仓库默认预览端口 15483。本轮本机演示端口为 15487，离线对照页为 `验收.local/第三轮/打开验收.html`，与参考画面、演示录像一起留在本机。
 
-按 [README](README.md) 启动预览。下列链接以 15483 端口为例。第一次进入[登录页](http://127.0.0.1:15483/#/login)，开启声音，拖住笔尖从周一走到周五，退回周三，再到周日松手。也可以用左右键和 Enter，或点「自动描线」。七张票面从各自的数据点卷起。进入序章后依次选第 4、2、3、4 章，比较波浪与统一基线上的数值。跳过或完成后，本机记住已看过开场，登录页可重播。
+## 先试九月的放款记录
 
-| 入口 | 亲手做 | 观察结果 |
-| --- | --- | --- |
-| [Vue 3](http://127.0.0.1:15483/#/lab/1?step=2) | 断开 B，写入 +1，再绑定。切到指令，隐藏 B 并改用 v-show | A 变成 16 时 B 仍是 15，重新绑定后同步。比较移除实例与保留实例的差别 |
-| [JavaScript](http://127.0.0.1:15483/#/lab/2?step=2) | 逐步执行，查看微任务和定时器。给对象写入属性，修改原型值后再删除自身属性 | 当前脚本先输出 A、B，随后是 C、D。自身的 8 遮住原型的 16，删除后重新读到 16 |
-| [ECharts](http://127.0.0.1:15483/#/lab/3?step=2) | 拆开图层，上拖周五金色圆点。切换 Canvas 和 SVG，再点「数据处理」「布局算法」改量程 | 后层第 5 条记录、中层刻度、前层折线和实图读数一致。原值 135 在量程 300、600 下分别占 45%、22.5%。一次撤销退回一次操作，进入「技术实现」会带入修改后的七个数 |
-| [Mock.js](http://127.0.0.1:15483/#/lab/4?step=2) | 调整上限，生成三条。把上限固定为 18 后重做，另试 /other | 三条年龄均为 18。路径未命中时能看到原因 |
-| [Axios](http://127.0.0.1:15483/#/lab/5?step=2) | 模拟 404，发送 GET，修复并重试。再移除拦截器标识后发送 | 失败和成功走不同的响应分支，修复后返回 200，缺少标识返回 403 |
-| [放款样本](http://127.0.0.1:15483/#/knowledge) | 点「跟踪一条放款记录」，选 2024-09，立体对照中拆开金柱与外筒，再完成五步 | 余额 31、新增 15，按原课件四舍五入为 48%。图表、月份与来源保持对应，金额单位待核 |
+1. 打开[金融数据总览](http://127.0.0.1:15483/#/index)，检索「贷款」。在双侧模式看六足分别接触月份、贷款余额、新增放款和三项原值。选中状态应在触碰后出现。可暂停，点「近观」后拖动视角，再还原。
+2. 观察副本离开文字，分别到达处理区。九月按课件取整为 15 ÷ 31 × 100 ≈ 48%。点五月柱形，观察足尖碰到数据点，再回到五月字段，核对 11 ÷ 25 × 100 = 44%。「新增占比」单独绘图，避免和金额混用纵轴。单位沿用待核标识。
+3. 点选或移除指标，切换单侧与双侧抓取，试试倍速、跳过、回放和关闭。「核对源记录」可固定一条比较另一条，也可让蜘蛛追踪当前条。「精确分析」打开原有八个面板。总览搜索范围为本页数据，图中一次最多展示连续 12 条，仍能逐条反查。
+4. 下载空模板，按首表十列填一行日期和九个数值。将 numone 临时填成文本，观察错误停在首个异常行和字段。修复后重选，在校验回放中点流量、余额和经营，切换原始行预览。确认应用后按原规则分发，检索 provinceName，核对经营面板中对应字段。最后恢复模拟数据。解析和校验由本地 Worker 完成，抓取演示回放真实校验结果，动画进度不代表计算耗时。
 
-模型能旋转、放大、选部件、合拢、复位。大图可按 Esc 收起。实验步骤、知识点、题号、面板均可点选。窄屏用「看实图」「看代码」切换同一块空间。正文、原图、长代码、明细表与导入预览有独立阅读空间。
+## 动作与美术自检
 
-理论模型是针对示例的解释。Vue 的更新计数和 JavaScript 执行顺序按教学状态逐步演示，未采集浏览器实际调用栈。代码实验的 JavaScript 用 QuickJS 执行同步脚本。ECharts 实图调用渲染器，Mock.js 实际按模板生成，路径匹配只做本地模拟。Axios 使用真实拦截器和本地适配器。课堂样本不接入银行。详见[教学状态](src/atlas/lab/lessons.ts)、[实验](src/atlas/lab/Experiment.vue)和[记录追踪](src/atlas/Walkthrough.vue)。
+- [机构](src/atlas/spider/machine.ts)使用分段装甲、叉耳、转轴、推杆、散热片和夹爪，靠不同粗糙度、环境反射和落影区分表面。未使用自发光材质和辉光后处理。近观时检查斜视角下外壳与关节的层次。普通尺寸下仍难辨认小型紧固件。
+- [步态与牵引](src/atlas/spider/hunt.ts)按 DOM Range 取文字边界，按整体行程为触点分配独立足，六点抓取时预留对角支撑。按落足顺序锁定，松爪后用带距离约束的线段牵引副本。改选目标会中断上轮。长字段可能换行，取末行接触。采用运动学和程序化重心变化，未做完整刚体载荷仿真。
+- 观察了 [Slava Rybin 原帖入口](https://x.com/rybinfx/status/2105700296760688790)、[微博转载](https://weibo.com/2/detail/5349502249862043) 与[署名视频转载](https://www.youtube.com/watch?v=v0dNl-gxnZ0)。原帖未能直接播放，微博只确认到画面，第三处实际播放并抽样。对照页左侧为间隔采样，右侧为 Chrome 实录。参考中蜘蛛在密集段落间跨行探取，字块弹出更突然。USY 的目标限于面板真实字段、原值、可反查图形和工作簿校验，双侧落点更易对应读数，跨段搜索和步态变化仍有差距。
+- 结合 REA 页面结构、运行交互与公开源码，研究 [cyohei9907 的文字定位](https://github.com/cyohei9907/web-crawlers)、[WebCrawlerMY 实例](https://felixyu9722.github.io/WebCrawlerMY/) 的启动、指针反应及点击状态。[ArtStation 指定页](https://seventhdream.artstation.com/projects/2BaR4g)停在访问验证，未据此认定结构细节或复用许可。实际操作 [Procedural Spider](https://proceduralspider.netlify.app/) 和 [Verlet 蛛网](https://subprotocol.com/verlet-js/examples/spiderweb.html)，从 [Majid Manzarpour](https://github.com/majidmanzarpour/threejs-procedural-spider) 和 [Sub Protocol](https://github.com/subprotocol/verlet-js) 的 MIT 实现适配两段 IK、抬足曲线及距离约束。[许可随站点分发](public/SPIDER-LICENSES.txt)。
+- 参考 [Bitfeed](https://bitfeed.live/)、[方向流动](https://vasturiano.github.io/3d-force-graph/example/directional-links-particles/) 和[关联高亮](https://vasturiano.github.io/3d-force-graph/example/highlight/)的组织方式。这里采用可反查的 SVG 分组和真实字段路径，避免生成不存在的资金关系。只有本地样本和本地工作簿，无公网采集或实时银行服务。
 
-## 动态对照和取舍
+## 冰面与四章
 
-- 在 [Why Zero](https://why.zero.university/) 画圈、松开、穿过场景、长按并回退。通过 REA 查看页面结构，结合 Chrome 和 CDP 对照动作、画面与 Web Audio 节点。开场手指移动、结霜范围和场景揭示共用手势信息。[团队说明](https://bunqlabs.com/insights/codrops-case-study-zero-engineering)和 [Codrops 作者拆解](https://tympanus.net/codrops/2026/07/17/zero-the-engineering-behind-a-defiant-interactive-narrative/)说明了闭合手势识别、统一进度和设备自适应。USY 让横向位置确定日期，纵向位置由数值决定，学生不用精确描摹。笔尖、SVG、雕纹着色器、粒子和声像跟随同一进度。开场转序章时传递同一画布、相机、环境贴图和七张网格，避免切白后重载。[开场实现](src/atlas/space/engrave.ts) · [票面与镜头](src/atlas/space/folio.ts)
-- 在 [AI in Banking UX Design](https://ai-in-banking-ux-design.videinfra.com/) 切换章节并打开详情，观察手机如何移动、让出文字空间。参考 [Vide Infra 案例](https://videinfra.com/work/ai-in-banking-ux-design)。USY 按点击重排同一物体，教学模型选中后聚焦，保留读数和控制区。其他路由在支持时使用视图过渡，区分前进、折展和返回。再次点击或按键会取消旧过渡。[导航](src/atlas/passage.ts) · [投影与拾取](src/atlas/space/bench.ts)
-- 未确认两站专有美术、声音、模型或源码具备整包移植许可。使用 Three.js 0.182.0 的 RoomEnvironment、PMREM、RoundedBoxGeometry 等 MIT 组件，授权随构建写入 `THIRD-PARTY-NOTICES.txt`。钢笔、票面、六套器件、着色器及提示音均在项目内生成。场景用到时才加载，画布按帧耗时调分辨率，后台停绘，工作台静止时停绘。共享三维模块压缩前约 544 kB，gzip 约 141 kB，构建仍提示超过 500 kB。保留的五个本地视频共 79,175,787 字节，第一课另有外部视频。
-- 对仓库的 64 张位图逐一解码并核对引用。五张技术介绍、十七张理论图、原结果图和四张序章图移到资料阅读，主界面采用互动模型、实际绘图及摘要。另有五张课程图和三十二张旧资源或图标，保留原文件。未把参考站录屏加入产品、仓库或构建。
+在[开场](http://127.0.0.1:15483/#/login?replay=1)停留、按住慢画、快速横划、反向、重复覆盖、松手，观察几秒后结霜。画一个闭合圈并松手，或用 Enter 进入。触摸中止不触发进入。可静音、跳过和重播。
 
-## 验证范围
+在 [Why Zero](https://why.zero.university/) 做同坐标序列对照，结合 REA、[团队说明](https://bunqlabs.com/insights/codrops-case-study-zero-engineering)和 [Codrops 作者拆解](https://tympanus.net/codrops/2026/07/17/zero-the-engineering-behind-a-defiant-interactive-narrative/)研究手势、恢复及揭示。未确认其专有模型、贴图、声音及源码有整包移植授权。USY 使用独立的[手部网格](src/atlas/ice/palm.ts)、[双缓冲热量场和折射](src/atlas/ice/frost.ts)、[等距采样和闭合识别](src/atlas/ice/loop.ts)。原站的指节更隐入冰层，局部裂纹与手的边界更自然。USY 快划保持连续，松手时判断闭环，随后打开极地实景。无 WebGL 时降级为可绘制并返霜的二维画布。
 
-- 2026-12-16，类型检查和生产构建通过。按提交的锁文件在隔离目录安装并构建，134 个文件与当前构建的路径和 SHA-256 一致。
-- [空间交互](tests/space.cjs)在本机 Chrome 与 Playwright Chromium 中检查正反描线、连续画布、音频节点、首帧焦点、拖动拾取与撤销、六个模型、代码联动。禁用 WebGL 并开启减弱动效后检查量程、实图与原文。另接入 Web Audio 分析器，周一左右声道峰值约为 0.056 和 0.015，周日约为 0.015 和 0.054。录屏无声，扬声器听感需现场确认。
-- [视口检查](tests/viewport.cjs)覆盖 1366×768、1280×720、820×1024、390×844、375×667 和 360×800，共 414 次页面尺寸检查。根页面无超限溢出。独立资料和长内容允许局部滚动。另实看了 375×667 下五门课、模型大图、放款对照和图表。
-- 延续 [课程与全站](tests/journey.cjs)、[实验与计分](tests/labs.cjs)、[金融与工作簿](tests/finance.cjs)回归。实验涵盖运行错误、超时、25 题、5 份 JSON 和 50、58、52、100 分。金融覆盖八面板、来源行、错误保留、撤回和偏好恢复。
-- Windows 启动脚本用模拟 npm 命令分别检查空目录、仅有旧版 Vite、已有 Three.js 三种分支。真实安装、构建和预览单独运行。软件渲染下空间回归明显慢于本机 Chrome，建议课堂使用开启硬件加速的浏览器。
-- 本机 Chrome 和 Chromium 自动化、窄屏及触控模拟不能证明实体手机、其他内核和低端设备的表现。请在真实课堂设备上检查首帧等待、手感、提示音、文字密度和镜头节奏。参考站是电影化长镜头，USY 把连续镜头集中在开场、序章和教学模型中。最终艺术水准由人工对照判定。
+[四章](http://127.0.0.1:15483/#/projectindex)按冰山、海域、冰架与蓝冰洞切换。对照了 [White Desert](https://white-desert.com/)、[3D Ice](https://3d-ice.com/) 和 [AI in Banking](https://ai-in-banking-ux-design.videinfra.com/) 的镜头、选区和文字位置。[Igloo](https://www.igloo.inc/) 在本次无头环境未完成场景呈现。点「阅读全文」逐页操作[八幅图解](src/atlas/ChapterPlate.vue)。架构路径对应当前 Worker、数据映射和视图。[极地实拍和冰材质署名](public/polar/credits.txt)保留各自许可。旧配图不再由课程和项目页面加载。
+
+## 五课与六套模型
+
+[机械表](https://ciechanow.ski/mechanical-watch/)的部件观察和分步操作用于审视课堂因果关系。五门课共 17 个知识点，增加[可操作图解](src/atlas/Plate.vue)与分页阅读。保留立体拆解、七天数列的真实 ECharts 绘图及[放款立体对照](http://127.0.0.1:15483/#/knowledge)。未逐件重建原有三维器材。请重点确认初学者能否从操作结果理解原因。
+
+| 操作入口 | 观察目标 |
+| --- | --- |
+| [Vue 3](http://127.0.0.1:15483/#/lab/1?step=2) | 断开 B，父级加一，观察 16 与 15。重新绑定后同步。比较 v-if 的移除和 v-show 的隐藏。 |
+| [JavaScript](http://127.0.0.1:15483/#/lab/2?step=2) | 逐步调度，先输出 A、B，再看微任务 C 与定时器 D。试着删除自身属性，或重建闭包计数器。 |
+| [ECharts](http://127.0.0.1:15483/#/lab/3?step=2) | 拖动周五，切换量程，核对 135 在 300 和 600 下的相对高度。进入实现页检查数据延续。 |
+| [Mock.js](http://127.0.0.1:15483/#/lab/4?step=2) | 生成三条记录，再把上限固定为 18 重新生成。切换路径查看未命中分支。 |
+| [Axios](http://127.0.0.1:15483/#/lab/5?step=2) | 本地适配器模拟 404 后修复，再移除标识触发 403。观察两个响应分支。 |
+
+## 工程证据与人工边界
+
+2026-12-16 在本机 Chrome 上运行类型检查、生产构建及 [课程与视频](tests/journey.cjs)、[实验与计分](tests/labs.cjs)、[八面板与工作簿](tests/finance.cjs)、[足尖落点](tests/spider.cjs)、[模型与手势](tests/space.cjs)、[视口](tests/viewport.cjs)、[阅读器内部](tests/readers.cjs)检查。通过禁用 WebGL 复验绘制、触摸取消、静态金融分析及量程。共享三维模块约 526 kB，构建有大于 500 kB 的提示。保留按需加载。
+
+人工待验包括原站对照观感、低配置课堂设备、真实手机手感、其他浏览器内核和学生能否独立理解数据处理。自动化结果不代表艺术定稿。
