@@ -44,12 +44,26 @@ async function audit(browser) {
   await p.mouse.move(210, 340, { steps: 9 })
   await p.mouse.up()
   assert.match(p.url(), /login/)
+  // Complete a counter-clockwise loop, then keep drawing past the join.
+  await p.mouse.move(608, 168)
+  await p.mouse.down()
+  for (let i = 1; i <= 32; i++) {
+    const a = (i * Math.PI) / 16
+    await p.mouse.move(608 - 154 * Math.sin(a), 355 - 187 * Math.cos(a))
+  }
+  await p.locator('.opening canvas[data-enclosed=true]').waitFor()
+  await p.mouse.move(125, 630, { steps: 6 })
+  await p.locator('.opening canvas[data-enclosed=false]').waitFor()
+  await p.mouse.up()
+  assert.match(p.url(), /login/)
   await p.mouse.move(608, 168)
   await p.mouse.down()
   for (let i = 1; i <= 48; i++) {
     const a = (i * Math.PI) / 24
     await p.mouse.move(608 + 154 * Math.sin(a), 355 - 187 * Math.cos(a))
   }
+  await p.locator('.opening canvas[data-enclosed=true]').waitFor()
+  assert.match(p.url(), /login/)
   await p.mouse.up()
   await p.waitForURL(/projectindex/)
   await p.locator('.expedition').waitFor()

@@ -14,7 +14,8 @@ const router = useRouter(),
   flight = ref(false),
   drawing = ref(false),
   fallback = ref(false)
-let engine: ReturnType<typeof import('../ice/frost').frost> | undefined
+type Ice = ReturnType<typeof import('../ice/frost').frost>
+let engine: (Omit<Ice, 'enclose'> & Partial<Pick<Ice, 'enclose'>>) | undefined
 let path: Point[] = [],
   down = -1,
   last = 0,
@@ -51,6 +52,10 @@ function move(e: PointerEvent) {
   if (held && (!path.length || d(path[path.length - 1]) > 3)) {
     if (path.length >= 1600) path = path.slice(-800)
     path.push(p)
+    if (engine?.enclose) {
+      const near = d(path[0]) < Math.min(innerWidth, innerHeight) * 0.26
+      engine.enclose(near ? loop(path, innerWidth, innerHeight) : undefined)
+    }
     if (sound.value && e.timeStamp - tone > 135) {
       chime(Math.min(6, Math.max(0, Math.floor(p.x * 7))))
       tone = e.timeStamp
@@ -77,6 +82,7 @@ function release(e: PointerEvent) {
   const seed = loop(path, innerWidth, innerHeight)
   path = []
   if (e.type === 'pointerup' && seed) reveal(seed)
+  else engine?.enclose?.(undefined)
 }
 function enter() {
   try {
@@ -119,7 +125,6 @@ function reveal(p: Point) {
     <canvas v-show="fallback" class="surface" ref="paper" aria-hidden="true" />
     <div class="hint" :class="{ hidden: drawing || flight }">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="57" stroke="#ffffff19" fill="none" />
         <circle
           class="trail"
           cx="60"
@@ -128,9 +133,25 @@ function reveal(p: Point) {
           stroke="white"
           stroke-linecap="round"
           stroke-width="2.4"
-          stroke-dasharray="32 326"
+          stroke-dasharray="12 346"
           fill="none"
         />
+        <circle
+          v-for="i in 11"
+          :key="i"
+          cx="60"
+          cy="60"
+          r="57"
+          stroke="white"
+          stroke-linecap="round"
+          stroke-width="3.6"
+          stroke-dasharray="5 354"
+          :transform="'rotate(' + (-4 * i + 4) + ' 60 60)'"
+          :opacity="1 - i / 12"
+          filter="blur(.64px)"
+          fill="none"
+        />
+        <circle cx="115.74" cy="71.92" r="2.8" fill="white" />
       </svg>
       <strong>在冰上画一个圈</strong>
     </div>
@@ -159,7 +180,10 @@ canvas {
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: crosshair;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
 }
 .surface {
   pointer-events: none;
@@ -219,7 +243,7 @@ footer button {
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: min(36svh, 55vw);
+  width: min(42svh, 57vw);
   aspect-ratio: 1;
   pointer-events: none;
   transition: opacity 0.35s;
@@ -229,6 +253,7 @@ footer button {
   position: absolute;
   text-shadow: 0 2px 7px #113b34;
   font-size: clamp(14px, 1.4vw, 22px);
+  font-weight: 500;
 }
 .hint svg {
   width: 100%;

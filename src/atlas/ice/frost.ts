@@ -11,7 +11,7 @@ uniform sampler2D field, ice, rough, relief, branches;
 uniform vec2 scale;
 vec2 coord(){return (v-.5)*scale*.36+.36;}
 `
-// R = heat, G = residual warmth. Strokes are capsules, including sparse or coalesced events.
+// R = heat, G = residual warmth, B = short-lived pressure. Strokes are capsules, including sparse or coalesced events.
 const feedback =
   common +
   `
@@ -19,7 +19,8 @@ uniform vec4 stroke[12];
 uniform float radii[12],dt;
 uniform int count;
 void main(){
- vec2 cell=texture2D(field,v).rg;
+ vec3 cell=texture2D(field,v).rgb;
+ float flash=max(0.,cell.b-3.65*dt);
  vec2 uv=coord();
  float dendrite=texture2D(branches,uv*1.83).r;
  float cold=.88+texture2D(rough,uv*1.2).r*.43+dendrite*.86;
@@ -34,58 +35,82 @@ void main(){
  float energy=1.-smoothstep(.19,1.13,r);
  heat=max(heat,min(1.,energy*.86+heat*energy*.4));
  warm=max(warm,energy);
+ flash=max(flash,energy*energy);
  }
- gl_FragColor=vec4(heat,warm,0.,1.);
+ gl_FragColor=vec4(heat,warm,flash,1.);
 }`
 const surface =
   common +
   `
 uniform sampler2D subject;
 uniform vec2 seed, tip;
-uniform float contact, reveal;
-float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform float contact, reveal, preview;
+uniform vec3 pool;
+float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1013,.1235,.0971));q+=dot(q,q.zyx+24.53);return fract(q.z*(q.x+q.y));}
 void main(){
  vec2 uv=coord();
  vec2 web=texture2D(relief,uv*5.2).xy-.5;
  vec2 veins=texture2D(relief,uv.yx*1.78+.2).xy-.5;
- uv+=web*.017+veins*.037;
+ vec2 drift=vec2(texture2D(rough,uv.yx*.92).g,texture2D(rough,uv*1.17).g)-.27;
+ uv+=web*.019+veins*.053+drift*.061;
  vec2 n=texture2D(relief,uv).xy-.5;
  float grain=hash(gl_FragCoord.xy)-.5;
  float frost=texture2D(rough,uv).r;
- float tree=texture2D(branches,uv*1.83).r;
+ vec3 embedded=texture2D(branches,uv*1.83).rgb;
+ float tree=embedded.r;
  float rock=texture2D(ice,uv+n*.013).g;
  float fissure=texture2D(ice,uv.yx*.81+.18).g;
- float depth=rock*.34+fissure*.27+texture2D(ice,uv*2.15+n*.07).g*.28+texture2D(ice,uv*5.6).g*.11;
+ float chip=texture2D(ice,uv*3.38+web*.03).g;
+ float micro=texture2D(ice,uv.yx*9.27+veins*.034).g;
+ float depth=rock*.21+fissure*.21+texture2D(ice,uv*2.15+n*.07).g*.26+chip*.22+micro*.10;
  float stress=length(veins+web*.46)*.84+max(0.,fissure-.65);
- vec2 jitter=vec2(texture2D(rough,uv*1.88).r,texture2D(rough,uv.yx*2.2).r)-.5;
- vec2 offset=n*.035+veins*.014+web*.007+(jitter+grain*.065)*.015;
- vec2 history=texture2D(field,v+offset/scale).rg;
+ float fault=texture2D(branches,coord()+drift*.046+web*.033).g;
+ float rime=smoothstep(.46,.76,chip*.44+micro*.36+fissure*.20);
+ vec2 jitter=vec2(texture2D(rough,uv*1.88).r,texture2D(rough,uv.yx*2.2).r)-.27;
+ vec2 offset=n*.029+veins*.014+web*.007+jitter*.012+drift*.043;
+ vec3 history=texture2D(field,v+offset/scale).rgb;
  float edge=history.x-.295+.13*(depth-.45)-tree*.14;
  float dist=length((v-seed)*scale);
  float wave=reveal*(length(scale)+.46)-dist-.18+(depth-.5)*.17+tree*.06;
+ float edgeDist=length((v-pool.xy)*scale);
+ float enclosure=pool.z*(.92+.18*preview)-edgeDist+(depth-.51)*.076+fault*.016;
  float clear=max(smoothstep(-.09,.05,edge),smoothstep(-.06,.06,wave));
- float rim=(1.-smoothstep(.0,.221,abs(edge)))*smoothstep(.02,.25,history.x+history.y*.45);
+ clear=max(clear,preview*smoothstep(-.037,.037,enclosure));
+ float ring=preview*(1.-smoothstep(.0,.061,abs(enclosure)))*(1.-smoothstep(-.1,.06,wave));
+ float rim=exp(-abs(edge)*7.4)*smoothstep(.025,.25,history.x+history.y*.45);
  float surge=1.-smoothstep(.0,.105,abs(wave));
  float touch=length((v-tip)*scale);
  float push=contact*(1.-smoothstep(.023,.058,touch));
+ push=max(push,history.b*history.b*.56);
  float low=1.-v.y;
  vec3 lake=mix(vec3(.105,.235,.192),vec3(.39,.826,.713),low);
  vec3 fog=mix(vec3(.545,.58,.55),vec3(.82,.915,.9),low);
- float thickness=clamp(.32+depth*.41+frost*.17+tree*.099,.13,.94);
- vec3 color=mix(lake,fog,thickness)+vec3(.31,.31,.305)*(depth-.54)+n.x*.26+grain*.089+(stress-.055)*.31;
- vec2 handUV=v+(offset*(3.+1.3*frost)+n*.044+veins*.051+web*.018)*(1.-clear)/scale;
- vec4 hand=texture2D(subject,handUV);
- color=mix(color,lake+vec3(.058,.049,.035)+grain*.042,clear);
+ float thickness=clamp(.36+depth*.314+frost*.14+tree*.155+.082*rime,.15,.95);
+ vec3 color=mix(lake,fog,thickness)+vec3(.146,.146,.14)*(depth-.54)+n.x*.144+(stress-.055)*.27;
+ color+=(rime-.5)*.043+fault*(.13+.23*rime)+embedded.b*.25;
  float bodyDepth=length((v-tip)*scale);
- float translucence=1.-.92*smoothstep(.39,.7,bodyDepth);
- float alpha=(.65+.24*clear)*translucence;
+ float turbidity=(1.-.85*clear)*(.77+.47*rime)*(.57+.43*smoothstep(.025,.163,bodyDepth));
+ vec2 handUV=v+(offset*1.7+n*.048+veins*.045+web*.031)*turbidity/scale;
+ float blur=(.0012+.0019*turbidity);
+ vec2 b=blur/scale;
+ vec4 hand=texture2D(subject,handUV)*.4;
+ hand+=.15*(texture2D(subject,handUV+b)+texture2D(subject,handUV-b)+texture2D(subject,handUV+b*vec2(1.,-1.))+texture2D(subject,handUV+b*vec2(-1.,1.)));
+ color=mix(color,lake+vec3(.058,.049,.035),clear);
+ float translucence=1.-.985*smoothstep(.439,.592,bodyDepth);
+ float inIce=bodyDepth+.23*(chip-.51)+.12*(micro-.52);
+ float band=smoothstep(.023,.129,inIce)*(1.-smoothstep(.136,.221,inIce));
+ float slush=clamp(.35*(frost-.24)+tree*.62+fault*.39+stress*.95+.109*rime,0.,.73)*(1.-clear);
+ float alpha=clamp(.796+.155*clear-.155*rime-.141*band,.3,1.)*translucence;
+ vec3 scatter=vec3(.41,.76,.905)*hand.a;
+ hand.rgb=mix(hand.rgb,scatter,.49*band+.19*slush);
+ alpha*=1.-slush*.64;
  color=color*(1.-hand.a*alpha)+hand.rgb*alpha;
- color=mix(color,vec3(.4,.69,.9),smoothstep(.22,.55,bodyDepth)*hand.a*.28);
  float contour=length(vec2(dFdx(hand.g),dFdy(hand.g)));
- color+=clamp(contour-.058,0.,.45)*.33*translucence*(1.-clear)+hand.a*(depth-.51)*.26;
- color+=rim*vec3(.96,.88,.81)*(1.-reveal)*(.58+history.y*.42);
+ color+=clamp(contour-.028,0.,.45)*.69*translucence*(1.-clear)+hand.a*(depth-.51)*.28*translucence;
+ color+=grain*.056;
+ color+=rim*(1.-preview)*vec3(.96,.88,.81)*(1.-reveal)*(.58+history.y*.42);
  color=mix(color,vec3(.98,1.,.97),smoothstep(.16,.63,push));
- color+=surge*.22;
+ color+=surge*.54+ring*.59;
  gl_FragColor=vec4(color,1.-smoothstep(.0,.19,wave));
 }`
 
@@ -95,7 +120,10 @@ function crystal() {
   const pen = c.getContext('2d')!
   let s = 75
   const rand = () => (s = (s * 16807) % 2147483647) / 2147483647
-  pen.strokeStyle = 'white'
+  pen.fillStyle = 'black'
+  pen.fillRect(0, 0, 1024, 1024)
+  pen.globalCompositeOperation = 'lighter'
+  pen.strokeStyle = '#f00000'
   function branch(x: number, y: number, a: number, r: number, level: number) {
     const dx = Math.cos(a) * r,
       dy = Math.sin(a) * r
@@ -119,6 +147,52 @@ function crystal() {
         }
   }
   for (let i = 0; i < 91; i++) branch(rand() * 1024, rand() * 1024, rand() * 6.28, 32 + rand() * 130, 2)
+  // Two banks of splintering ice. Store the ridges separately from the
+  // dendrites so that these thin seams don't set the entire cooling rate.
+  pen.strokeStyle = '#00ff00'
+  function shear(x: number, y: number, angle: number, length: number, width: number, depth: number) {
+    const n = Math.ceil(length / 6)
+    let turn = angle
+    const phase = rand() * 6.28
+    for (let i = 0; i < n; i++) {
+      const f = i / n
+      turn += (angle - turn) * 0.18 + (rand() - 0.5) * 0.36
+      const xx = x + 6 * Math.cos(turn),
+        yy = y + 6 * Math.sin(turn)
+      const strength = Math.sin(Math.PI * f) ** 0.67
+      pen.lineWidth =
+        0.23 + strength * width * (0.47 + rand() * 0.56 + 0.16 * Math.cos(phase + i * 0.58))
+      pen.globalAlpha = (0.21 + rand() * 0.65) * strength
+      for (const dx of [-1024, 0, 1024]) {
+        if (x + dx < -10 || x + dx > 1034) continue
+        pen.beginPath()
+        pen.moveTo(x + dx, y)
+        pen.lineTo(xx + dx, yy)
+        pen.stroke()
+      }
+      if (depth && rand() < 0.09)
+        shear(
+          x,
+          y,
+          turn + (rand() < 0.5 ? -1 : 1) * (0.26 + rand() * 0.62),
+          length * (0.06 + 0.17 * rand()),
+          width * 0.35,
+          depth - 1,
+        )
+      x = xx
+      y = yy
+    }
+  }
+  for (let i = 0; i < 41; i++)
+    shear(
+      rand() * 1024,
+      rand() * 1024,
+      (i % 3 ? -0.83 : 0.35) + rand() * 0.5,
+      50 + rand() * 390,
+      0.55 + rand() ** 3 * 3.4,
+      2,
+    )
+  pen.strokeStyle = '#0000ff'
   for (let i = 0; i < 3800; i++) {
     const x = rand() * 1024,
       y = rand() * 1024,
@@ -163,6 +237,8 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
     dt: { value: 0 },
     contact: { value: 0 },
     reveal: { value: 0 },
+    pool: { value: new T.Vector3() },
+    preview: { value: 0 },
     stroke: { value: Array.from({ length: 12 }, () => new T.Vector4()) },
     radii: { value: new Float32Array(12) },
     count: { value: 0 },
@@ -189,6 +265,7 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
     raf = 0,
     last = 0,
     held = false,
+    enclosed = false,
     alive = true,
     lastDraw = -1e5,
     cooledAt = 0,
@@ -230,6 +307,8 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
     if (!alive || document.hidden || !width) return
     const dt = Math.min(0.065, Math.max(0.001, (t - last) * 0.001))
     last = t
+    const target = enclosed ? 1 : 0
+    shaders.preview.value += (target - shaders.preview.value) * (1 - Math.exp(-dt * 10))
     const was = x
     x += (aim.x - x) * (1 - Math.exp(-(held ? 65 : 21) * dt))
     y += (aim.y - y) * (1 - Math.exp(-(held ? 65 : 21) * dt))
@@ -238,9 +317,9 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
       ((aim.x - 0.5) * 1.55 + Math.min(0.35, Math.max(-0.35, (was - x) * 7)) * 1.8 - roll) *
       (1 - Math.exp(-8 * dt))
     model.pose(press, roll, low ? 0 : t * 0.001)
-    const k = unit * (0.095 + 0.006 * press)
+    const k = unit * (0.091 + 0.003 * press)
     model.hand.scale.setScalar(k)
-    model.hand.position.set((x - 0.5) * width, (0.5 - y) * height - k * 0.39 * (1 - press), 0)
+    model.hand.position.set((x - 0.5) * width, (0.5 - y) * height - k * (0.42 - 0.33 * press), 0)
     renderer.setRenderTarget(subject)
     renderer.render(scene, camera)
     shaders.contact.value = press
@@ -299,6 +378,13 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
       }
       held = down
       aim = p
+      wake()
+    },
+    enclose(loop?: Point & { radius: number }) {
+      // A closed stroke clears under the hand. Only a deliberate release navigates.
+      enclosed = !!loop && !low
+      if (enclosed && loop) shaders.pool.value.set(loop.x, 1 - loop.y, loop.radius / unit)
+      canvas.dataset.enclosed = String(enclosed)
       wake()
     },
     reveal(p: Point, t: number) {

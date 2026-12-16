@@ -4,27 +4,45 @@ import * as T from 'three'
 // cross-sections along each digit, with the joints in the resting pose.
 export function palm() {
   const hand = new T.Group()
-  const resin = new T.ShaderMaterial({
-    vertexShader: `varying vec3 n; varying vec3 pos;
- void main(){n=normalMatrix*normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 n; varying vec3 pos;
+  const pressure = { value: 0 }
+  const drift = { value: 0 }
+  const skin = new T.ShaderMaterial({
+    uniforms: { pressure, drift },
+    vertexShader: `varying vec3 n; varying vec3 pos; varying float depth;
+ attribute vec3 flex;
+ uniform float pressure, drift;
  void main(){
- vec3 N=normalize(n);
- float light=clamp(dot(N,normalize(vec3(.76,.55,.31)))*.68+.48,0.,1.);
- float rim=pow(1.-abs(N.z),2.);
- vec3 c=mix(vec3(.035,.192,.178),vec3(.185,.645,.326),smoothstep(.02,.68,light));
- c=mix(c,vec3(.824,.97,.398),pow(light,5.));
- c+=pow(max(0.,dot(N,normalize(vec3(.61,.27,.75)))),24.)*.23;
- c=mix(c,vec3(.32,.75,.98),clamp(-N.y*.47+rim*.88,0.,1.));
- c*=.825+.17*smoothstep(-.38,.56,pos.z);
- c+=vec3(.11,.13,.2)*rim;
- gl_FragColor=vec4(c,1.);}`,
+   vec3 p=position;
+   p+=flex*pressure;
+   p.x+=drift*flex.y*.42;
+   pos=p;
+   n=normalMatrix*normal;
+   depth=p.z;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,
+    fragmentShader: `varying vec3 n; varying vec3 pos; varying float depth;
+ void main(){
+   vec3 N=normalize(n);
+   float rim=pow(1.-abs(N.z),2.);
+   float key=max(0.,dot(N,normalize(vec3(-.46,.25,.88))));
+   float edge=max(0.,dot(N,normalize(vec3(.84,.2,.49))));
+   float scatter=smoothstep(-.43,.88,depth);
+   float bounce=clamp(-N.y*.61+rim*.96+smoothstep(3.9,5.1,-pos.y)*.84,0.,1.);
+   vec3 c=mix(vec3(.018,.225,.19),vec3(.097,.71,.21),.12+.56*scatter+.27*edge);
+   c=mix(c,vec3(.77,1.,.35),key*key*scatter*.806);
+   c+=pow(key,14.)*vec3(.19,.13,.17)+edge*edge*vec3(.07,.14,.03);
+   c=mix(c,vec3(.42,.88,1.),bounce*.83);
+   c+=rim*vec3(.17,.26,.3);
+   c*=.74+.26*smoothstep(.07,.76,depth);
+   gl_FragColor=vec4(c,1.);
+ }`,
     side: T.DoubleSide,
   })
   // Coordinates are in fingertip widths, downward from contact.
-  function loft(rows: number[][]) {
+  function loft(rows: number[][], curl = 0) {
     const geom = new T.BufferGeometry(),
       pts: number[] = [],
+      flex: number[] = [],
       ix: number[] = []
     const at = (n: number, i: number) => rows[Math.max(0, Math.min(rows.length - 1, n))][i]
     const sides = 32,
@@ -42,6 +60,19 @@ export function palm() {
       for (let l = 0; l < sides; l++) {
         const angle = (l * Math.PI * 2) / sides
         pts.push(x + Math.cos(angle) * rx, -y, z + Math.sin(angle) * rz)
+        // The fingertip stays on the glass. Flex the two distal joints of
+        // each folded finger independently about its own knuckle.
+        const t = j / last
+        const bend = T.MathUtils.smoothstep(t, 0.18, 0.76) + 0.55 * T.MathUtils.smoothstep(t, 0.65, 1)
+        if (curl > 0) flex.push(-bend * curl * 0.42, bend * curl * 0.51, -bend * curl)
+        else if (curl < 0) {
+          const pad = 1 - T.MathUtils.smoothstep(y, 0.12, 0.82)
+          flex.push(
+            0.054 * pad * Math.cos(angle) - 0.082 * Math.sin(Math.PI * t),
+            0.05 * pad,
+            -0.16 * pad * Math.sin(angle),
+          )
+        } else flex.push(0, 0, 0)
         if (j) {
           let a = j * sides + l,
             b = j * sides + ((l + 1) % sides)
@@ -50,9 +81,10 @@ export function palm() {
       }
     }
     geom.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+    geom.setAttribute('flex', new T.Float32BufferAttribute(flex, 3))
     geom.setIndex(ix)
     geom.computeVertexNormals()
-    const m = new T.Mesh(geom, resin)
+    const m = new T.Mesh(geom, skin)
     hand.add(m)
     return m
   }
@@ -66,55 +98,68 @@ export function palm() {
     [0.86, 8, -1.6, 1.34, 0.66],
     [0.91, 20, -3, 1.6, 0.7],
   ])
-  const index = loft([
-    [0, -0.47, 0, 0.005, 0.005],
-    [0, -0.38, 0, 0.28, 0.28],
-    [0, -0.14, 0, 0.456, 0.44],
-    [0, 0.18, -0.02, 0.46, 0.43],
-    [0.01, 0.59, -0.08, 0.409, 0.39],
-    [0.015, 0.81, -0.11, 0.432, 0.393],
-    [0.04, 1.51, -0.19, 0.452, 0.43],
-    [0.043, 1.74, -0.19, 0.442, 0.414],
-    [0.04, 1.91, -0.17, 0.508, 0.451],
-    [0.05, 2.74, -0.035, 0.55, 0.53],
-    [0.04, 3.36, -0.26, 0.35, 0.32],
-    [0, 3.6, -0.28, 0.01, 0.01],
-  ])
+  loft(
+    [
+      [-0.148, -0.59, -0.09, 0.005, 0.005],
+      [-0.119, -0.51, -0.075, 0.24, 0.26],
+      [-0.082, -0.31, -0.01, 0.411, 0.402],
+      [0, -0.01, 0.06, 0.468, 0.46],
+      [0.095, 0.32, 0.012, 0.45, 0.439],
+      [0.124, 0.54, -0.146, 0.419, 0.414],
+      [0.118, 0.67, -0.238, 0.446, 0.436],
+      [0.045, 1.04, -0.39, 0.44, 0.411],
+      [0.018, 1.47, -0.39, 0.445, 0.398],
+      [0.011, 1.66, -0.284, 0.482, 0.464],
+      [0.02, 1.81, -0.272, 0.498, 0.465],
+      [-0.036, 2.25, -0.05, 0.519, 0.48],
+      [-0.046, 2.88, 0.109, 0.567, 0.562],
+      [0.063, 3.39, 0.042, 0.57, 0.54],
+      [0.231, 3.83, -0.243, 0.424, 0.38],
+      [0.382, 4.01, -0.42, 0.01, 0.01],
+    ],
+    -1,
+  )
   const curled = [0, 1, 2].map((i) => {
-    const x = 1.1 + i * 0.875,
-      y = 1.55 + [0, 0.2, 0.62][i],
-      w = [0.52, 0.48, 0.412][i]
-    return loft([
-      [x, y, -0.02, 0.01, 0.01],
-      [x, y + 0.09, 0.03, w * 0.63, 0.27],
-      [x - 0.025, y + 0.35, 0.119, w, 0.46],
-      [x - 0.13, y + 0.72, 0.31, w * 0.97, 0.44],
-      [x - 0.32, y + 1.13, 0.48, w * 0.88, 0.416],
-      [x - 0.34, y + 1.29, 0.48, w * 0.91, 0.418],
-      [x - 0.48, y + 1.67, 0.49, w * 0.87, 0.41],
-      [x - 0.54, y + 1.9, 0.435, w * 0.58, 0.29],
-      [x - 0.56, y + 2.19, 0.37, 0.01, 0.01],
-    ])
+    const x = 1.069 + i * 0.916,
+      y = 1.67 + [0, 0.21, 0.69][i],
+      w = [0.543, 0.506, 0.452][i],
+      length = [1, 0.974, 0.8][i]
+    return loft(
+      [
+        [x - 0.22, y, -0.32, 0.01, 0.01],
+        [x - 0.087, y + 0.064, -0.178, w * 0.75, 0.31],
+        [x, y + 0.26, 0.03, w, 0.483],
+        [x - 0.02, y + 0.61, 0.33, w * 1.02, 0.54],
+        [x - 0.12, y + 0.99 * length, 0.56, w * 0.98, 0.5],
+        [x - 0.26, y + 1.33 * length, 0.69, w * 0.95, 0.47],
+        [x - 0.328, y + 1.5 * length, 0.723, w * 0.98, 0.482],
+        [x - 0.55, y + 1.99 * length, 0.688, w * 0.93, 0.434],
+        [x - 0.69, y + 2.32 * length, 0.537, w * 0.83, 0.389],
+        [x - 0.742, y + 2.54 * length, 0.41, w * 0.53, 0.26],
+        [x - 0.746, y + 2.64 * length, 0.37, 0.01, 0.01],
+      ],
+      [0.18, 0.24, 0.265][i],
+    )
   })
   const thumb = loft([
-    [0.18, 3.04, 0.82, 0.005, 0.005],
-    [0.14, 3.14, 0.83, 0.32, 0.3],
-    [-0.02, 3.45, 0.802, 0.51, 0.49],
-    [-0.33, 3.85, 0.53, 0.594, 0.52],
-    [-0.39, 4.08, 0.36, 0.563, 0.47],
-    [-0.19, 4.5, 0.15, 0.58, 0.46],
-    [0.12, 4.92, -0.09, 0.63, 0.38],
-    [0.49, 5.16, -0.36, 0.13, 0.13],
+    [-0.75, 3.34, 0.432, 0.01, 0.01],
+    [-0.788, 3.43, 0.557, 0.308, 0.31],
+    [-0.781, 3.7, 0.658, 0.532, 0.506],
+    [-0.761, 4.02, 0.615, 0.535, 0.483],
+    [-0.59, 4.24, 0.28, 0.483, 0.48],
+    [-0.34, 4.43, 0.014, 0.52, 0.46],
+    [0.12, 4.81, -0.09, 0.54, 0.38],
+    [0.49, 5.06, -0.36, 0.13, 0.13],
   ])
   function pose(press: number, sway: number, time: number) {
-    index.scale.set(1 + 0.055 * press, 1 - 0.035 * press, 1 - 0.12 * press)
-    index.rotation.x = -0.017 * (1 - press)
-    thumb.rotation.z = -0.045 * press
+    pressure.value = press
+    drift.value = sway
+    thumb.rotation.z = 0.032 * press - 0.02 * sway
     curled.forEach((f, i) => {
-      f.rotation.x = 0.032 * press + 0.008 * Math.sin(time * 2 - i)
-      f.rotation.z = -0.018 * press + 0.012 * sway
+      f.rotation.x = -0.014 * press + 0.013 * Math.sin(time * 1.94 - i * 0.8)
+      f.rotation.z = -0.008 * press + 0.012 * sway + 0.006 * Math.cos(time * 1.76 - i)
     })
-    hand.rotation.set(0.053 + 0.05 * press, 0.13 * sway, 0.195 * sway, 'ZXY')
+    hand.rotation.set(0.044 + 0.042 * press, 0.105 * sway, 0.205 * sway, 'ZXY')
   }
   return { hand, pose }
 }

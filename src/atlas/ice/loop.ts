@@ -49,5 +49,5 @@ export function loop(input: Point[], w: number, h: number) {
     sq / path.length > mean * mean * 1.14
   )
     return
-  return { x, y }
+  return { x, y, radius: mean }
 }
