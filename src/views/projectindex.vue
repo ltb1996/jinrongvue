@@ -3,7 +3,7 @@ import { computed, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Mast from '../atlas/Mast.vue'
 import Plate from '../atlas/Plate.vue'
-import Chamber from '../atlas/Chamber.vue'
+import Folio from '../atlas/space/Folio.vue'
 import { getDescription } from '../atlas/chapters'
 const route = useRoute(),
   router = useRouter()
@@ -15,10 +15,10 @@ const headings = [
   ['拆开一张', '交互图表'],
 ]
 const abstracts = [
-  '从一个 Vue 组件出发，学习怎样组织数据、绘制图表，再到八个金融面板中核对每个读数。',
-  '一边读懂贷款、交易与现金字段，一边动手修改代码，观察输入如何改变输出。',
-  '传统报表很难及时呈现大量变化。响应式界面把数据的变化映射为可观察的视觉反馈。',
-  '请求与模拟提供样例，JavaScript 整理字段，Vue 维护状态，ECharts 将数值映射到坐标。',
+  '折线上的七个点，各占一张票面。从周一的 150 到周日的 260，看看它们怎样排成一张图。',
+  '展开票面，编号代表星期，数字代表当天的值。实验里可以改写数据，再到金融面板核对放款和现金记录。',
+  '票面在波动，数值没有变。要准确比较大小，先把它们放到同一条基线上。',
+  '周日最高，周五最低。JavaScript 整理字段，Vue 保存状态，ECharts 按同一比例把数值换成高度。',
 ]
 const index = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.chapter))))
 const item = computed(() => getDescription(String(index.value + 1)) || null)
@@ -55,7 +55,7 @@ function go(i: number) {
           <RouterLink class="rim" to="/knowledge">探索五项技术</RouterLink>
         </div>
       </section>
-      <Chamber :chapter="index + 1" class="object" />
+      <Folio :chapter="index + 1" class="object" />
     </div>
     <nav
       @keydown.left.prevent="go(index - 1)"
@@ -98,6 +98,9 @@ function go(i: number) {
   background: radial-gradient(ellipse at 77% 54%, var(--light), transparent 62%), #090e30;
   overflow: clip;
 }
+.story {
+  transition: background-color 0.28s;
+}
 .scene1 {
   --light: #065578;
 }
@@ -114,11 +117,11 @@ function go(i: number) {
   width: 100%;
   padding: 0 var(--edge);
   margin: auto;
-  min-height: 65svh;
+  min-height: 67svh;
 }
 section {
   align-self: center;
-  padding: 48px 0;
+  padding: 25px 0;
   z-index: 1;
 }
 h1 {
@@ -211,7 +214,8 @@ dialog .row:last-child,
   }
   .object {
     order: -1;
-    height: clamp(210px, 34svh, 375px);
+    width: 100%;
+    height: clamp(146px, 34svh, 375px);
   }
   section {
     padding: 5px 0 30px;
@@ -240,6 +244,29 @@ dialog .row:last-child,
   }
   .chapters {
     margin-bottom: 14px;
+  }
+}
+@media (max-height: 710px) {
+  .stage {
+    min-height: 58svh;
+  }
+  .object {
+    max-height: 60svh;
+  }
+  section {
+    padding-block: 12px;
+  }
+  .chapters {
+    margin-bottom: 6px;
+  }
+  section .row {
+    margin-top: 14px;
+  }
+  h1 {
+    margin: 12px 0;
+  }
+  .intro {
+    line-height: 1.65;
   }
 }
 </style>

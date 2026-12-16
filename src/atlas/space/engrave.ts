@@ -237,7 +237,7 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
     u.tip.value.set(m.x, m.y)
     u.travel.value = p
     u.bloom.value = out
-    tilt += ((down ? -0.37 : 0) - tilt) * (still ? 1 : ease(14, dt))
+    tilt += ((down || camera.aspect < 0.8 ? -0.54 : 0) - tilt) * (still ? 1 : ease(14, dt))
     const s = Math.min(1.05, camera.aspect * 0.93)
     pen.position.set((m.x - 0.5) * w, (0.5 - m.y) * H, out * 4)
     pen.rotation.set(

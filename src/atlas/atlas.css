@@ -216,3 +216,85 @@ dialog[open] {
 main[tabindex='-1']:focus {
   outline: none;
 }
+.mast {
+  view-transition-name: mast;
+}
+.map,
+.launch a:focus,
+.item:focus,
+.theatre .screen,
+.workspace .result,
+.board .traffic,
+.opening canvas {
+  view-transition-name: artifact;
+}
+::view-transition-group(artifact) {
+  animation-duration: 0.52s;
+  animation-timing-function: cubic-bezier(0.18, 0.76, 0.16, 1);
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: through 0.48s cubic-bezier(0.18, 0.75, 0.2, 1) both;
+}
+[data-passage='fold']::view-transition-new(root) {
+  animation-name: unfold;
+}
+[data-passage='back']::view-transition-new(root) {
+  animation: none;
+  z-index: -1;
+}
+[data-passage='back']::view-transition-old(root) {
+  animation: through 0.36s cubic-bezier(0.5, 0.08, 0.83, 0.4) reverse both;
+}
+[data-passage='ink']::view-transition-new(root) {
+  animation: develop 0.65s cubic-bezier(0.21, 0.72, 0.26, 1);
+}
+[data-passage='ink']::view-transition-group(artifact) {
+  animation-duration: 0.85s;
+}
+::view-transition-old(artifact) {
+  animation: depart 0.36s cubic-bezier(0.24, 0.72, 0.22, 1) both;
+}
+::view-transition-new(artifact) {
+  animation: arrive 0.48s cubic-bezier(0.18, 0.8, 0.22, 1) both;
+}
+@keyframes through {
+  from {
+    clip-path: circle(0 at var(--contact-x) var(--contact-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--contact-x) var(--contact-y));
+  }
+}
+@keyframes unfold {
+  from {
+    clip-path: polygon(
+      0 var(--contact-y),
+      100% var(--contact-y),
+      100% var(--contact-y),
+      0 var(--contact-y)
+    );
+  }
+  to {
+    clip-path: polygon(0 -25%, 100% 0, 100% 125%, 0 100%);
+  }
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    transform: perspective(800px) rotateY(-32deg) translateZ(150px);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.1;
+    transform: perspective(800px) rotateY(27deg) translateZ(-145px);
+  }
+}
+@keyframes develop {
+  from {
+    filter: brightness(4) saturate(0.15);
+  }
+}
