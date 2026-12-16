@@ -11,7 +11,7 @@
     "type-check": "vue-tsc --noEmit",
     "test:viewport": "node tests/viewport.cjs",
     "test:space": "node tests/space.cjs",
-    "test:browser": "node tests/journey.cjs && node tests/labs.cjs && node tests/finance.cjs && node tests/spider.cjs && node tests/readers.cjs"
+    "test:browser": "node tests/journey.cjs && node tests/labs.cjs && node tests/finance.cjs && node tests/spider.cjs && node tests/reading.cjs && node tests/readers.cjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

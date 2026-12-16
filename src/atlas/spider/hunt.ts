@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { dispose, v } from '../space/studio'
+import { stops } from './reading'
 import { machine } from './machine'
 
 export const steps = [
@@ -64,6 +65,7 @@ export function hunt(
   state: Task,
   report: (n: number) => void,
   fail: () => void,
+  onRows?: (lines: number[]) => void,
 ) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!gl) throw Error('No WebGL')
@@ -121,13 +123,38 @@ export function hunt(
     range.selectNodeContents(el)
     const r = Array.from(range.getClientRects()).at(-1) || el.getBoundingClientRect()
     return v(
-      (el.dataset.side === 'right' ? r.left + 1 : r.right - 1) - bounds.left,
-      h - (r.top + r.bottom) * 0.5 + bounds.top,
+      (el.dataset.record
+        ? (r.left + r.right) / 2
+        : el.dataset.side === 'right'
+          ? r.left + 1
+          : r.right - 1) - bounds.left,
+      h - (el.dataset.record ? r.bottom - 2 : (r.top + r.bottom) * 0.5) + bounds.top,
     )
   }
   const dock = frame.querySelector('.dock')!,
     destination = frame.querySelector('.resultPort')!
-  let batch: ReturnType<typeof measure> = []
+  type Group = ReturnType<typeof measure>
+  let batch: Group = [],
+    all: Group = [],
+    pending: Group[] = [],
+    read: number[] = []
+  let patrol = false,
+    station = v(),
+    facing = 0
+  const rigSize = () => Math.min(1.65, h / 188, w / 445)
+  function nextStop() {
+    batch = pending.shift() || []
+    if (!batch.length) return
+    const k = rigSize()
+    const minX = Math.min(...batch.map((b) => b.at.x)),
+      maxX = Math.max(...batch.map((b) => b.at.x))
+    const minY = Math.min(...batch.map((b) => b.at.y)),
+      maxY = Math.max(...batch.map((b) => b.at.y))
+    const above = minY < k * 63 && maxY + k * 46 < h
+    const centerX = (minX + maxX) / 2
+    station.set(T.MathUtils.clamp(centerX, k * 55, w - k * 55), above ? maxY + 35 * k : minY - 28 * k, 0)
+    facing = Math.atan2(station.x - centerX, (minY + maxY) / 2 - station.y)
+  }
   function measure() {
     bounds = frame.getBoundingClientRect()
     const copies = frame.querySelectorAll<HTMLElement>('.cargo')
@@ -144,14 +171,22 @@ export function hunt(
   }
   function reset() {
     frame.querySelector('.probe')?.classList.remove('touched')
-    for (const { el, line, copy } of batch) {
-      el.classList.remove('caught')
+    for (const { el, line, copy } of all) {
+      el.classList.remove('caught', 'taken')
       delete el.dataset.leg
       delete el.dataset.contact
       line?.removeAttribute('d')
       if (copy) copy.style.opacity = '0'
     }
-    batch = measure()
+    all = measure()
+    patrol = frame.classList.contains('patrol')
+    read = []
+    pending = []
+    onRows?.([])
+    if (patrol) {
+      pending = stops(all, rigSize() * 140)
+      nextStop()
+    } else batch = all
     routes()
   }
   function setPhase(n: number) {
@@ -181,9 +216,9 @@ export function hunt(
     const home = locate(dock),
       port = locate(destination)
     frame.querySelectorAll<SVGPathElement>('.route').forEach((line, i) => {
-      const at = batch[i]?.at
+      const at = all[i]?.at
       if (!at) return
-      const y = h - home.y + (i - (batch.length - 1) * 0.5) * 17
+      const y = h - home.y + (i - (all.length - 1) * 0.5) * (patrol ? 5 : 17)
       line.setAttribute(
         'd',
         'M' +
@@ -246,11 +281,11 @@ export function hunt(
     time += dt
     const home = locate(dock),
       port = locate(destination)
-    const size = Math.min(1.65, h / 188, w / 445)
+    const size = rigSize()
     const paired = frame.classList.contains('paired')
     const compact = frame.classList.contains('mini')
     const narrow = window.innerWidth <= 880 && !compact
-    const zoom = phase === 6 && (!paired || !narrow) ? 1.12 : 1
+    const zoom = patrol ? 0.9 : phase === 6 && (!paired || !narrow) ? 1.12 : 1
     magnification += (zoom - magnification) * (1 - Math.exp(-dt * 6))
     const k = Math.min(
       size * magnification,
@@ -259,13 +294,16 @@ export function hunt(
     )
     const center = batch.reduce((p, b) => p.add(b.at), v()).multiplyScalar(1 / Math.max(batch.length, 1))
     const hunting = phase === 1 || phase === 2
+    const collecting = patrol && pending.length > 0
     goal.copy(home)
-    if (hunting) {
+    if (patrol && hunting) goal.copy(station)
+    else if (hunting) {
       const right = batch.find((b) => b.el.dataset.side === 'right')
       goal.set(right ? right.at.x - 1 - size * 65.5 : center.x + size * 68, center.y, 0)
     }
     if (phase === 3 || phase === 4) {
       goal.lerp(port, narrow ? 0.38 : 0.24)
+      if (collecting) goal.copy(station)
       if (phase === 3 && elapsed < 0.29) goal.lerp(body.position, 1 - Math.pow(elapsed / 0.29, 2))
     }
     if (phase === 0 && !(narrow && paired)) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
@@ -275,7 +313,19 @@ export function hunt(
     else if (phase >= 7) setPhase(0)
     const drift = goal.clone().sub(body.position).setZ(0)
     const forward =
-      phase >= 7 ? -1.58 : phase === 3 || phase === 4 ? -1.46 : phase === 6 ? 0.62 : paired ? 0.04 : 1.56
+      patrol && (hunting || (phase === 3 && collecting))
+        ? phase === 1 && drift.length() > k * 57
+          ? Math.atan2(-drift.x, drift.y)
+          : facing
+        : phase >= 7
+          ? -1.58
+          : phase === 3 || phase === 4
+            ? -1.46
+            : phase === 6
+              ? 0.62
+              : paired
+                ? 0.04
+                : 1.56
     const turn = Math.atan2(Math.sin(forward - angle), Math.cos(forward - angle))
     angle += turn * (1 - Math.exp(-dt * 6))
     const stride = velocity.length()
@@ -298,7 +348,12 @@ export function hunt(
     rear.rotation.z = -turn * 0.13 + 0.044 * Math.cos(time * 2)
     body.updateMatrixWorld(true)
     if (phase === 0 && elapsed > 0.5) setPhase(1)
-    if (phase === 1 && goal.distanceTo(body.position) < k * 24 && stride < 70) {
+    if (
+      phase === 1 &&
+      goal.distanceTo(body.position) < k * 24 &&
+      stride < 70 &&
+      (!patrol || Math.abs(turn) < 0.38)
+    ) {
       // Minimum total travel for the entire group, reserving support feet.
       const neutral = feet.map((f) =>
         f.rest.clone().multiplyScalar(k).applyQuaternion(body.quaternion).add(body.position),
@@ -354,7 +409,7 @@ export function hunt(
           const tip = results[b.leg].pos
           b.el.dataset.contact = [tip.x, h - tip.y].join(',')
         }
-      if (batch.length && batch.every((b) => b.picked) && elapsed > 1.62) setPhase(3)
+      if (batch.length && batch.every((b) => b.picked) && elapsed > (patrol ? 1.08 : 1.62)) setPhase(3)
     }
     if (
       phase === 2 &&
@@ -365,13 +420,17 @@ export function hunt(
       state.paused = true
     }
     if (phase === 3 || phase === 4) {
-      const progress = phase === 4 ? 1 : Math.min(1, elapsed / (compact ? 0.9 : 1.62))
+      const progress =
+        phase === 4 ? 1 : Math.min(1, elapsed / (collecting ? 0.64 : compact ? 0.9 : 1.62))
       batch.forEach(({ el, at, copy, line, solver, leg }, i) => {
         const claw = results[leg]?.pos || body.position
-        const q = Math.max(0, Math.min(1, progress * 1.61 - i * 0.116))
-        const p = at.clone().lerp(port, q * q * (3 - 2 * q))
+        const q = Math.max(
+          0,
+          Math.min(1, collecting ? progress * 1.75 - i * 0.226 : progress * 1.61 - i * 0.116),
+        )
+        const p = at.clone().lerp(collecting ? body.position : port, q * q * (3 - 2 * q))
         const lane = (batch.length - 1) * 0.5 - i
-        p.y += Math.sin(q * Math.PI) * lane * (compact ? 14 : narrow ? 18 : 44)
+        p.y += Math.sin(q * Math.PI) * lane * (collecting ? 17 : compact ? 14 : narrow ? 18 : 44)
         if (paired && !narrow) {
           p.x -= Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? 8 : 104)
           p.y += Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? -5 : 5)
@@ -384,10 +443,11 @@ export function hunt(
           'px) translate(-50%,-50%) rotate(' +
           Math.sin(q * Math.PI) * (i % 2 ? 7 : -6) +
           'deg)'
-        copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * 5))
+        copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * (collecting ? 2 : 5)))
         if (q > 0.98) {
           line.removeAttribute('d')
           el.classList.remove('caught')
+          if (patrol) el.classList.add('taken')
         } else if (dt)
           line.setAttribute(
             'd',
@@ -397,8 +457,17 @@ export function hunt(
                 .join(' L'),
           )
       })
-      if (phase === 3 && progress >= 1) setPhase(4)
-      else if (phase === 4 && elapsed > 0.5) setPhase(5)
+      if (phase === 3 && progress >= 1) {
+        const record = batch[0]?.el.dataset.record
+        if (record && pending[0]?.[0]?.el.dataset.record !== record) {
+          read.push(Number(record))
+          onRows?.(read.slice())
+        }
+        if (collecting) {
+          nextStop()
+          setPhase(1)
+        } else setPhase(4)
+      } else if (phase === 4 && elapsed > 0.5) setPhase(5)
     }
     if (phase === 5 && elapsed > 0.9) setPhase(6)
     key.target.position.copy(body.position)

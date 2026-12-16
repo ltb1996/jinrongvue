@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, nextTick } from 'vue'
 import type { Panel } from '../finance/data'
-import { headers } from '../finance/schema'
+import { fieldNames, lookup, passage } from './reading'
+import { useRoute } from 'vue-router'
 import { steps, hunt } from './hunt'
 const props = defineProps<{ panels: Panel[]; start: number; row: number; sleeping?: boolean }>()
 const emit = defineEmits<{
@@ -30,6 +31,18 @@ const task = reactive({
   tilt: 0.76,
   sleeping: false,
 })
+const reading = ref(useRoute().query.read === '1'),
+  completed = ref<number[]>([]),
+  takeValues = ref(false)
+function switchText() {
+  reading.value = !reading.value
+  takeValues.value = false
+  task.zoom = 1.12
+  run(true)
+}
+function collect(lines: number[]) {
+  completed.value = lines
+}
 const wordTargets = ref(true),
   paired = ref(true)
 function changeGrip() {
@@ -43,14 +56,18 @@ const names = computed(() => [p.value.dimension, ...p.value.columns])
 const records = computed(() => [row.value.key, ...row.value.values.map(String)])
 const available = computed(() => p.value.points.length)
 const columns = computed(() => [0, ...picked.value])
-function fieldNames(panel: Panel) {
-  const first = panel.id === 'cash' ? 6 : panel.id === 'balances' ? 3 : 1
-  return [
-    panel.id === 'balances' ? '源行' : headers[0],
-    ...headers.slice(first, first + panel.columns.length),
-  ]
+const labels = computed(() => fieldNames(p.value))
+const pocket = matchMedia('(max-width:570px)'),
+  short = ref(pocket.matches)
+function reflow() {
+  short.value = pocket.matches
+  if (reading.value && !task.skip) task.revision++
 }
-const labels = computed(() => (p.value.excel ? fieldNames(p.value) : names.value))
+pocket.addEventListener('change', reflow)
+onBeforeUnmount(() => pocket.removeEventListener('change', reflow))
+const paragraphs = computed(() =>
+  passage(p.value, index.value, columns.value, takeValues.value, short.value),
+)
 const source = computed(() =>
   p.value.excel ? labels.value.filter((_, i) => columns.value.includes(i)).join(' · ') : p.value.source,
 )
@@ -67,14 +84,18 @@ const hooks = computed(() => {
   })
 })
 const payload = computed(() =>
-  hooks.value.flatMap(({ word, value }, i) => {
-    const both = word && value
-    const pair = labels.value[i] + '　' + records.value[i]
-    return [
-      ...(word ? [{ i, text: both ? labels.value[i] : pair }] : []),
-      ...(value ? [{ i, text: both ? records.value[i] : pair }] : []),
-    ]
-  }),
+  reading.value
+    ? paragraphs.value.flatMap((entry) =>
+        entry.parts.filter((part) => part.grab).map(({ i, text }) => ({ i, text })),
+      )
+    : hooks.value.flatMap(({ word, value }, i) => {
+        const both = word && value
+        const pair = labels.value[i] + '　' + records.value[i]
+        return [
+          ...(word ? [{ i, text: both ? labels.value[i] : pair }] : []),
+          ...(value ? [{ i, text: both ? records.value[i] : pair }] : []),
+        ]
+      }),
 )
 const computedLoan = computed(
   () => p.value.id === 'loans' && [1, 2].every((n) => picked.value.includes(n)),
@@ -111,6 +132,7 @@ function skip() {
   stage.value = 6
 }
 function run(force = false) {
+  completed.value = []
   if (!force) task.zoom = 1.12
   if (force) reversed.value = false
   task.skip = failed.value || (!force && reduced.matches)
@@ -120,6 +142,7 @@ function run(force = false) {
   nextTick(() => engine?.wake())
 }
 function select(n: number, which = 0) {
+  if (n !== panelIndex.value) reading.value = false
   if (n !== panelIndex.value || !picked.value.length)
     picked.value = props.panels[n].columns
       .map((_, i) => i + 1)
@@ -145,38 +168,51 @@ function toggle(i: number) {
   run(true)
 }
 function search() {
-  const word = filter.value.trim().toLowerCase()
-  if (!word) {
+  if (!filter.value.trim()) {
     message.value = '请输入字段、日期或记录值'
     return
   }
-  const contains = (s: string) => s.toLowerCase().includes(word)
-  for (const [i, panel] of props.panels.entries()) {
-    const keys = panel.excel ? fieldNames(panel) : []
-    const matches = panel.columns
-      .map((s, j) => (contains(s) || (keys[j + 1] && contains(keys[j + 1])) ? j + 1 : 0))
-      .filter(Boolean)
-    const key = panel.points.findIndex(
-      (r) => contains(r.key) || r.values.some((n) => String(n) === word),
-    )
-    if (
-      contains(panel.title) ||
-      contains(panel.dimension) ||
-      (keys[0] && contains(keys[0])) ||
-      matches.length ||
-      key !== -1
-    ) {
-      select(i, key < 0 ? panel.points.length - 1 : key)
-      if (matches.length && word !== '贷款')
-        picked.value = panel.id === 'loans' && matches.includes(3) ? [3] : matches
-      else if (panel.id === 'loans') picked.value = [1, 2]
-      wordTargets.value = true
-      message.value = '已定位 · ' + panel.title
-      run(true)
+  const hit = lookup(props.panels, panelIndex.value, filter.value)
+  if (!hit) {
+    message.value = '本地八个面板中没有匹配项'
+    return
+  }
+  picked.value = []
+  select(hit.panel, hit.row)
+  if (hit.columns.length) picked.value = hit.columns
+  reading.value = true
+  takeValues.value = hit.values
+  wordTargets.value = true
+  message.value = '已定位 · ' + p.value.title
+  run()
+}
+function chooseTerm(which: number, i: number, value: boolean, e: MouseEvent) {
+  const multi = e.shiftKey || e.ctrlKey || e.metaKey
+  if (!multi && window.getSelection()?.toString().trim()) return
+  index.value = which
+  takeValues.value = value
+  if (i) {
+    if (multi) {
+      toggle(i)
       return
     }
-  }
-  message.value = '本地八个面板中没有匹配项'
+    picked.value = [i]
+  } else if (p.value.id === 'loans') picked.value = [1, 2]
+  message.value = '已定位 · ' + row.value.key
+  run()
+}
+function readSelection(e: MouseEvent) {
+  if (e.shiftKey || e.ctrlKey || e.metaKey) return
+  const selection = window.getSelection(),
+    term = selection?.toString().trim()
+  if (
+    !term ||
+    !selection?.anchorNode ||
+    !(e.currentTarget as HTMLElement).contains(selection.anchorNode)
+  )
+    return
+  filter.value = term.slice(0, 80)
+  search()
 }
 let grabbing = -1,
   lastX = 0,
@@ -219,6 +255,7 @@ watch(task, () => engine?.wake(), { flush: 'post' })
 watch(
   () => props.panels,
   () => {
+    reading.value = false
     picked.value = []
     select(0, 0)
   },
@@ -234,7 +271,7 @@ select(props.start, props.row)
 wordTargets.value = true
 onMounted(() => {
   try {
-    engine = hunt(canvas.value!, frame.value!, task, (n) => (stage.value = n), unavailable)
+    engine = hunt(canvas.value!, frame.value!, task, (n) => (stage.value = n), unavailable, collect)
   } catch {
     unavailable()
   }
@@ -255,24 +292,31 @@ onBeforeUnmount(() => engine?.destroy())
       <span class="signal" :class="{ alert: message }" role="status">{{
         message || '本地爬虫教学模拟'
       }}</span>
-      <div class="controls" v-if="!failed">
-        <button @click="changeGrip" aria-label="切换抓取方式" :aria-pressed="paired">
-          {{ paired ? '单侧抓取' : '双侧抓取' }}
-        </button>
-        <button @click="task.paused = !task.paused" :disabled="task.skip">
-          {{ task.paused ? '继续' : '暂停' }}
-        </button>
-        <button @click="task.speed = task.speed === 1 ? 2 : 1" aria-label="切换抓取速度">
-          {{ task.speed }}×
-        </button>
-        <button @click="skip">跳过</button><button @click="run(true)">回放</button
-        ><button @click="closeUp">{{ task.zoom > 1.2 ? '还原' : '近观' }}</button>
+      <div class="controls">
+        <button class="switchText" @click="switchText">{{ reading ? '字段核对' : '跨行抓取' }}</button>
+        <template v-if="!failed">
+          <button v-if="!reading" @click="changeGrip" aria-label="切换抓取方式" :aria-pressed="paired">
+            {{ paired ? '单侧抓取' : '双侧抓取' }}
+          </button>
+          <button @click="task.paused = !task.paused" :disabled="task.skip">
+            {{ task.paused ? '继续' : '暂停' }}
+          </button>
+          <button @click="task.speed = task.speed === 1 ? 2 : 1" aria-label="切换抓取速度">
+            {{ task.speed }}×
+          </button>
+          <button @click="skip">跳过</button><button @click="run(true)">回放</button
+          ><button @click="closeUp">{{ task.zoom > 1.2 ? '还原' : '近观' }}</button></template
+        >
       </div>
       <button class="exact" @click="emit('analyse', panelIndex, index)">精确分析 ↗</button>
     </div>
     <div
       class="arena"
-      :class="{ paired, macro: task.zoom > 1.2 && !task.skip && !failed }"
+      :class="{
+        paired: paired && !reading,
+        patrol: reading,
+        macro: task.zoom > 1.2 && !task.skip && !failed,
+      }"
       ref="frame"
       @pointerdown="startOrbit"
       @pointermove="orbit"
@@ -281,7 +325,55 @@ onBeforeUnmount(() => engine?.destroy())
       <span class="lens" v-if="task.zoom > 1.2 && !task.skip && !failed"
         >拖动旋转视角　·　点还原查看读数</span
       >
-      <div class="record" :inert="task.zoom > 1.2 && !task.skip && !failed">
+      <div v-if="reading" class="record transcript" :inert="task.zoom > 1.2 && !task.skip && !failed">
+        <div class="eyebrow">
+          {{ p.excel ? '首表' : '课堂样本' }}　/　{{ p.title }}　·　点选文字或数值<span class="hint"
+            >，按住 Shift 可多选</span
+          >
+        </div>
+        <div class="fields" @mousedown.shift.prevent @mouseup="readSelection">
+          <p
+            v-for="entry in paragraphs"
+            :key="entry.point.line"
+            :class="{
+              current: entry.index === index,
+              scanned: completed.includes(entry.point.line),
+              long: entry.point.line > 999,
+            }"
+          >
+            <button
+              class="lineNo"
+              :aria-label="'查看源记录 ' + entry.point.line"
+              @click="emit('inspect', p, entry.index)"
+            >
+              {{ String(entry.point.line).padStart(2, '0') }}
+            </button>
+            <template v-for="part in entry.parts" :key="part.i">
+              <template v-if="part.i"
+                >{{ part.i === 1 ? '　' : '，'
+                }}<button
+                  class="term"
+                  :aria-pressed="columns.includes(part.i)"
+                  :data-record="entry.point.line"
+                  :data-hook="part.grab === 'name' ? part.i : undefined"
+                  @click="chooseTerm(entry.index, part.i, false, $event)"
+                >
+                  {{ part.name }}
+                </button>
+              </template>
+              <button
+                class="number"
+                :data-record="entry.point.line"
+                :data-hook="part.grab === 'value' ? part.i : undefined"
+                @click="chooseTerm(entry.index, part.i, true, $event)"
+              >
+                {{ part.value }}{{ part.unit }}
+              </button>
+            </template>
+          </p>
+        </div>
+      </div>
+      <div v-else class="record" :inert="task.zoom > 1.2 && !task.skip && !failed">
         <div class="eyebrow">01　/　{{ p.excel ? '首表' : '模拟' }} · {{ row.line }}　点选字段</div>
         <h2>{{ p.title }}</h2>
         <div class="fields" :class="{ words: wordTargets && !paired }">
@@ -326,7 +418,7 @@ onBeforeUnmount(() => engine?.destroy())
               height="121"
               :fill="i + series.start === index ? '#bae5ec26' : 'transparent'"
             />
-            <g v-if="ready" :key="task.revision">
+            <g v-if="ready || (reading && completed.includes(r.line))" :key="task.revision">
               <rect
                 v-for="(col, k) in series.series"
                 class="bar"
@@ -394,7 +486,14 @@ onBeforeUnmount(() => engine?.destroy())
       </div>
       <code>{{ source }}　/　{{ p.unit }}</code>
       <span class="state">{{
-        failed ? '静态图表' : task.skip ? '已显示结果' : task.paused ? '已暂停' : steps[stage]
+        failed
+          ? '静态图表'
+          : task.skip
+            ? '已显示结果'
+            : task.paused
+              ? '已暂停'
+              : (reading && stage < 4 ? completed.length + '/' + paragraphs.length + ' · ' : '') +
+                steps[stage]
       }}</span>
       <button @click="emit('inspect', p, index)">核对源记录 ↗</button>
     </div>
@@ -973,5 +1072,187 @@ form button,
   fill: #ffc181;
   stroke: #fff;
   stroke-width: 1.5;
+}
+.patrol .transcript {
+  grid-area: 1/1/2/3;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  width: 78%;
+  padding: 22px 0 6px;
+}
+.patrol .dock {
+  grid-area: 1/2/2/3;
+  justify-self: center;
+  margin-left: 42%;
+}
+.patrol .outcome {
+  grid-area: 1/3/2/4;
+}
+.patrol .fields {
+  display: grid;
+  align-content: space-evenly;
+  flex: 1;
+  gap: 10px;
+  user-select: text;
+}
+.transcript p {
+  position: relative;
+  margin: 0;
+  padding-left: 3.4em;
+  line-height: 2.15;
+  font-size: clamp(14px, 1.16vw, 20px);
+  color: #89a2b0;
+}
+.transcript .fields button {
+  display: inline;
+  position: relative;
+  z-index: 2;
+  width: auto;
+  min-height: 0;
+  line-height: 1.45;
+  border: 0;
+  vertical-align: baseline;
+  user-select: text;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  text-shadow:
+    0 0 4px #06111b,
+    0 1px 4px #06111b;
+  transition: color 0.16s;
+}
+.transcript .fields .lineNo {
+  position: absolute;
+  left: 0;
+  top: 0.36em;
+  font:
+    12px/1.6 Consolas,
+    monospace;
+  color: #91adbb;
+}
+.transcript .number {
+  font-family: Consolas, monospace;
+}
+.transcript .fields .term[aria-pressed='true']:not(.caught):not(.taken) {
+  color: #d6ebe6;
+  border-bottom: 1px dotted #61a7a6;
+}
+.transcript .fields .number {
+  color: #d3dfea;
+}
+.transcript .fields .term + .number {
+  margin-left: 0.28em;
+}
+.transcript .fields button:not(.caught) {
+  background-color: #0b151fd9;
+}
+.transcript .current .lineNo,
+.transcript .current .lineNo + .number:not(.caught) {
+  color: var(--amber);
+}
+.transcript .fields button:hover:not(.caught) {
+  color: var(--amber);
+}
+.transcript .fields button.taken {
+  border-color: transparent;
+  color: #91dbcb;
+}
+.transcript .fields button.caught,
+.transcript .fields button.caught:hover {
+  background: var(--amber);
+  color: #06111b;
+  text-shadow: none;
+  box-shadow: 0 0 0 2px var(--amber);
+}
+.transcript .scanned:after {
+  content: '✓';
+  color: #91dbcb;
+  margin-left: 0.5em;
+  position: absolute;
+}
+.patrol .paths {
+  opacity: 0.3;
+}
+.patrol:before,
+.patrol:after {
+  left: 55%;
+  width: 12vw;
+}
+
+.patrol .cargo {
+  font-size: 13px;
+}
+.controls .switchText {
+  color: #a0e9dc;
+}
+@media (max-width: 880px) {
+  .patrol {
+    height: auto;
+    min-height: clamp(300px, calc(100svh - 392px), 537px);
+    grid-template-rows: auto minmax(120px, auto);
+  }
+  .patrol .hint {
+    display: none;
+  }
+  .patrol .transcript {
+    width: 100%;
+    padding: 10px 0 4px;
+  }
+  .patrol .fields {
+    min-height: 155px;
+    gap: 5px;
+  }
+  .patrol .outcome {
+    grid-area: 2/1/3/3;
+  }
+  .patrol .dock {
+    grid-area: 1/1/2/3;
+    align-self: end;
+    justify-self: center;
+    margin: 0 0 8px;
+  }
+  .transcript p {
+    font-size: 12px;
+    line-height: 1.7;
+    padding-left: 2em;
+  }
+  .transcript .fields .lineNo {
+    top: 0;
+    font-size: 11px;
+  }
+  .patrol:before,
+  .patrol:after {
+    display: none;
+  }
+  .patrol .cargo {
+    font-size: 11px;
+  }
+  .transcript .scanned:after {
+    display: none;
+  }
+}
+.transcript .fields p.long {
+  padding-left: 3.5em;
+}
+.transcript .fields .number,
+.transcript .fields .term {
+  line-height: 1.36;
+}
+.transcript .fields .term[aria-pressed='false'] {
+  opacity: 0.85;
+}
+.transcript .fields .number {
+  white-space: normal;
+}
+.transcript .fields p:not(.current) .lineNo {
+  color: #a2b8c7;
+}
+.transcript .fields button:focus-visible {
+  outline: 1px solid var(--amber);
+}
+.transcript .fields button.taken {
+  border-bottom: 1px solid #92ceba;
 }
 </style>
