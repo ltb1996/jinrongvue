@@ -5,10 +5,10 @@ import type { Snapshot } from './schema'
 import { headers } from './schema'
 import Plot from './Plot.vue'
 import Comparison from './Comparison.vue'
-const props = defineProps<{ panel: Panel; snapshot: Snapshot | null }>()
+const props = defineProps<{ panel: Panel; position: number; snapshot: Snapshot | null }>()
 const emit = defineEmits<{ close: [] }>()
 const modal = shallowRef<HTMLDialogElement>(),
-  index = shallowRef(0)
+  index = shallowRef(props.position)
 const current = computed(() => props.panel.points[index.value])
 const raw = computed(() => (props.panel.excel ? props.snapshot?.rows[index.value] : undefined))
 const plotted = !['cash', 'balances'].includes(props.panel.id)
@@ -27,7 +27,10 @@ function move(n: number) {
     if (pos.top < box.top + 42 || pos.bottom > box.bottom) area.scrollTop += pos.top - box.top - 50
   })
 }
-onMounted(() => modal.value?.showModal())
+onMounted(() => {
+  modal.value?.showModal()
+  move(index.value)
+})
 </script>
 <template>
   <dialog ref="modal" @close="emit('close')" aria-labelledby="viewTitle">

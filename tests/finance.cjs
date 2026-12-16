@@ -95,9 +95,18 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
       before[k] = await read(k)
       assert.equal(before[k].length, n)
     }
+    await area('clients').locator('.clientsList button').nth(1).click()
+    await p.locator('dialog[open] .focus').filter({ hasText: '79930' }).waitFor()
+    await close()
+    await area('balances').getByLabel('下一条').click()
+    const line = await area('balances').locator('.row span').innerText()
+    await open('balances')
+    assert.equal(await p.locator('dialog[open] tr.selected button').innerText(), line.match(/\d+/)[0])
+    await close()
     assert.match(before.trades[0], /26563/)
     assert.match(before.clients[1], /79930/)
     assert.match(before.loans[0], /241042/)
+    await area('cash').getByLabel('上一条').click()
     await click('导入 Excel ↑')
     const input = p.locator('input[type=file]')
     async function reject(f) {

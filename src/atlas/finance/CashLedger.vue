@@ -2,8 +2,8 @@
 import { onMounted, onBeforeUnmount, shallowRef, watch, computed } from 'vue'
 import type { Panel } from './data'
 const props = defineProps<{ panel: Panel; cycle: boolean }>()
-const index = shallowRef(0),
-  inside = shallowRef(false),
+const index = defineModel<number>({ required: true })
+const inside = shallowRef(false),
   manual = shallowRef(false)
 const current = computed(() => props.panel.points[index.value])
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -18,7 +18,6 @@ let timer = 0
 watch(
   () => props.panel,
   () => {
-    index.value = 0
     manual.value = false
   },
   { flush: 'sync' },
@@ -30,7 +29,8 @@ function move(delta: number) {
 onMounted(() => {
   reduce.addEventListener('change', preference)
   timer = window.setInterval(() => {
-    if (!document.hidden && rolling.value && !inside.value) move(1)
+    if (!document.hidden && !document.querySelector('dialog[open]') && rolling.value && !inside.value)
+      move(1)
   }, 4000)
 })
 onBeforeUnmount(() => {

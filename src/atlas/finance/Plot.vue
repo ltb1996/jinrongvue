@@ -171,12 +171,14 @@ function paint() {
   if (chart && el.value) {
     chart.resize()
     chart.setOption(config(props.panel, el.value.clientWidth), { notMerge: true })
+    if (props.selected != null && props.panel.id !== 'radar')
+      chart.dispatchAction({ type: 'highlight', dataIndex: props.selected })
   }
 }
 onMounted(() => {
   chart = init(el.value, undefined, { renderer: 'svg' })
   chart.on('click', (e) => {
-    if (props.panel.id !== 'radar' && e.dataIndex >= 0) emit('select', e.dataIndex)
+    if (e.dataIndex >= 0) emit('select', props.panel.id === 'radar' ? 0 : e.dataIndex)
   })
   observer = new ResizeObserver(paint)
   observer.observe(el.value!)

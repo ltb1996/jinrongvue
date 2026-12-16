@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, defineAsyncComponent } from 'vue'
+import { computed, watch, reactive, shallowRef, defineAsyncComponent } from 'vue'
 import { samples, apply, type Panel } from '../../atlas/finance/data'
 import type { Snapshot } from '../../atlas/finance/schema'
 import Plot from '../../atlas/finance/Plot.vue'
@@ -13,6 +13,19 @@ const base = samples(),
 const panels = computed(() => apply(base, snapshot.value))
 const inspect = shallowRef<Panel>(),
   showImport = shallowRef(false)
+const positions = reactive<Record<string, number>>({ balances: 0, cash: 0 })
+watch(
+  snapshot,
+  () => {
+    positions.balances = positions.cash = 0
+  },
+  { flush: 'sync' },
+)
+const selected = shallowRef(0)
+function view(p: Panel, i = positions[p.id] ?? 0) {
+  selected.value = i
+  inspect.value = p
+}
 const prefs = useSettingStore()
 function activate(s: Snapshot) {
   snapshot.value = s
@@ -42,7 +55,7 @@ function activate(s: Snapshot) {
       <article v-for="p in panels" :key="p.id" :class="p.id" :data-panel="p.id">
         <div class="heading">
           <h2>{{ p.title }}</h2>
-          <button :aria-label="'核对' + p.title" @click="inspect = p">核对 ↗</button>
+          <button :aria-label="'核对' + p.title" @click="view(p)">核对 ↗</button>
         </div>
         <div class="caption">
           <span :class="{ imported: p.excel }"
@@ -50,6 +63,7 @@ function activate(s: Snapshot) {
           >{{ p.unit }}
         </div>
         <CashLedger
+          v-model="positions[p.id]"
           v-if="p.id === 'balances' || p.id === 'cash'"
           :panel="p"
           :cycle="
@@ -57,7 +71,7 @@ function activate(s: Snapshot) {
           "
         />
         <div v-else-if="p.id === 'clients'" class="clientsList">
-          <div v-for="item in p.points" :key="item.key">
+          <button v-for="(item, i) in p.points" :key="item.key" @click="view(p, i)">
             {{ item.key }}<b>{{ item.values[0].toLocaleString('en-US') }}</b>
             <div>
               <i
@@ -66,9 +80,9 @@ function activate(s: Snapshot) {
                 }"
               />
             </div>
-          </div>
+          </button>
         </div>
-        <Plot v-else :panel="p" />
+        <Plot v-else :panel="p" @select="view(p, $event)" />
         <div v-if="p.id === 'traffic'" class="peaks">
           <span v-for="(c, i) in p.columns" :key="c"
             >{{ c }} 峰值　<b>{{ Math.max(...p.points.map((pt) => pt.values[i])) }}</b></span
@@ -76,7 +90,13 @@ function activate(s: Snapshot) {
         </div>
       </article>
     </div>
-    <Inspect v-if="inspect" :panel="inspect" :snapshot="snapshot" @close="inspect = undefined" />
+    <Inspect
+      :position="selected"
+      v-if="inspect"
+      :panel="inspect"
+      :snapshot="snapshot"
+      @close="inspect = undefined"
+    />
     <ImportSheet v-if="showImport" @apply="activate" @close="showImport = false" />
   </section>
 </template>
@@ -190,7 +210,13 @@ article {
   color: var(--ink);
   margin: 4px 0;
 }
-.clientsList > div > div {
+.clientsList button {
+  text-align: left;
+}
+.clientsList button:hover b {
+  color: var(--blue);
+}
+.clientsList > button > div {
   background: #e7ecfa;
   height: 4px;
 }
