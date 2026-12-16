@@ -1,168 +1,77 @@
-<template>
-  <div class="content-container">
-    <div class="score-standard">
-      <h2 class="title">评分标准</h2>
-      <div class="description">
-        本实验附带考核内容，考核总得分为100分，由以下三个内容构成：
-        <p>
-          1、试卷答题得分：占比0.5，总分50分，其中每道题分数为50/题目数量，最终答题得分为正确的题目*每道题的分数。
-        </p>
-        <p>
-          2、实验流程得分：占比0.5，总得分为50分，每个步骤得分为50/总步骤数量，最终得分为进行过的实验步骤*每个步骤的分数。
-        </p>
-      </div>
-      <div class="chart-container" ref="chartRef"></div>
-    </div>
-  </div>
-  <div class="return-button" @click="handleReturn">返回</div>
-</template>
-
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import * as echarts from "echarts";
-import { useRouter } from "vue-router";
-const chartRef = ref<HTMLElement>();
-const router = useRouter();
-onMounted(() => {
-  const chart = echarts.init(chartRef.value as HTMLElement);
-
-  const option = {
-    tooltip: {
-      trigger: "item",
-    },
-    series: [
-      {
-        type: "pie",
-        radius: ["40%", "70%"],
-        itemStyle: {
-          borderRadius: 10,
-          borderColor: "#fff",
-          borderWidth: 2,
-        },
-        emphasis: {
-          scale: true,
-          scaleSize: 10,
-          itemStyle: {
-            shadowBlur: 20,
-            shadowColor: "rgba(0, 234, 255, 0.5)",
-          },
-        },
-        label: {
-          show: true,
-          formatter: "{b}: {d}%",
-          color: "#fff",
-        },
-        data: [
-          {
-            value: 50,
-            name: "试卷答题得分",
-            itemStyle: {
-              color: "#00eaff",
-            },
-          },
-          {
-            value: 50,
-            name: "实验流程得分",
-            itemStyle: {
-              color: "#01a6ff",
-            },
-          },
-        ],
-      },
-    ],
-  };
-
-  chart.setOption(option);
-
-  // 监听窗口大小变化,重绘图表
-  window.addEventListener("resize", () => {
-    chart.resize();
-  });
-});
-const handleReturn = () => {
-  router.push("/basicoperate");
-};
+import GradeRing from '../../atlas/GradeRing.vue'
+import { shallowRef } from 'vue'
+const correct = shallowRef(25)
 </script>
-
+<template>
+  <div class="wrap">
+    <section>
+      <GradeRing :correct="correct" :rules="correct === 25" />
+      <article>
+        <h1 class="lead">考核说明</h1>
+        <h2>试卷答题　{{ correct * 2 }} / 50</h2>
+        <p>五门实验各五题。答题分占 50%，每道题 50 ÷ 25 = 2 分，按正确题数计分。</p>
+        <h2>实验流程　50 / 50</h2>
+        <p>
+          课程说明按 50 × 已做步骤数 ÷ 总步骤数计分，占 50%。当前演示沿用原系统的固定 50
+          分，未统计步骤，空卷也有 50 分。
+        </p>
+        <label
+          >试算答对 {{ correct }} 题的总分 <input type="range" min="0" max="25" v-model.number="correct"
+        /></label>
+        <p class="sub">
+          试算不会改变作答。在第五门实验的习题页查看五科总分。刷新或离开实验后，作答会清空。
+        </p>
+        <div class="row">
+          <RouterLink class="cta" to="/basicoperate/shoppage">进入实验目录</RouterLink
+          ><RouterLink class="rim" to="/basicoperate">返回</RouterLink>
+        </div>
+      </article>
+    </section>
+  </div>
+</template>
 <style scoped>
-.content-container {
-  display: flex;
-  justify-content: center;
+section {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 7vw;
+  max-width: 1180px;
   align-items: center;
-  margin-top: 300px;
-  /* padding-bottom: 150px; */
+  margin: auto;
 }
-
-.score-standard {
-  background: rgba(0, 19, 47, 0.7);
-  border: 1px solid rgba(0, 234, 255, 0.3);
-  border-radius: 10px;
-  padding: 30px;
-  width: 80%;
-  max-width: 1000px;
-  box-shadow: 0 0 20px rgba(0, 234, 255, 0.2);
+h2 {
+  margin: 30px 0 10px;
+  color: var(--blue);
+  font-size: 22px;
 }
-
-.title {
-  color: #00eaff;
-  font-size: 24px;
-  margin-bottom: 20px;
-  text-align: center;
-  text-shadow: 0 0 10px rgba(0, 234, 255, 0.5);
+h2 + h2,
+h2:nth-of-type(2) {
+  color: #007561;
 }
-
-.description {
-  color: #fff;
-  font-size: 16px;
-  line-height: 1.6;
-  margin-bottom: 20px;
+p {
+  line-height: 1.85;
 }
-
-.description p {
-  margin: 10px 0;
-  padding-left: 20px;
+label {
+  margin-top: 28px;
+  display: block;
+  font-weight: bold;
 }
-
-.chart-container {
+input {
   width: 100%;
-  height: 300px;
-  margin-top: 10px;
+  display: block;
+  margin: 15px 0;
+  accent-color: var(--blue);
 }
-
-/* 确保滚动条相关样式放在最后 */
-::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+.row {
+  margin-top: 24px;
 }
-
-::-webkit-scrollbar-track {
-  display: none;
-}
-
-::-webkit-scrollbar-thumb {
-  display: none;
-}
-
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.return-button {
-  position: absolute;
-  bottom: 30px;
-  right: 350px;
-  background-color: #00eaff;
-  color: #fff;
-  padding: 10px 20px;
-  border-radius: 4px;
-  cursor: pointer;
-  box-shadow: 0 0 10px rgba(0, 234, 255, 0.5);
-  transition: background-color 0.3s;
-}
-
-.return-button:hover {
-  background-color: #007acc;
+@media (max-width: 760px) {
+  section {
+    display: block;
+  }
+  .ring {
+    max-width: 170px;
+    margin-bottom: 26px;
+  }
 }
 </style>
