@@ -1,26 +1,58 @@
+# USY 金融数据可视化
 
-### 项目描述
+课堂网站，使用 Vue 3、TypeScript、Pinia、Vue Router、Vite 和 ECharts。可以从「访客进入」开始，阅读项目、学习五门课、操作实验、作答，再核对金融面板中的记录。登录注册沿用前端演示规则，请勿填写真实密码。
 
-基于 Vue.js 的金融数据可视化平台项目的开发流程:
-1. 项目初始化与技术选型
-从 package.json 可以看出项目的技术栈:
-Vue 3 + TypeScript 作为基础框架
-Vite 作为构建工具
-Element Plus 作为 UI 组件库
-ECharts 作为数据可视化库
-Mock.js 用于模拟数据
-Axios 处理 HTTP 请求
+## 启动和复验
 
+Windows 装好 Node.js 后，双击 `启动USY.cmd` 可安装缺失的依赖、构建并打开本机预览。关闭预览窗口会停止服务。也可从项目根目录执行下列命令。本次使用 Node.js 26.13.0、npm 11.20.0 和 Playwright 1.59.1。
 
-### 主要特点
+```powershell
+npm ci
+npm run type-check
+npm run build
+npm run preview -- --host 127.0.0.1 --port 15483 --strictPort
+```
 
+浏览器打开 [登录页](http://127.0.0.1:15483/#/login)。开发模式可用 `npm run dev`。路由使用哈希，部署时需完整保留 `dist` 目录结构并用 HTTP 提供文件。首次安装需联网，第一课 Vue 沿用课件外部视频，其他四课为仓库内视频。
 
-采用组件化开发，每个功能模块独立封装
-使用 TypeScript 确保代码类型安全
-支持 Excel 数据导入功能
-实现了自适应布局，适配不同屏幕尺寸
-使用 Mock 数据便于开发和测试
-图表展示丰富，包含多种可视化形式
-这个项目是一个典型的数据可视化大屏项目，整体架构清晰，功能模块划分合理，具有良好的扩展性和维护性。
+在另一个 PowerShell 窗口执行浏览器测试。若外部课程视频需代理，可通过当前进程的 `TEST_PROXY` 指定浏览器代理。可选的 `SHOTS` 指向已有的本地截图目录。
 
+```powershell
+npx playwright install chromium
+$env:SITE = 'http://127.0.0.1:15483'
+npm run test:browser
+```
 
+## 课堂路线与实现
+
+- [四章序言](http://127.0.0.1:15483/#/projectindex)支持触屏横划和章节栏左右键。点「阅读全文」查看原文和配图。[技术关系图](http://127.0.0.1:15483/#/knowledge)可跟踪一笔放款，依次查看模拟响应、请求、计算、状态和图形。2024 年 9 月的新增为 15，余额为 31，按课件取整得到 48%。教学样本独立运行，答题、实验输出都不会写入成果页。
+- [实验目录](http://127.0.0.1:15483/#/basicoperate/shoppage)保留五科各四步。Vue 展示可交互的预设组件，JavaScript 由独立 Worker 中的 QuickJS 同步执行，ECharts 根据七个输入值绘图，Mock.js 按范围生成样本，Axios 用本地适配器演示成功和失败。仅 JavaScript 可编辑整段脚本，限制为 16 MiB、约 0.9 秒，不提供 DOM 和网络。静态课件示例另行标出。
+- [第五课习题](http://127.0.0.1:15483/#/lab/5?step=4)可试算、提交全部和看成绩。每课五题，流程固定 50 分，每答对一题加 2 分。提交锁定五课，重新作答清空本课并恢复编辑，刷新清空作答。每课 JSON 导出沿用原题、选项与答案。
+- [金融总览](http://127.0.0.1:15483/#/index)的八个面板调用 [原模拟数据工厂](src/mock/mock-index.ts)。[字段映射](src/atlas/finance/data.ts)供图形和明细共用。打开「核对」可定位记录，固定一条后切换到另一条比较同列差额。百分比差使用百分点。随机样本在页面本次打开后保持不变。
+- Excel 先在本地 Worker 预检，界面可下载包含[十个必填字段](src/atlas/finance/schema.ts)的空白模板。仅取 `.xls` 或 `.xlsx` 第一张表，最多 5 MB、10000 行数据和 100 列。必填字段拒绝公式、缺值、错误日期和非数值。确认应用后，流量取前六条，现金余额和经营现金取全部，另外五项仍为模拟值。失败保留现有数据，支持撤回。显示偏好保存在本机，刷新清除导入内容。
+
+## 参考机制与取舍
+
+本轮用 Playwright 实操公开页面，结合 REA、CDP 查看序章与图表的图层、时序和状态切换。下表是观察后用于本站的机制。视觉、图形和交互独立实现，未打包参考站的专有代码或美术素材。
+
+| 场景 | 参考 | 应用与修正 |
+| --- | --- | --- |
+| 登录与注册 | [GitHub 登录](https://github.com/login) | 让键盘顺序和错误位置贴合表单，左侧可暂停的线纹独立绘制 |
+| 序言、背景与原理 | [Vide Infra](https://ai-in-banking-ux-design.videinfra.com/) | 观察 Canvas、SVG 与正文分层。用 31 层 CSS 3D 薄片连续变换形态，快速切章可打断，正文单独阅读 |
+| 技术关系与样本 | [Histography](https://histography.io/) | 选中一个节点，保留邻接关系和当前上下文，增加同一记录的五步跟踪 |
+| 课程与实验目录 | [Three.js Journey](https://threejs-journey.com/lessons/introduction) · [JavaScript.info](https://javascript.info/variables) | 视频、课序和长文分区，实验入口先选技术，目录再列内容与难度 |
+| 实验工作台 | [Vue 教程](https://vuejs.org/tutorial/) · [Grid Garden](https://cssgridgarden.com/) | 对照代码和结果，输入改变后清除旧结果，窄屏运行后定位到输出 |
+| 习题与考核 | [Flexbox Froggy](https://flexboxfroggy.com/#en) | 区分状态反馈与进入下一步，保持原提交时机，单列试算与已提交成绩 |
+| 金融总览与分析 | [Our World in Data](https://ourworldindata.org/grapher/life-expectancy) | 图表与数据表共用来源，沿选中点进入原行，比较两条记录 |
+| 导入与设置 | [Papa Parse 交互演示](https://www.papaparse.com/demo) | 输入、预检、应用分开，列出错误行列和影响范围，独立保存显示设置 |
+
+复用 [QuickJS 与其 WASM 封装](https://github.com/justjake/quickjs-emscripten)、[fflate](https://github.com/101arrowz/fflate)、[Mock.js](https://github.com/nuysoft/Mock) 等 MIT 组件，以及 Apache-2.0 的 [ECharts](https://github.com/apache/echarts) 和 [SheetJS CE](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/)。[构建配置](vite.config.ts)在开发和生产中把 Mock.js 1.1.0 的占位参数求值改为 JSON 解析，升级须复核。构建产物附 `THIRD-PARTY-NOTICES.txt`。
+
+## 版本与验收边界
+
+2026-12-16，分支 `codex/usy-atlas`，待最终人工艺术验收。基线 `dev-xcy@1316f61`，检查点依次为教学 `14cbe91`、实验 `0205f4e`、面板 `b63bda5`、样本跟踪 `62a4d3a`、原行定位 `070a8f9`、完整构建 `b4fad6f`。本地 P0–P1 基线保留于 `docs/usy-research/`，不随本分支上传。
+
+- 两次构建的 126 个文件路径及 SHA-256 一致，其中一次使用隔离目录和锁文件全新安装。类型检查通过。
+- [全站回归](tests/journey.cjs)在 Chromium 1440、820、390 像素宽度覆盖原 19 个常规地址、键盘、触屏模拟、减弱动效、五课视频播放及无效编号。原空白的 `/home` 现在转入 `/index`。尚未完成实体手机和其他浏览器内核验收。
+- [实验回归](tests/labs.cjs)覆盖运行错误与超时后重试、25 题、五份导出及 50、58、52、100 分。存在本地 P0 文件时逐项比对原版 JSON，本次已比对通过。[金融回归](tests/finance.cjs)覆盖八个面板、跨帧数值、行定位、两种工作簿、错误保留原值、撤回和偏好恢复。
+- 待课程方决定正式账号、找回流程、流程分与课纲差异、题键及导出含答案的范围。待数据方明确交易金额与笔数、客户分类重叠、金额单位、现金字段及雷达评分口径。当前保留课件值和待核标识，未接入银行服务。正式合并及发布需另行确认。
