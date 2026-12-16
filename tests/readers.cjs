@@ -24,6 +24,22 @@ const assert = require('node:assert/strict')
           )
           .map((el) => [el.tagName, el.className, el.scrollWidth, el.clientWidth]),
       )
+      // SVG text scroll metrics describe the glyph run. Compare transformed
+      // bounds with the outer viewport to catch actual clipping instead.
+      const clipped = await p.locator(scope + ' svg text').evaluateAll((nodes) =>
+        nodes.flatMap((t) => {
+          const r = t.getBoundingClientRect(),
+            s = t.ownerSVGElement.getBoundingClientRect()
+          return r.width &&
+            (r.left < s.left - 1 ||
+              r.right > s.right + 1 ||
+              r.top < s.top - 1 ||
+              r.bottom > s.bottom + 1)
+            ? [[t.textContent, r.top - s.top, r.bottom - s.bottom, r.right - s.right]]
+            : []
+        }),
+      )
+      if (clipped.length) errors.push([p.viewportSize().width, p.url(), clipped.slice(0, 3)])
       if (bad.length) errors.push([p.viewportSize().width, p.url(), bad.slice(0, 3)])
       count++
     }

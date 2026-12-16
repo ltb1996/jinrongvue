@@ -197,7 +197,10 @@ function orbit(e: PointerEvent) {
 }
 function closeUp() {
   task.zoom = task.zoom === 1.12 ? 1.95 : 1.12
-  if (task.skip) task.skip = false
+  if (task.skip) {
+    task.skip = false
+    task.paused = false
+  }
   engine?.wake()
 }
 function unavailable() {
@@ -278,7 +281,7 @@ onBeforeUnmount(() => engine?.destroy())
       <span class="lens" v-if="task.zoom > 1.2 && !task.skip && !failed"
         >拖动旋转视角　·　点还原查看读数</span
       >
-      <div class="record">
+      <div class="record" :inert="task.zoom > 1.2 && !task.skip && !failed">
         <div class="eyebrow">01　/　{{ p.excel ? '首表' : '模拟' }} · {{ row.line }}　点选字段</div>
         <h2>{{ p.title }}</h2>
         <div class="fields" :class="{ words: wordTargets && !paired }">
@@ -297,7 +300,7 @@ onBeforeUnmount(() => engine?.destroy())
         </div>
       </div>
       <div class="dock"></div>
-      <div class="outcome">
+      <div class="outcome" :inert="task.zoom > 1.2 && !task.skip && !failed">
         <div class="eyebrow">02　/　{{ computedLoan ? '新增占比' : '字段取值' }}</div>
         <strong :class="{ ratio: computedLoan }">{{
           stage >= 4 || task.skip || reversed ? result : '等待读取'

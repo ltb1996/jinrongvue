@@ -264,7 +264,10 @@ export function hunt(
       const right = batch.find((b) => b.el.dataset.side === 'right')
       goal.set(right ? right.at.x - 1 - size * 65.5 : center.x + size * 68, center.y, 0)
     }
-    if (phase === 3 || phase === 4) goal.lerp(port, narrow ? 0.38 : 0.24)
+    if (phase === 3 || phase === 4) {
+      goal.lerp(port, narrow ? 0.38 : 0.24)
+      if (phase === 3 && elapsed < 0.29) goal.lerp(body.position, 1 - Math.pow(elapsed / 0.29, 2))
+    }
     if (phase === 0 && !(narrow && paired)) goal.x -= size * 19 * (1 - Math.cos(elapsed * 4))
     const pin = phase >= 7 ? frame.querySelector('.probe') : null
     const point = pin ? locate(pin) : null
@@ -276,6 +279,7 @@ export function hunt(
     const turn = Math.atan2(Math.sin(forward - angle), Math.cos(forward - angle))
     angle += turn * (1 - Math.exp(-dt * 6))
     const stride = velocity.length()
+    const range = drift.length()
     const accel = drift.multiplyScalar(8.6).clampLength(0, 390 * k)
     velocity.lerp(accel, 1 - Math.exp(-dt * 12))
     body.position.addScaledVector(velocity, dt)
@@ -301,7 +305,14 @@ export function hunt(
       )
       const memo = new Map<number, { cost: number; legs: number[] }>()
       function assign(j: number, mask: number): { cost: number; legs: number[] } {
-        if (j === batch.length) return { cost: 0, legs: [] }
+        if (j === batch.length) {
+          // Keep a diagonal brace under the centre of mass during a six-point lift.
+          if (paired && batch.length === 6) {
+            const support = [0, 1, 2, 3].some((i) => !(mask & (1 << i)) && !(mask & (1 << (7 - i))))
+            if (!support) return { cost: Infinity, legs: [] }
+          }
+          return { cost: 0, legs: [] }
+        }
         const saved = memo.get(mask)
         if (saved) return saved
         let best: { cost: number; legs: number[] } = { cost: Infinity, legs: [] }
@@ -318,18 +329,19 @@ export function hunt(
       batch.forEach((b, i) => (b.leg = legs[i]))
       setPhase(2)
     }
-    if (phase === 7 && drift.length() < k * 165 && stride < 75) setPhase(8)
+    if (phase === 7 && range < k * 16 && stride < 75) setPhase(8)
     const results = feet.map((foot, i) => {
       const index = batch.findIndex((b) => b.leg === i),
         b = batch[index]
-      const reach = phase === 2 && b && elapsed >= index * 0.092
+      const reach =
+        b && ((phase === 2 && elapsed >= index * 0.092) || (phase === 3 && elapsed < index * 0.043))
       const permit = (Math.floor(time * 6) + (i % 4) + (i >= 4 ? 1 : 0)) % 2 === 0
       if (phase === 8 && point && i === 1) return foot.step(dt, point, 12, true, velocity, k)
       return foot.step(dt, reach ? b.at : undefined, reach ? index : -1, permit, velocity, k)
     })
     if (phase === 8 && pin && results[1].hit) {
       pin.classList.add('touched')
-      if (elapsed > 0.98) setPhase(1)
+      if (elapsed > 1.24) setPhase(1)
     }
     if (phase === 2) {
       bounds = frame.getBoundingClientRect()
@@ -344,18 +356,26 @@ export function hunt(
         }
       if (batch.length && batch.every((b) => b.picked) && elapsed > 1.62) setPhase(3)
     }
-    if (phase === 2 && frame.classList.contains('halt') && batch.every((b) => b.picked)) {
+    if (
+      phase === 2 &&
+      frame.classList.contains('halt') &&
+      batch.every((b) => b.picked) &&
+      elapsed > 1.15
+    ) {
       state.paused = true
     }
     if (phase === 3 || phase === 4) {
       const progress = phase === 4 ? 1 : Math.min(1, elapsed / (compact ? 0.9 : 1.62))
       batch.forEach(({ el, at, copy, line, solver, leg }, i) => {
         const claw = results[leg]?.pos || body.position
-        const q = Math.max(0, Math.min(1, progress * 1.55 - i * 0.107))
+        const q = Math.max(0, Math.min(1, progress * 1.61 - i * 0.116))
         const p = at.clone().lerp(port, q * q * (3 - 2 * q))
         const lane = (batch.length - 1) * 0.5 - i
         p.y += Math.sin(q * Math.PI) * lane * (compact ? 14 : narrow ? 18 : 44)
-        if (paired && !narrow) p.x -= Math.sin(q * Math.PI) * 46
+        if (paired && !narrow) {
+          p.x -= Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? 8 : 104)
+          p.y += Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? -5 : 5)
+        }
         copy.style.transform =
           'translate(' +
           p.x +
