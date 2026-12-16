@@ -8,3 +8,4 @@ src/router/index.ts text eol=lf
 src/stores/setting/setting.ts text eol=lf
 vite.config.ts text eol=lf
 *.cmd text eol=crlf
+*.webp binary
