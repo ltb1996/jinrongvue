@@ -100,12 +100,17 @@ const payload = computed(() =>
 const computedLoan = computed(
   () => p.value.id === 'loans' && [1, 2].every((n) => picked.value.includes(n)),
 )
+const lastRead = computed(() => {
+  if (!reading.value || stage.value >= 4 || task.skip || reversed.value) return
+  return paragraphs.value.find((r) => r.point.line === completed.value.at(-1))?.point
+})
 const result = computed(() => {
-  const [a, b, c] = row.value.values
+  const point = lastRead.value || row.value
+  const [a, b, c] = point.values
   if (computedLoan.value) return a !== 0 ? b + ' ÷ ' + a + ' × 100 ≈ ' + c + '%' : '余额为零，不能计算'
   if (p.value.id === 'loans' && picked.value.includes(3)) return '新增占比 ' + c + '%'
   return picked.value.length === 1
-    ? names.value[picked.value[0]] + ' ' + records.value[picked.value[0]]
+    ? names.value[picked.value[0]] + ' ' + point.values[picked.value[0] - 1]
     : picked.value.length + ' 个数值字段'
 })
 const series = computed(() => {
@@ -116,7 +121,9 @@ const series = computed(() => {
   const min = Math.min(0, ...all),
     max = Math.max(0, ...all)
   const y = (n: number) => 116 - (96 * (n - min)) / (max - min || 1)
-  return { start, pts, series, min, max, y }
+  const barWidth = 145 / pts.length / series.length
+  const barX = (k: number) => ((k - series.length / 2) * 157) / pts.length / series.length
+  return { start, pts, series, min, max, y, barWidth, barX }
 })
 const reversed = ref(false)
 function trace(i: number) {
@@ -393,9 +400,12 @@ onBeforeUnmount(() => engine?.destroy())
       </div>
       <div class="dock"></div>
       <div class="outcome" :inert="task.zoom > 1.2 && !task.skip && !failed">
-        <div class="eyebrow">02　/　{{ computedLoan ? '新增占比' : '字段取值' }}</div>
+        <div class="eyebrow">
+          <span v-if="lastRead">{{ lastRead.key }}</span
+          ><span v-else>02</span>　/　{{ computedLoan ? '新增占比' : '字段取值' }}
+        </div>
         <strong :class="{ ratio: computedLoan }">{{
-          stage >= 4 || task.skip || reversed ? result : '等待读取'
+          stage >= 4 || task.skip || reversed || lastRead ? result : '等待读取'
         }}</strong>
         <div class="resultPort"></div>
         <svg class="chart" viewBox="0 0 310 139" role="group" aria-label="点选图形反查记录">
@@ -418,16 +428,32 @@ onBeforeUnmount(() => engine?.destroy())
               height="121"
               :fill="i + series.start === index ? '#bae5ec26' : 'transparent'"
             />
+            <g v-if="reading" class="landings" aria-hidden="true" pointer-events="none">
+              <circle :data-landing="r.line + '/0'" cy="128" r="2" />
+              <circle
+                v-for="(col, k) in series.series"
+                :key="col"
+                :data-landing="r.line + '/' + (col + 1)"
+                :cx="series.barX(k) + series.barWidth / 2"
+                :cy="series.y(0)"
+                :fill="colors[col]"
+                r="3"
+              />
+            </g>
             <g v-if="ready || (reading && completed.includes(r.line))" :key="task.revision">
               <rect
                 v-for="(col, k) in series.series"
                 class="bar"
-                :class="{ instant: task.skip || reversed, stopped: task.paused }"
+                :class="{
+                  instant: task.skip || reversed,
+                  stopped: task.paused,
+                  context: reading && completed.length && !completed.includes(r.line),
+                }"
                 :style="{ animationDelay: i * 0.028 + 's', transformOrigin: '0 ' + series.y(0) + 'px' }"
-                :x="((k - series.series.length / 2) * 157) / series.pts.length / series.series.length"
+                :x="series.barX(k)"
                 :y="Math.min(series.y(r.values[col]), series.y(0))"
                 :height="Math.abs(series.y(r.values[col]) - series.y(0))"
-                :width="145 / series.pts.length / series.series.length"
+                :width="series.barWidth"
                 :fill="colors[col]"
               />
             </g>
@@ -717,6 +743,17 @@ h2 {
 .choose button {
   width: 32px;
   border: 1px solid var(--rule);
+}
+.landings circle {
+  opacity: 0;
+}
+.landings .arrived {
+  opacity: 1;
+  stroke: #f1ffff;
+  stroke-width: 0.8;
+}
+.bar.context {
+  opacity: 0.53;
 }
 .bar {
   animation: openBar 0.46s both;
@@ -1121,7 +1158,6 @@ form button,
   text-shadow:
     0 0 4px #06111b,
     0 1px 4px #06111b;
-  transition: color 0.16s;
 }
 .transcript .fields .lineNo {
   position: absolute;

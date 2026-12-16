@@ -140,7 +140,22 @@ export function hunt(
     read: number[] = []
   let patrol = false,
     station = v(),
-    facing = 0
+    facing = 0,
+    crouch = 0,
+    gaze = 0
+  const pointer = v()
+  let attentive = false
+  function notice(e: PointerEvent) {
+    if (e.pointerType === 'touch' || state.zoom > 1.2) return
+    const rect = frame.getBoundingClientRect()
+    pointer.set(e.clientX - rect.left, h - e.clientY + rect.top, 0)
+    attentive = true
+  }
+  function forget() {
+    attentive = false
+  }
+  frame.addEventListener('pointermove', notice)
+  frame.addEventListener('pointerleave', forget)
   const rigSize = () => Math.min(1.65, h / 188, w / 445)
   function nextStop() {
     batch = pending.shift() || []
@@ -163,6 +178,11 @@ export function hunt(
       el,
       copy: copies[i],
       line: silk[i],
+      landing: el.dataset.record
+        ? frame.querySelector<SVGCircleElement>(
+            '[data-landing="' + el.dataset.record + '/' + el.dataset.hook + '"]',
+          )
+        : null,
       solver: thread(),
       at: locateWord(el),
       leg: -1,
@@ -171,7 +191,8 @@ export function hunt(
   }
   function reset() {
     frame.querySelector('.probe')?.classList.remove('touched')
-    for (const { el, line, copy } of all) {
+    for (const { el, line, copy, landing } of all) {
+      landing?.classList.remove('arrived')
       el.classList.remove('caught', 'taken')
       delete el.dataset.leg
       delete el.dataset.contact
@@ -311,6 +332,16 @@ export function hunt(
     const point = pin ? locate(pin) : null
     if (point) goal.copy(point).add(v(-k * 62, k * 12, 0))
     else if (phase >= 7) setPhase(0)
+    // Let the optics lead before shifting weight. Stay in the clear aisle while reading.
+    const curious = phase === 6 && attentive && !state.skip && !narrow && !compact && state.zoom <= 1.2
+    const interest = pointer.clone().sub(home)
+    if (curious)
+      goal.add(
+        interest
+          .clone()
+          .multiplyScalar(0.23)
+          .clampLength(0, 28 * k),
+      )
     const drift = goal.clone().sub(body.position).setZ(0)
     const forward =
       patrol && (hunting || (phase === 3 && collecting))
@@ -322,7 +353,9 @@ export function hunt(
           : phase === 3 || phase === 4
             ? -1.46
             : phase === 6
-              ? 0.62
+              ? curious && interest.length() > k * 11
+                ? Math.atan2(-interest.x, interest.y)
+                : 0.62
               : paired
                 ? 0.04
                 : 1.56
@@ -334,17 +367,22 @@ export function hunt(
     velocity.lerp(accel, 1 - Math.exp(-dt * 12))
     body.position.addScaledVector(velocity, dt)
     const gait = Math.sin(time * 19)
+    const grip = phase === 2 || phase === 8
+    crouch += ((grip ? 1 : 0) - crouch) * (1 - Math.exp(-dt * (grip ? 12 : 7)))
+    const look =
+      T.MathUtils.clamp(turn * 0.83, -0.52, 0.52) +
+      (grip ? 0.03 : curious ? 0.06 : 0.24) * Math.sin(time * 4.7)
+    gaze += (look - gaze) * (1 - Math.exp(-dt * 18))
     body.position.z =
-      k *
-      (16 + Math.sin(time * 3) * 0.75 + Math.min(1, stride / 100) * gait * 1.9 - (phase === 2 ? 3 : 0))
+      k * (16 + Math.sin(time * 3) * 0.75 + Math.min(1, stride / 100) * gait * 1.9 - 3.6 * crouch)
     body.rotation.set(
-      0.1 + 0.09 * Math.sin(time * 2),
+      0.1 + 0.09 * Math.sin(time * 2) - 0.18 * crouch,
       0.074 * gait * Math.min(stride / 140, 1),
       angle,
       'ZXY',
     )
     body.scale.setScalar(k)
-    head.rotation.z = 0.24 * Math.sin(time * 4.7) * (phase === 2 ? 0.1 : 1)
+    head.rotation.z = gaze
     rear.rotation.z = -turn * 0.13 + 0.044 * Math.cos(time * 2)
     body.updateMatrixWorld(true)
     if (phase === 0 && elapsed > 0.5) setPhase(1)
@@ -421,16 +459,27 @@ export function hunt(
     }
     if (phase === 3 || phase === 4) {
       const progress =
-        phase === 4 ? 1 : Math.min(1, elapsed / (collecting ? 0.64 : compact ? 0.9 : 1.62))
-      batch.forEach(({ el, at, copy, line, solver, leg }, i) => {
+        phase === 4 ? 1 : Math.min(1, elapsed / (patrol ? (narrow ? 0.89 : 1.24) : compact ? 0.9 : 1.62))
+      batch.forEach(({ el, at, copy, line, solver, leg, landing }, i) => {
         const claw = results[leg]?.pos || body.position
         const q = Math.max(
           0,
-          Math.min(1, collecting ? progress * 1.75 - i * 0.226 : progress * 1.61 - i * 0.116),
+          Math.min(
+            1,
+            patrol ? progress * (1 + 0.18 * (batch.length - 1)) - i * 0.18 : progress * 1.61 - i * 0.116,
+          ),
         )
-        const p = at.clone().lerp(collecting ? body.position : port, q * q * (3 - 2 * q))
+        // Match the actual SVG scale, including viewBox padding and signed zero.
+        const target = landing ? locate(landing) : port
+        const p = at.clone().lerp(target, q * q * (3 - 2 * q))
         const lane = (batch.length - 1) * 0.5 - i
-        p.y += Math.sin(q * Math.PI) * lane * (collecting ? 17 : compact ? 14 : narrow ? 18 : 44)
+        const lift = Math.sin(q * Math.PI)
+        if (landing) {
+          const tug = Math.sin(q * Math.PI * 2) * (1 - q) * 0.34
+          p.x += tug * (claw.x - at.x) + (narrow ? lift * lane * 39 : 0)
+          p.y += tug * (claw.y - at.y) + lift * (narrow ? 25 : 24 + lane * Math.min(52, h * 0.115))
+          landing.classList.toggle('arrived', q > 0.88 && phase === 3 && progress < 1)
+        } else p.y += lift * lane * (compact ? 14 : narrow ? 18 : 44)
         if (paired && !narrow) {
           p.x -= Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? 8 : 104)
           p.y += Math.sin(q * Math.PI) * (el.dataset.side === 'right' ? -5 : 5)
@@ -443,7 +492,7 @@ export function hunt(
           'px) translate(-50%,-50%) rotate(' +
           Math.sin(q * Math.PI) * (i % 2 ? 7 : -6) +
           'deg)'
-        copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * (collecting ? 2 : 5)))
+        copy.style.opacity = String(Math.min(1, q * 13, (1 - q) * (landing ? 9 : 5)))
         if (q > 0.98) {
           line.removeAttribute('d')
           el.classList.remove('caught')
@@ -516,6 +565,8 @@ export function hunt(
       alive = false
       cancelAnimationFrame(raf)
       observer.disconnect()
+      frame.removeEventListener('pointermove', notice)
+      frame.removeEventListener('pointerleave', forget)
       document.removeEventListener('visibilitychange', wake)
       canvas.removeEventListener('webglcontextlost', fail)
       dispose(scene)

@@ -24,6 +24,22 @@ const { chromium } = require('playwright')
     await click('暂停')
     assert.equal(await p.locator('.bar').count(), 0)
     await click('继续')
+    const firstLine = await p.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const landings = new Set()
+          const check = () => {
+            document
+              .querySelectorAll('.landings .arrived')
+              .forEach((el) => landings.add(el.dataset.landing))
+            if (document.querySelector('.scanned')) resolve([...landings])
+            else requestAnimationFrame(check)
+          }
+          check()
+        }),
+    )
+    assert.deepEqual(firstLine, ['4/0', '4/1', '4/2'])
+    assert.match(await p.locator('.outcome').innerText(), /11 ÷ 24 × 100 ≈ 46%/)
     await p.waitForFunction(() => document.querySelectorAll('.transcript p.scanned').length === 1)
     assert.equal(await p.locator('.bar').count(), 2)
     await p.waitForFunction(() => document.querySelectorAll('.transcript p.scanned').length === 3)
@@ -56,6 +72,8 @@ const { chromium } = require('playwright')
     }
     await p.locator('.chart .bar').nth(11).waitFor()
     assert.match(await p.locator('.outcome').innerText(), /15 ÷ 31 × 100 ≈ 48%/)
+    assert.equal(await p.locator('.bar.context').count(), 6)
+    assert.equal(await p.locator('.arrived').count(), 0)
     await p.locator('.transcript .term').first().click()
     await click('跳过')
     assert.match(await p.locator('.outcome').innerText(), /贷款余额 24/)
@@ -76,7 +94,7 @@ const { chromium } = require('playwright')
     await search('新增占比')
     await click('跳过')
     assert.equal(await p.locator('.chart .bar').count(), 6)
-    assert.equal(await p.locator('.transcript .caught,.silk[d]').count(), 0)
+    assert.equal(await p.locator('.transcript .caught,.silk[d],.arrived').count(), 0)
     await search('31')
     await click('跳过')
     assert.match(await p.locator('.outcome').innerText(), /贷款余额 31/)
