@@ -98,7 +98,11 @@ router.afterEach((to, from, failure) => {
   if (failure) return
   document.title = (titles[String(to.name)] ?? '首页') + ' · USY 金融数据可视化'
   if (from.name && to.path !== from.path) {
+    const previous = document.activeElement
     requestAnimationFrame(() => {
+      // A new form control may already own focus before the first frame.
+      if (router.currentRoute.value !== to) return
+      if (document.activeElement !== document.body && document.activeElement !== previous) return
       const main = document.querySelector('main')
       if (main) {
         main.tabIndex = -1

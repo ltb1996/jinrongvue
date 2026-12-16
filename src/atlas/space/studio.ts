@@ -122,7 +122,14 @@ export function studio(canvas: HTMLCanvasElement, onLoss: () => void) {
     camera,
     scene,
     wake,
+    resize,
+    setLoss(fn: () => void) {
+      canvas.removeEventListener('webglcontextlost', onLoss)
+      onLoss = fn
+      canvas.addEventListener('webglcontextlost', onLoss)
+    },
     start(fn: typeof draw) {
+      elapsed = 0
       draw = fn
       observer.observe(canvas)
       resize()

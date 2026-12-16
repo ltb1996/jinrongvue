@@ -36,6 +36,7 @@ async function audit(browser) {
   })
   await goto('login')
   await p.locator('.opening canvas[data-ready=true]').waitFor()
+  const surface = await p.locator('.opening canvas').elementHandle()
   await tap('♫ 声音关')
   await p.mouse.move(167, 468)
   await p.mouse.down()
@@ -47,12 +48,35 @@ async function audit(browser) {
   await p.mouse.up()
   await p.waitForURL(/projectindex/)
   await p.locator('.folio canvas[data-ready=true]').waitFor()
+  assert(
+    await surface.evaluate((c) => c === document.querySelector('.folio canvas')),
+    'keep the live canvas across routes',
+  )
+  await surface.dispose()
   assert(tones >= 6, 'sound should follow gesture')
   for (const n of [3, 0, 2, 1]) await p.locator('.chapters button').nth(n).click()
   await p.waitForURL(/chapter=2/)
   await goto('login')
   await p.locator('#username').waitFor()
   assert.equal(await p.locator('.opening').count(), 0)
+  await goto('basicoperate')
+  await text('考核说明').waitFor()
+  // Focus as soon as the new control is mounted, before the route's first frame.
+  await p.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const range = document.querySelector('input[type=range]')
+      if (range) {
+        observer.disconnect()
+        range.focus()
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
+  await tap('考核说明')
+  await p.locator('.ring b').waitFor()
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await p.keyboard.press('Home')
+  assert.equal(await p.locator('.ring b').textContent(), '50')
   await lab(3)
   await p.waitForTimeout(1650)
   // Target the gold Friday marker on the front plate, then pull it upward.

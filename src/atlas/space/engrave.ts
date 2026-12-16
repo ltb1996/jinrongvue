@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { studio, filament, finish, place, v, ease } from './studio'
+import { folio, lift, sheets } from './folio'
+import { pass } from './transfer'
+import { dispose, studio, filament, finish, place, v, ease } from './studio'
 import { mark } from './ink'
 
 // Local +Y runs from the iridium point to the barrel. The two tines bow
@@ -168,7 +170,10 @@ void main(){
   c=mix(c,c.bgr*vec3(.25,1.1,1.)+vec3(.09,.19,.26)+vec3(.77,.62,.37)*(flower+silk),wake*.85);
   c+=vec3(.54,.86,.94)*(.009/(r+.014)+.34*exp(-r*26.));
   c+=vec3(.99,.71,.37)*exp(-90.*r)*1.5;
-  c+=vec3(.8,1.,.94)*smoothstep(-.26,.13,bloom*(1.1+ratio.x)-r-.09*g-.12);
+  float ring=r+.028*g-bloom*(1.1+ratio.x);
+  c+=vec3(.48,1.,.94)*.48*exp(-32.*abs(ring))*(1.-bloom);
+  vec3 sky=vec3(.035,.055,.189)+vec3(.13,.20,.65)*exp(-5.*dot(p,p));
+  c=mix(c,sky,smoothstep(.22,.99,bloom));
   c+=(hash(gl_FragCoord.xy)-.5)*.049;
   gl_FragColor=vec4(c,1.);
 }`
@@ -183,7 +188,11 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
   const app = studio(el, loss),
     { scene, camera } = app
   const pen = fountain()
-  scene.add(pen)
+  const desk = new T.Group()
+  const paper = sheets(scene)
+  paper.root.visible = false
+  scene.add(desk)
+  desk.add(pen)
   const u = {
     size: { value: new T.Vector2() },
     look: { value: new T.Vector2() },
@@ -193,7 +202,7 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
     bloom: { value: 0 },
   }
   const sheet = place(
-    scene,
+    desk,
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       uniforms: u,
@@ -221,12 +230,14 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
   )
   dust.setAttribute('position', new T.BufferAttribute(coords, 3))
   points.frustumCulled = false
-  scene.add(points)
+  desk.add(points)
   const light = new T.PointLight('#ffde99', 0.6, 2)
-  scene.add(light)
+  desk.add(light)
   camera.position.z = 8
   const H = 16 * Math.tan((17 * Math.PI) / 180)
-  let tilt = 0
+  let tilt = 0,
+    phase = 0
+  const coil = [1, 0, 0, 0]
   app.start((dt, time, still) => {
     const { x, y, out, progress: p, down } = state,
       m = mark(p),
@@ -237,9 +248,24 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
     u.tip.value.set(m.x, m.y)
     u.travel.value = p
     u.bloom.value = out
+    phase = time + out * 1.5
+    camera.position.z =
+      8 + (8 / Math.min(1, camera.aspect) - 8) * T.MathUtils.smootherstep(out, 0.12, 0.85)
+    const offset = lift(el.clientWidth, el.clientHeight) * T.MathUtils.smootherstep(out, 0.29, 1)
+    if (offset > 0)
+      camera.setViewOffset(el.clientWidth, el.clientHeight, 0, offset, el.clientWidth, el.clientHeight)
+    else if (camera.view?.enabled) camera.clearViewOffset()
+    paper.root.visible = out > 0
+    if (out > 0) {
+      const turn = T.MathUtils.smootherstep(out, 0.23, 1)
+      paper.root.rotation.set(-0.28 * turn, 0.11 * turn * Math.sin(phase * 0.52), turn * 0.34)
+      paper.bend(phase, coil, out, camera.aspect)
+    }
+    pen.visible = out < 0.48
+    light.intensity = 0.6 * Math.max(0, 1 - out * 3)
     tilt += ((down || camera.aspect < 0.8 ? -0.54 : 0) - tilt) * (still ? 1 : ease(14, dt))
     const s = Math.min(1.05, camera.aspect * 0.93)
-    pen.position.set((m.x - 0.5) * w, (0.5 - m.y) * H, out * 4)
+    pen.position.set((m.x - 0.5 + out * 0.47) * w, (0.5 - m.y - out * 0.46) * H, out * 5)
     pen.rotation.set(
       0.24 - tilt * 0.48 + 0.09 * y,
       -0.43 + x * 0.42 + 0.14 * Math.sin(time * 0.73),
@@ -260,5 +286,13 @@ export function engrave(el: HTMLCanvasElement, state: Stroke, loss: () => void) 
     points.material.opacity = 0.65 * (1 - out)
     return !still
   })
-  return app
+  return {
+    wake: app.wake,
+    destroy: app.destroy,
+    handoff() {
+      scene.remove(desk)
+      dispose(desk)
+      pass({ canvas: el, land: folio, rig: { app, paper, phase } })
+    },
+  }
 }

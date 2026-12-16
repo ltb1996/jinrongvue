@@ -34,7 +34,10 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
-  lost()
+  if (engine && state.out === 1 && router.currentRoute.value.name === 'projectindex') {
+    engine.handoff()
+    engine = undefined
+  } else lost()
 })
 function manual(t: number) {
   cancelAnimationFrame(raf)
@@ -91,12 +94,13 @@ function run() {
   }
   playing.value = true
   const begin = performance.now(),
-    start = progress.value + Math.sqrt(exit.value) / 3.8
+    tail = engine ? 0.64 : 0.18,
+    start = progress.value + exit.value * tail
   function advance(t: number) {
     const f = start + (t - begin) / 2450
     seek(Math.min(f, 1))
-    exit.value = state.out = Math.min(1, Math.max(0, (f - 1) * 3.8)) ** 2
-    if (exit.value === 1) enter()
+    exit.value = state.out = Math.min(1, Math.max(0, (f - 1) / tail))
+    if (exit.value === 1) raf = requestAnimationFrame(enter)
     else raf = requestAnimationFrame(advance)
   }
   raf = requestAnimationFrame(advance)
@@ -107,20 +111,21 @@ function audio() {
 }
 </script>
 <template>
-  <main class="opening" @pointermove="move">
+  <main class="opening" :data-flight="exit === 1" @pointermove="move">
     <canvas ref="canvas" aria-hidden="true" />
-    <div class="paper" :style="{ opacity: 1 - exit }">
+    <div class="paper">
       <header>
         <Brand /><button :aria-pressed="sound" @click="audio">
           {{ sound ? '♫ 声音开' : '♫ 声音关' }}</button
         ><button @click="emit('skip')">跳过开场 →</button>
       </header>
-      <section>
+      <section :style="{ opacity: Math.max(0, 1 - exit * 4) }">
         <p>金融数据可视化　 /　 前端实验室</p>
         <h1>从一笔，到一幅图。</h1>
       </section>
       <div
         class="track"
+        :style="{ opacity: Math.max(0, 1 - exit * 2.8) }"
         @pointerdown="grab"
         @pointerup="release"
         @pointercancel="cancel"
@@ -153,7 +158,7 @@ function audio() {
         <button @click="run">
           {{ playing ? '暂停描线' : progress === 1 ? '进入序章 →' : '自动描线　↗' }}
         </button>
-        <p class="hint">向右拖动笔尖，连起七天的数据</p>
+        <p class="hint" v-if="!progress && !playing">向右拖动笔尖，连起七天的数据</p>
       </footer>
     </div>
   </main>
@@ -297,6 +302,11 @@ footer button {
   footer {
     gap: 14px;
     font-size: 14px;
+  }
+  footer p {
+    background: #081532b8;
+    padding: 5px 9px;
+    border-radius: 8px;
   }
   .hint {
     bottom: 64px;

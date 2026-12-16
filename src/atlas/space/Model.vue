@@ -102,6 +102,7 @@ defineExpose({ reset })
     <span class="tip" v-if="hover >= 0 || expanded">{{
       hover >= 10 ? '上下拖动 · ' + data.values[hover - 10] : data.tags[hover] || '拖动旋转 · 点选聚焦'
     }}</span>
+    <span v-if="!lost" class="loading">正在装配模型…</span>
     <canvas
       v-if="!lost"
       ref="canvas"
@@ -195,6 +196,16 @@ button:hover,
 .flat span {
   width: 100%;
   text-align: center;
+}
+.loading {
+  position: absolute;
+  inset: 0 0 44px;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.06em;
+}
+.specimen:has(canvas[data-ready]) .loading {
+  display: none;
 }
 .specimen {
   background: linear-gradient(#314c97 50%, #223579 79%, #101f50);
