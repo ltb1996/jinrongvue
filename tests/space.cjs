@@ -181,7 +181,30 @@ async function audit(browser) {
 async function fallback() {
   const b = await chromium.launch({ ...opts, args: ['--disable-webgl'] })
   try {
-    const p = await b.newPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'reduce' })
+    const p = await b.newPage({
+      viewport: { width: 375, height: 667 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    })
+    await p.goto(base + '/#/login?replay=1')
+    await p.locator('.opening .surface[data-ready="2d"]').waitFor()
+    const client = await p.context().newCDPSession(p)
+    const touch = async (type, i = 0) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd' || type === 'touchCancel'
+            ? []
+            : [{ x: 188 + 103 * Math.sin(i), y: 306 + 102 * Math.cos(i) }],
+      })
+    await touch('touchStart')
+    for (let i = 1; i <= 16; i++) await touch('touchMove', i * 0.39)
+    await touch('touchCancel')
+    assert.match(p.url(), /login/)
+    await touch('touchStart')
+    for (let i = 1; i <= 48; i++) await touch('touchMove', Math.PI * 2 * (i / 48) ** 1.8)
+    await touch('touchEnd')
+    await p.waitForURL(/projectindex/)
     await p.goto(base + '/#/lab/3?step=2')
     await p.locator('.flat button').last().click()
     await p.locator('.actions').getByText('量程 600', { exact: true }).click()

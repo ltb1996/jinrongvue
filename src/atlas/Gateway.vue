@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
+import { useRoute } from 'vue-router'
 import Prelude from './space/Prelude.vue'
 import Brand from './Brand.vue'
 import Intaglio from './Intaglio.vue'
 const props = defineProps<{ register?: boolean }>()
-const showInk = shallowRef(false)
+const route = useRoute()
+const showInk = shallowRef(!props.register)
 try {
-  showInk.value = !props.register && !localStorage.getItem('usy-ink')
+  showInk.value = !props.register && (route.query.replay === '1' || !localStorage.getItem('usy-frost'))
 } catch {}
 function skip() {
   showInk.value = false
   try {
-    localStorage.setItem('usy-ink', '1')
+    localStorage.setItem('usy-frost', '1')
   } catch {}
 }
 const movie = shallowRef<HTMLDialogElement>()

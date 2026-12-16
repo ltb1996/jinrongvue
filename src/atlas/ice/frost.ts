@@ -46,15 +46,19 @@ uniform float contact, reveal;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){
  vec2 uv=coord();
+ vec2 web=texture2D(relief,uv*5.2).xy-.5;
+ vec2 veins=texture2D(relief,uv.yx*1.78+.2).xy-.5;
+ uv+=web*.017+veins*.037;
  vec2 n=texture2D(relief,uv).xy-.5;
  float grain=hash(gl_FragCoord.xy)-.5;
  float frost=texture2D(rough,uv).r;
  float tree=texture2D(branches,uv*1.83).r;
  float rock=texture2D(ice,uv+n*.013).g;
  float fissure=texture2D(ice,uv.yx*.81+.18).g;
- float depth=rock*.44+fissure*.25+texture2D(ice,uv*2.15+n*.07).g*.31;
+ float depth=rock*.34+fissure*.27+texture2D(ice,uv*2.15+n*.07).g*.28+texture2D(ice,uv*5.6).g*.11;
+ float stress=length(veins+web*.46)*.84+max(0.,fissure-.65);
  vec2 jitter=vec2(texture2D(rough,uv*1.88).r,texture2D(rough,uv.yx*2.2).r)-.5;
- vec2 offset=n*.054+(jitter+grain*.099)*.021;
+ vec2 offset=n*.035+veins*.014+web*.007+(jitter+grain*.065)*.015;
  vec2 history=texture2D(field,v+offset/scale).rg;
  float edge=history.x-.295+.13*(depth-.45)-tree*.14;
  float dist=length((v-seed)*scale);
@@ -63,22 +67,24 @@ void main(){
  float rim=(1.-smoothstep(.0,.221,abs(edge)))*smoothstep(.02,.25,history.x+history.y*.45);
  float surge=1.-smoothstep(.0,.105,abs(wave));
  float touch=length((v-tip)*scale);
- float push=contact*(1.-smoothstep(.01,.064,touch));
+ float push=contact*(1.-smoothstep(.023,.058,touch));
  float low=1.-v.y;
- vec3 lake=mix(vec3(.105,.245,.218),vec3(.37,.775,.68),low);
- vec3 fog=mix(vec3(.53,.595,.578),vec3(.83,.964,.95),low);
+ vec3 lake=mix(vec3(.105,.235,.192),vec3(.39,.826,.713),low);
+ vec3 fog=mix(vec3(.545,.58,.55),vec3(.82,.915,.9),low);
  float thickness=clamp(.32+depth*.41+frost*.17+tree*.099,.13,.94);
- vec3 color=mix(lake,fog,thickness)+vec3(.21,.21,.20)*(depth-.52)+n.x*.2+grain*.057;
- vec2 handUV=v+(offset*(2.35+.58*frost)+n*.025)*(1.-clear)/scale;
+ vec3 color=mix(lake,fog,thickness)+vec3(.31,.31,.305)*(depth-.54)+n.x*.26+grain*.089+(stress-.055)*.31;
+ vec2 handUV=v+(offset*(3.+1.3*frost)+n*.044+veins*.051+web*.018)*(1.-clear)/scale;
  vec4 hand=texture2D(subject,handUV);
- color=mix(color,lake+vec3(.05,.035,.01),clear);
+ color=mix(color,lake+vec3(.058,.049,.035)+grain*.042,clear);
  float bodyDepth=length((v-tip)*scale);
- float translucence=1.-.62*smoothstep(.41,.75,bodyDepth);
- float alpha=(.60+.34*clear)*translucence;
+ float translucence=1.-.92*smoothstep(.39,.7,bodyDepth);
+ float alpha=(.65+.24*clear)*translucence;
  color=color*(1.-hand.a*alpha)+hand.rgb*alpha;
  color=mix(color,vec3(.4,.69,.9),smoothstep(.22,.55,bodyDepth)*hand.a*.28);
+ float contour=length(vec2(dFdx(hand.g),dFdy(hand.g)));
+ color+=clamp(contour-.058,0.,.45)*.33*translucence*(1.-clear)+hand.a*(depth-.51)*.26;
  color+=rim*vec3(.96,.88,.81)*(1.-reveal)*(.58+history.y*.42);
- color=mix(color,vec3(.98,1.,.97),push*.95);
+ color=mix(color,vec3(.98,1.,.97),smoothstep(.16,.63,push));
  color+=surge*.22;
  gl_FragColor=vec4(color,1.-smoothstep(.0,.19,wave));
 }`
@@ -185,6 +191,8 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
     held = false,
     alive = true,
     lastDraw = -1e5,
+    cooledAt = 0,
+    dirty = false,
     active = 0,
     rate = 1
   let aim = { x: 0.475, y: 0.525 },
@@ -230,7 +238,7 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
       ((aim.x - 0.5) * 1.55 + Math.min(0.35, Math.max(-0.35, (was - x) * 7)) * 1.8 - roll) *
       (1 - Math.exp(-8 * dt))
     model.pose(press, roll, low ? 0 : t * 0.001)
-    const k = unit * (0.099 + 0.009 * press)
+    const k = unit * (0.095 + 0.006 * press)
     model.hand.scale.setScalar(k)
     model.hand.position.set((x - 0.5) * width, (0.5 - y) * height - k * 0.39 * (1 - press), 0)
     renderer.setRenderTarget(subject)
@@ -239,11 +247,20 @@ export function frost(canvas: HTMLCanvasElement, fail: () => void) {
     shaders.tip.value.set(aim.x, 1 - aim.y)
     if (held && !queue.length) queue.push({ a: aim, b: aim, r: 0.064 })
     if (held) lastDraw = t
-    if (queue.length || t - lastDraw < 9500) {
+    // RGBA8 rounds tiny decrements to zero at high refresh rates. Accumulate
+    // elapsed time across frames, applying it only once for coalesced input.
+    if (queue.length) dirty = true
+    if (dirty && !queue.length && t - lastDraw >= 9500) {
+      renderer.setRenderTarget(prev)
+      renderer.clear()
+      dirty = false
+    }
+    if (dirty && (queue.length || t - cooledAt >= 25)) {
       do {
         const batch = queue.splice(0, 12)
         shaders.count.value = batch.length
-        shaders.dt.value = dt
+        shaders.dt.value = t - cooledAt >= 25 ? Math.min(10, (t - cooledAt) * 0.001) : 0
+        if (shaders.dt.value) cooledAt = t
         batch.forEach(({ a, b, r }, i) => {
           shaders.stroke.value[i].set(a.x, 1 - a.y, b.x, 1 - b.y)
           shaders.radii.value[i] = r

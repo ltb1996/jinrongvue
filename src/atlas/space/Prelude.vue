@@ -2,12 +2,14 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { chime } from './ink'
+import { trace } from '../ice/trace'
 import { loop } from '../ice/loop'
 import type { Point } from '../ice/frost'
 import Brand from '../Brand.vue'
 defineEmits<{ skip: [] }>()
 const router = useRouter(),
   canvas = ref<HTMLCanvasElement>(),
+  paper = ref<HTMLCanvasElement>(),
   sound = ref(false),
   flight = ref(false),
   drawing = ref(false),
@@ -26,7 +28,7 @@ function audio() {
 }
 function lost() {
   engine?.destroy()
-  engine = undefined
+  engine = paper.value ? trace(paper.value) : undefined
   fallback.value = true
 }
 onMounted(async () => {
@@ -64,7 +66,7 @@ function grab(e: PointerEvent) {
   path = []
   drawing.value = true
   previous = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
-  canvas.value?.setPointerCapture(down)
+  ;(e.currentTarget as HTMLCanvasElement).setPointerCapture(down)
   move(e)
 }
 function release(e: PointerEvent) {
@@ -73,11 +75,12 @@ function release(e: PointerEvent) {
   down = -1
   engine?.move(previous, false, 0)
   const seed = loop(path, innerWidth, innerHeight)
+  path = []
   if (e.type === 'pointerup' && seed) reveal(seed)
 }
 function enter() {
   try {
-    localStorage.setItem('usy-ink', '1')
+    localStorage.setItem('usy-frost', '1')
   } catch {}
   void router.replace('/projectindex')
 }
@@ -113,9 +116,10 @@ function reveal(p: Point) {
       @lostpointercapture="release"
       @pointercancel="release"
     />
+    <canvas v-show="fallback" class="surface" ref="paper" aria-hidden="true" />
     <div class="hint" :class="{ hidden: drawing || flight }">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="57" stroke="#ffffff55" fill="none" />
+        <circle cx="60" cy="60" r="57" stroke="#ffffff19" fill="none" />
         <circle
           class="trail"
           cx="60"
@@ -123,8 +127,8 @@ function reveal(p: Point) {
           r="57"
           stroke="white"
           stroke-linecap="round"
-          stroke-width="2"
-          stroke-dasharray="58 300"
+          stroke-width="2.4"
+          stroke-dasharray="32 326"
           fill="none"
         />
       </svg>
@@ -156,6 +160,11 @@ canvas {
   height: 100%;
   touch-action: none;
   cursor: crosshair;
+}
+.surface {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
 }
 .fallback {
   background:
@@ -210,7 +219,7 @@ footer button {
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: min(38svh, 55vw);
+  width: min(36svh, 55vw);
   aspect-ratio: 1;
   pointer-events: none;
   transition: opacity 0.35s;

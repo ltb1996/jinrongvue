@@ -227,7 +227,7 @@ main[tabindex='-1']:focus {
 .theatre .screen,
 .workspace .result,
 .board .traffic,
-.opening canvas {
+.opening canvas:first-child {
   view-transition-name: artifact;
 }
 ::view-transition-group(artifact) {

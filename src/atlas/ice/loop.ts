@@ -1,7 +1,17 @@
 import type { Point } from './frost'
 // Compare turns about the sampled centre, independent of direction and pointer speed.
-export function loop(path: Point[], w: number, h: number) {
-  if (path.length < 9) return
+export function loop(input: Point[], w: number, h: number) {
+  if (input.length < 9) return
+  // Sample at equal distances so a slow arc cannot pull the centre off axis.
+  const path = [input[0]]
+  for (let i = 1; i < input.length; i++) {
+    const a = input[i - 1],
+      b = input[i]
+    const d = Math.hypot((b.x - a.x) * w, (b.y - a.y) * h)
+    const n = Math.max(1, Math.round(d / 4))
+    for (let j = 1; j <= n; j++)
+      path.push({ x: a.x + ((b.x - a.x) * j) / n, y: a.y + ((b.y - a.y) * j) / n })
+  }
   let x = 0,
     y = 0
   for (const p of path) {

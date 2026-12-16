@@ -10,12 +10,14 @@ export function palm() {
     fragmentShader: `varying vec3 n; varying vec3 pos;
  void main(){
  vec3 N=normalize(n);
- float light=clamp(dot(N,normalize(vec3(.63,.74,.34)))*.68+.48,0.,1.);
+ float light=clamp(dot(N,normalize(vec3(.76,.55,.31)))*.68+.48,0.,1.);
  float rim=pow(1.-abs(N.z),2.);
- vec3 c=mix(vec3(.045,.245,.205),vec3(.25,.795,.36),smoothstep(.02,.68,light));
- c=mix(c,vec3(.824,.97,.398),pow(light,4.));
+ vec3 c=mix(vec3(.035,.192,.178),vec3(.185,.645,.326),smoothstep(.02,.68,light));
+ c=mix(c,vec3(.824,.97,.398),pow(light,5.));
  c+=pow(max(0.,dot(N,normalize(vec3(.61,.27,.75)))),24.)*.23;
- c=mix(c,vec3(.32,.75,.98),clamp(-N.y*.6+rim*.83,0.,1.));
+ c=mix(c,vec3(.32,.75,.98),clamp(-N.y*.47+rim*.88,0.,1.));
+ c*=.825+.17*smoothstep(-.38,.56,pos.z);
+ c+=vec3(.11,.13,.2)*rim;
  gl_FragColor=vec4(c,1.);}`,
     side: T.DoubleSide,
   })
