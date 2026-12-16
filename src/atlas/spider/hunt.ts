@@ -142,7 +142,8 @@ export function hunt(
     station = v(),
     facing = 0,
     crouch = 0,
-    gaze = 0
+    gaze = 0,
+    cycle = 0
   const pointer = v()
   let attentive = false
   function notice(e: PointerEvent) {
@@ -205,7 +206,8 @@ export function hunt(
     pending = []
     onRows?.([])
     if (patrol) {
-      pending = stops(all, rigSize() * 140)
+      const span = Math.min(rigSize() * 0.9, h / (window.innerWidth <= 880 ? 328 : 164))
+      pending = stops(all, span * 151)
       nextStop()
     } else batch = all
     routes()
@@ -363,10 +365,11 @@ export function hunt(
     angle += turn * (1 - Math.exp(-dt * 6))
     const stride = velocity.length()
     const range = drift.length()
-    const accel = drift.multiplyScalar(8.6).clampLength(0, 390 * k)
+    const accel = drift.multiplyScalar(8.6).clampLength(0, k * (265 - 65 * Math.min(1, Math.abs(turn))))
     velocity.lerp(accel, 1 - Math.exp(-dt * 12))
     body.position.addScaledVector(velocity, dt)
-    const gait = Math.sin(time * 19)
+    cycle += dt * (5.4 + 2.7 * Math.min(1, stride / (k * 220)))
+    const gait = Math.sin(cycle * Math.PI)
     const grip = phase === 2 || phase === 8
     crouch += ((grip ? 1 : 0) - crouch) * (1 - Math.exp(-dt * (grip ? 12 : 7)))
     const look =
@@ -428,7 +431,7 @@ export function hunt(
         b = batch[index]
       const reach =
         b && ((phase === 2 && elapsed >= index * 0.092) || (phase === 3 && elapsed < index * 0.043))
-      const permit = (Math.floor(time * 6) + (i % 4) + (i >= 4 ? 1 : 0)) % 2 === 0
+      const permit = (Math.floor(cycle) + (i % 4) + (i >= 4 ? 1 : 0)) % 2 === 0
       if (phase === 8 && point && i === 1) return foot.step(dt, point, 12, true, velocity, k)
       return foot.step(dt, reach ? b.at : undefined, reach ? index : -1, permit, velocity, k)
     })

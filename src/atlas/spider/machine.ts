@@ -288,33 +288,52 @@ export function machine(stage: T.Scene) {
         pos.copy(dest)
         planted = true
       }
+      // An unloading leg must start swinging before the hip passes it.
+      // Predict travel to the next half-step and give the opposite diagonal priority.
+      const speed = velocity.length() / k
+      const lead = 0.056 + 0.018 * Math.min(1, speed / 185)
+      const unload = !target && h.clone().addScaledVector(velocity, lead).distanceTo(pos) > k * 78
       if (
         t >= 1 &&
         (lock !== key ||
           (target && pos.distanceTo(dest) > 1) ||
+          unload ||
           (permit && pos.distanceTo(dest) > k * 8))
       ) {
         from.copy(pos)
         to.copy(dest)
-        if (!target) to.addScaledVector(velocity, 0.057)
+        if (!target) to.addScaledVector(velocity, lead)
         t = 0
         lock = key
       }
       if (t < 1) {
-        t = Math.min(1, t + dt / (target ? 0.29 : 0.157))
+        // Change the landing prediction until the leg starts descending.
+        if (!target && lock === -1 && t < 0.53)
+          to.lerp(dest.clone().addScaledVector(velocity, lead), 1 - Math.exp(-dt * 15))
+        const swing = T.MathUtils.lerp(0.157, 0.109, Math.min(1, speed / 225))
+        t = Math.min(1, t + dt / (lock !== -1 ? 0.29 : swing))
         pos.lerpVectors(from, to, t * t * (3 - 2 * t))
         pos.z += k * (target ? 19 : 13) * Math.sin(Math.PI * Math.pow(t, 0.82))
       }
+      // On a sudden reversal or resize fold in the free claw, never scale
+      // a rigid spar to bridge the old screen position.
+      if (!target || t < 1 || lock !== key) {
+        const planar = pos
+          .clone()
+          .sub(h)
+          .setZ(0)
+          .clampLength(0, 85 * k)
+        pos.x = h.x + planar.x
+        pos.y = h.y + planar.y
+      }
       const hit = !!target && t === 1 && pos.distanceTo(dest) < 1
       grab += ((hit ? 1 : 0) - grab) * (1 - Math.exp(-24 * dt))
-      const toward = h.clone().sub(pos).normalize()
-      const a = pos
-        .clone()
-        .addScaledVector(toward, 10 * k)
-        .addScaledVector(up, 5 * k)
       const pole = v(s * 0.63, [0.6, 0.26, -0.21, -0.58][j], 1.5).applyQuaternion(body.quaternion)
-      const reach = Math.max(1, h.distanceTo(a) / (82 * k))
-      const joint = knee(h, a, k * 36 * reach, k * 48 * reach, pole)
+      // First solve the ankle on the sphere about the claw. This lets the
+      // tarsus fold upward, even when the foot passes directly under the hip.
+      const radius = T.MathUtils.clamp(h.distanceTo(pos) - 10 * k, 12.5 * k, 82 * k)
+      const a = knee(h, pos, radius, 12.5 * k, up)
+      const joint = knee(h, a, k * 36, k * 48, pole)
       pivot.position.copy(joint)
       ankle.position.copy(a)
       span(upper, h, joint)
@@ -336,7 +355,7 @@ export function machine(stage: T.Scene) {
       })
       return { hit, pos, key, moving: t < 1 }
     }
-    return { step, rest }
+    return { step, rest, upper, lower, pad }
   })
   stage.traverse((obj) => {
     if (obj instanceof T.Mesh) {
