@@ -66,7 +66,7 @@ async function audit(browser) {
   assert.match(p.url(), /login/)
   await p.mouse.up()
   await p.waitForURL(/projectindex/)
-  await p.locator('.expedition').waitFor()
+  await p.locator('.story canvas[data-ready], .story .plan').waitFor()
   assert(tones >= 6, 'sound should follow gesture')
   for (const n of [3, 0, 2, 1]) await p.locator('.chapters button').nth(n).click()
   await p.waitForURL(/chapter=2/)

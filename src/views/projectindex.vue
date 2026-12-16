@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, shallowRef, onMounted, onBeforeUnmount } from 'vue'
+import { computed, watch, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { lesson } from '../atlas/folio'
 import Mast from '../atlas/Mast.vue'
 import Plate from '../atlas/ChapterPlate.vue'
 import { chapters } from '../atlas/chapters'
 const route = useRoute(),
   router = useRouter()
 const page = shallowRef(0),
-  zoom = shallowRef(false)
+  options = shallowRef([false, false, false, false])
 const index = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.chapter))))
 const item = computed(() => chapters[index.value])
 const current = computed(() => item.value.pages[page.value])
@@ -43,7 +44,6 @@ function finish(e: TouchEvent) {
 function go(i: number) {
   if (i < 0 || i >= chapters.length) return
   page.value = 0
-  zoom.value = false
   router.replace({ query: { chapter: i + 1 } })
 }
 function read() {
@@ -56,33 +56,131 @@ function turn(delta: number) {
   if (Math.floor(n / 2) !== index.value) go(Math.floor(n / 2))
   page.value = n % 2
 }
+
+const mode = computed(() => lesson(index.value, options.value[index.value]))
+const canvas = shallowRef<HTMLCanvasElement>(),
+  flat = shallowRef(false)
+let engine: ReturnType<typeof import('../atlas/space/folds').folds> | undefined
+function flip() {
+  const next = options.value.slice()
+  next[index.value] = !next[index.value]
+  options.value = next
+}
+function loss() {
+  flat.value = true
+  engine?.destroy()
+  engine = undefined
+}
+onMounted(async () => {
+  try {
+    const { folds } = await import('../atlas/space/folds')
+    if (canvas.value) {
+      engine = folds(canvas.value, loss)
+      engine.change(mode.value)
+    }
+  } catch {
+    loss()
+  }
+})
+watch(mode, (m) => engine?.change(m))
+onBeforeUnmount(() => engine?.destroy())
 </script>
 <template>
-  <main class="story" :class="['scene' + index, { zoom }]">
-    <Transition name="shift"
-      ><div
-        class="expedition"
-        :key="item.photo"
-        :style="{ backgroundImage: 'url(./polar/' + item.photo + '.webp)' }"
-      ></div
-    ></Transition>
+  <main class="story" :class="'scene' + index">
     <Mast />
     <div class="stage">
-      <section aria-live="polite">
-        <div :key="index" class="copy">
-          <p class="number">0{{ index + 1 }}　 /　{{ item.name }}</p>
+      <section>
+        <div class="copy" :key="index">
+          <p class="number">0{{ index + 1 }}　/　{{ item.name }}</p>
           <h1>{{ item.title[0] }}<br />{{ item.title[1] }}</h1>
           <p class="intro">{{ item.intro }}</p>
         </div>
-        <div class="row">
-          <button class="cta" @click="read">阅读全文 ＋</button>
-          <RouterLink class="rim" to="/knowledge">探索五项技术</RouterLink>
+        <div class="interact">
+          <div class="stat" aria-live="polite" aria-atomic="true">
+            <p>{{ mode.labels[0] }}</p>
+            <strong :key="mode.labels[1]">{{ mode.labels[1] }}</strong>
+            <span>{{ mode.labels[2] }}</span>
+          </div>
+          <button @click="flip"><i aria-hidden="true">↻</i>{{ mode.labels[3] }}</button>
+        </div>
+        <div class="more">
+          <button @click="read">阅读全文 ＋</button>
+          <RouterLink to="/knowledge">探索五项技术</RouterLink>
         </div>
       </section>
-      <button class="loupe" @click="zoom = !zoom" :aria-pressed="zoom">
-        <i aria-hidden="true">{{ zoom ? '−' : '＋' }}</i
-        >{{ item.place }}　{{ zoom ? '还原' : '近观' }}
-      </button>
+      <figure>
+        <canvas v-if="!flat" ref="canvas" :aria-label="mode.labels.join('，')" role="img" />
+        <svg v-else class="plan" viewBox="0 0 480 400" role="img" :aria-label="mode.labels.join('，')">
+          <g v-if="index === 0">
+            <rect
+              v-for="j in mode.balance"
+              x="235"
+              y="15"
+              width="12"
+              height="66"
+              fill="#797369"
+              :transform="'rotate(' + (j * 360) / mode.balance + ' 240 200)'"
+            />
+            <rect
+              v-for="j in mode.added"
+              x="234"
+              y="105"
+              width="12"
+              height="54"
+              fill="#e84216"
+              :transform="'rotate(' + (j * 360) / mode.added + ' 240 200)'"
+            />
+          </g>
+          <g v-if="index === 1" v-for="(v, j) in mode.zoom">
+            <rect
+              v-for="k in 100"
+              :x="64 + j * 192"
+              :y="370 - 3.4 * k"
+              width="160"
+              height="2.8"
+              :fill="k <= Math.round(v) ? '#e84216' : '#ccc7bd'"
+            />
+          </g>
+          <g v-if="index === 2" v-for="(v, j) in mode.connected">
+            <rect
+              v-for="k in 7"
+              :x="23 + 112 * (j % 4) + k"
+              :y="42 + 176 * Math.floor(j / 4) - k * 2"
+              width="89"
+              height="140"
+              :fill="v ? '#e84216' : '#403e3a'"
+              stroke="#f4f1e8"
+            />
+            <text
+              :x="72 + 112 * (j % 4)"
+              :y="104 + 176 * Math.floor(j / 4)"
+              fill="white"
+              text-anchor="middle"
+            >
+              {{ mode.names[j] }}
+            </text>
+          </g>
+          <g v-if="index === 3" v-for="(v, j) in mode.values">
+            <rect :x="12 + j * 78" y="22" height="2" width="64" fill="#25221f" />
+            <rect
+              :x="12 + j * 78"
+              :y="372 - (350 * v) / mode.scale"
+              width="64"
+              :height="(350 * v) / mode.scale"
+              :fill="j === 5 ? '#e84216' : '#797369'"
+            />
+          </g>
+        </svg>
+        <figcaption>
+          <span
+            v-for="(key, k) in mode.legend"
+            :class="{
+              red: index === 2 ? mode.connected[k] : index === 3 ? k === 5 : index === 1 || k === 0,
+            }"
+            >{{ key }}</span
+          >
+        </figcaption>
+      </figure>
     </div>
     <nav
       @keydown.left.prevent="go(index - 1)"
@@ -115,7 +213,6 @@ function turn(delta: number) {
       </div>
       <div class="row ends">
         <button class="rim" :disabled="index + page === 0" @click="turn(-1)">← 上一页</button>
-        <a class="sub" href="./polar/credits.txt" target="_blank" rel="noopener">摄影署名</a>
         <button class="cta" v-if="index * 2 + page < 7" @click="turn(1)">
           {{ page ? '下一章' : '下一页' }} →
         </button>
@@ -126,165 +223,234 @@ function turn(delta: number) {
 </template>
 <style scoped>
 .story {
-  isolation: isolate;
-  min-height: 100svh;
+  --tint: #bd3414;
+  --ink: #201e1b;
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  color: #f6faf9;
-  position: relative;
-  background: #0c2430;
-  overflow: clip;
-}
-.expedition,
-.story:after {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  content: '';
-}
-.expedition {
-  background-size: cover;
-  background-position: 50% 54%;
-  transition: transform 1.6s cubic-bezier(0.23, 0.7, 0.18, 1);
-  transform-origin: 72% 52%;
-}
-.scene1 .expedition {
-  background-position: center 67%;
-}
-.scene2 .expedition {
-  background-position: center 57%;
-  transform-origin: 64% 68%;
-}
-.scene3 .expedition {
-  background-position: center 22%;
-}
-.zoom .expedition {
-  transform: scale(1.65);
-}
-.story:after {
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #071b27dc, #0b243462 51%, transparent 78%),
-    linear-gradient(#081e2c80, transparent 26%, transparent 62%, #041724d9);
-}
-.shift-enter-active,
-.shift-leave-active {
-  transition:
-    opacity 0.86s,
-    transform 1.25s cubic-bezier(0.16, 0.72, 0.3, 1);
-}
-.shift-enter-from {
-  opacity: 0;
-  transform: scale(1.19) translateY(4%);
-}
-.shift-leave-to {
-  opacity: 0;
-  transform: scale(1.08) translateY(-3%);
+  min-height: 100svh;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 73% 43%, #fcfbf5 5%, #efece3 73%);
 }
 .stage {
-  display: flex;
-  justify-content: space-between;
-  padding: 3vh var(--edge);
+  display: grid;
+  grid-template-columns: 41% 59%;
   align-items: center;
+  padding: 1.5svh var(--edge);
+  gap: 0;
 }
 section {
-  max-width: min(48vw, 850px);
+  position: relative;
+  z-index: 1;
 }
 .number {
-  letter-spacing: 0.16em;
-  font-size: 15px;
-  color: #daefec;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #5c574c;
+  display: flex;
+  align-items: center;
 }
-.copy {
-  animation: rise 0.68s ease-out;
+.number:before {
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  background: #f24a1a;
+  border-radius: 50%;
+  margin-right: 0.9em;
+}
+.copy,
+.stat strong {
+  animation: rise 0.59s cubic-bezier(0.18, 0.76, 0.19, 1);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
 }
 h1 {
   font:
-    500 clamp(42px, 4.85vw, 106px) / 1.27 'Songti SC',
-    SimSun,
-    serif;
-  margin: 3vh 0;
-  letter-spacing: 0.02em;
+    700 min(5.34vw, 9svh, 107px) / 1.12 'Microsoft YaHei',
+    'PingFang SC',
+    sans-serif;
+  margin: 2.6svh 0;
+  letter-spacing: -0.075em;
+}
+h1 {
+  letter-spacing: -0.052em;
 }
 .intro {
-  font-size: clamp(16px, 1.23vw, 23px);
-  line-height: 1.93;
-  max-width: 24em;
-  color: #e2ecee;
+  color: #524e46;
+  font-size: clamp(15px, 1.19vw, 23px);
+  line-height: 1.86;
+  max-width: 26em;
 }
-section .row {
-  margin-top: 4vh;
-}
-section :is(.cta, .rim) {
-  border-radius: 40px;
-  padding: 13px 24px;
-}
-section .cta {
-  background: #f4fbf9;
-  color: #0d3941;
-}
-.loupe {
-  align-self: flex-end;
+.interact {
+  margin-top: 3svh;
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  text-shadow: 0 2px 4px #092431;
-  margin-bottom: 18px;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: min(36vw, 540px);
+  border-top: 1px solid #32281738;
+  padding-top: 2.2svh;
 }
-.loupe i {
-  font-style: normal;
-  font-size: 23px;
-  border: 1px solid #fffd;
-  width: 40px;
-  line-height: 38px;
-  border-radius: 50%;
+.stat {
+  color: #5a544a;
+  font-size: clamp(12px, 0.94vw, 16px);
 }
-.chapters {
-  margin: 0 var(--edge) 4vh;
+.stat strong {
+  display: block;
+  color: var(--ink);
+  font:
+    520 clamp(28px, min(3.25vw, 6vh), 70px) / 1.28 'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.046em;
+  margin: 0.25rem 0;
+}
+.scene1 .stat strong {
+  font-size: clamp(18px, 1.7vw, 35px);
+}
+.scene3 .stat strong {
+  font-size: clamp(23px, 2.35vw, 43px);
+}
+.interact button {
   display: flex;
-  gap: 1.6vw;
+  align-items: center;
+  flex: none;
+  gap: 0.58em;
+  padding: 0.8em 1.28em;
+  background: #24211e;
+  color: white;
+  font-size: clamp(14px, 1vw, 20px);
+  border-radius: 99px;
 }
-.chapters button {
-  flex: 1;
-  border-top: 1px solid #ffffff63;
-  padding: 20px 0;
-  text-align: left;
-  color: #d2dee6;
+.interact button i {
+  font: 24px/1 Arial;
+  transition: transform 0.6s ease;
+}
+.interact button:hover {
+  background: #ab3214;
+}
+.interact button:hover i {
+  transform: rotate(205deg);
+}
+.more {
+  display: flex;
+  gap: 1.8em;
+  font-size: 14px;
+  margin-top: 3svh;
+}
+.more a,
+.more button {
+  padding: 7px 0;
+  text-underline-offset: 0.42em;
+  text-decoration: underline;
+  text-decoration-color: #6d685d84;
+}
+.more a:after {
+  content: ' ↗';
+}
+.more a:hover,
+.more button:hover {
+  color: var(--tint);
+}
+figure {
   position: relative;
-  letter-spacing: 0.07em;
+  isolation: isolate;
+  align-self: stretch;
+  min-height: 300px;
+  display: flex;
+  justify-content: center;
 }
-.chapters button:before {
+figure:before {
   content: '';
   position: absolute;
-  inset: -1px 0 auto;
-  background: white;
-  height: 2px;
-  transform-origin: left;
-  transform: scaleX(0);
-  transition: transform 0.55s;
+  inset: 84% 16% 6%;
+  background: radial-gradient(ellipse, #5e331939, transparent 68%);
+  filter: blur(9px);
+  z-index: -1;
 }
-.chapters button[aria-pressed='true']:before,
-.chapters button:hover:before {
-  transform: scaleX(1);
+figure canvas,
+.plan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 38px);
+  touch-action: pan-y;
+}
+figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  align-self: flex-end;
+  gap: 0.8vw;
+  min-width: 58%;
+  font-size: clamp(12px, 1.03vw, 19px);
+  line-height: 36px;
+  color: #49453f;
+}
+figcaption span {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.54em;
+}
+figcaption span:before {
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  background: #a7a091;
+}
+figcaption .red:before {
+  background: #ed4114;
+}
+.scene2 figcaption span:not(.red):before {
+  background: #332f2a;
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 var(--edge) 1.3svh;
+  border-top: 1px solid #32281738;
+}
+.chapters button {
+  position: relative;
+  min-height: 9svh;
+  text-align: left;
+  letter-spacing: 0.11em;
+  color: #595349;
+}
+.chapters b {
+  font:
+    14px Consolas,
+    monospace;
+  margin-right: 1.35em;
+}
+.chapters button:after {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto 0;
+  background: var(--tint);
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.17, 0.9, 0.22, 1);
 }
 .chapters button[aria-pressed='true'] {
-  color: white;
+  font-weight: 700;
+  color: var(--ink);
 }
-b {
-  margin-right: 1.3em;
-  font: italic 20px Georgia;
+.chapters button[aria-pressed='true'] b,
+.chapters button:hover {
+  color: var(--tint);
+}
+.chapters button[aria-pressed='true']:after {
+  transform: scaleX(1);
 }
 dialog {
   max-width: min(94vw, 1000px);
-  --blue: #175950;
+  --blue: #31312d;
   color: #122c34;
   border-radius: 6px;
 }
@@ -303,56 +469,124 @@ h3 {
   margin-bottom: 1em;
 }
 .task {
-  color: #17685d;
+  color: #ae3313;
   margin-top: 1.3em;
   font-weight: 600;
 }
-@media (max-width: 800px) {
+
+@media (max-width: 1050px) {
+  .interact {
+    display: grid;
+    justify-content: initial;
+  }
+  .interact button {
+    justify-self: start;
+  }
+  figcaption {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0 12px;
+    line-height: 22px;
+  }
+}
+@media (max-width: 880px) and (orientation: portrait), (max-width: 740px) {
   .stage {
+    display: flex;
     flex-direction: column-reverse;
-    justify-content: center;
-    align-items: start;
-    gap: 3vh;
-    padding-block: 2vh;
-  }
-  .story:after {
-    background: linear-gradient(#091e3099, transparent 25%, #071b27b9 45%, #091d2afc);
-  }
-  .expedition {
-    bottom: 28%;
-    background-position: 62% 63%;
+    padding-block: 1svh;
+    gap: 1.6svh;
+    align-items: stretch;
   }
   section {
-    max-width: none;
+    width: 100%;
+    margin: auto;
+    max-width: 620px;
   }
-  .loupe {
-    margin: 11vh 0 0;
+  figure {
+    flex: 1;
+    min-height: 21svh;
+  }
+  figure:before {
+    bottom: 10%;
+  }
+  figcaption {
+    line-height: 19px;
+    min-width: 0;
+    gap: 1.6vw;
     font-size: 12px;
   }
+  .scene2 figcaption span:before,
+  .scene3 figcaption span:before {
+    display: none;
+  }
+  figcaption .red {
+    color: var(--tint);
+  }
+  .scene2 figcaption .red {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  figure canvas,
+  .plan {
+    height: calc(100% - 22px);
+  }
+  .number {
+    display: none;
+  }
   h1 {
-    font-size: clamp(29px, 6.4vw, 48px);
-    margin: 1.5vh 0;
+    font-size: clamp(23px, 6.4vw, 43px);
+    margin: 0 0 1svh;
+    line-height: 1.2;
+  }
+  h1 br {
+    display: none;
   }
   .intro {
-    font-size: 15px;
-    line-height: 1.72;
-    max-width: 34em;
+    max-width: none;
+    font-size: clamp(14px, 2.15vw, 17px);
+    line-height: 1.65;
   }
-  section .row {
-    margin-top: 2.5vh;
+  .interact {
+    display: flex;
+    margin-top: 1.55svh;
+    padding-top: 1.6svh;
+    max-width: none;
   }
-  section :is(.cta, .rim) {
-    padding: 8px 15px;
+  .interact button {
+    font-size: 13px;
+    padding: 0.8em 0.92em;
+  }
+  .interact button i {
+    font-size: 20px;
+  }
+  .stat strong {
+    font-size: 26px;
+    margin: 0;
+  }
+  .scene1 .stat strong {
+    font-size: clamp(15px, 4.4vw, 23px);
+  }
+  .scene3 .stat strong {
+    font-size: 20px;
+  }
+  .more {
+    margin-top: 0.7svh;
+    font-size: 13px;
   }
   .chapters {
-    margin-bottom: 1vh;
+    margin-bottom: 0;
   }
   .chapters button {
     font-size: 13px;
-    padding: 10px 0;
+    letter-spacing: 0.02em;
+    padding: 6px 0;
+    min-height: 7svh;
+    text-align: center;
   }
   .chapters b {
     display: block;
+    font-size: 12px;
+    margin: 0;
   }
   .spread {
     grid-template-columns: minmax(0, 1fr);
