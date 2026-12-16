@@ -53,12 +53,15 @@ function parse(buffer: ArrayBuffer) {
   if (!ws?.['!ref']) throw Error('首张表为空，请检查工作表顺序。')
   const range = XLSX.utils.decode_range(ws['!fullref'] || ws['!ref'])
   if (range.e.r > 10000 || range.e.c >= 100) throw Error('最多导入 10000 行数据、100 列。')
-  const cell = (r: number, c: number): XLSX.CellObject | undefined => ws[XLSX.utils.encode_cell({ r, c })]
+  const cell = (r: number, c: number): XLSX.CellObject | undefined =>
+    ws[XLSX.utils.encode_cell({ r, c })]
+  self.postMessage({ phase: 1 })
   const keys = Array.from({ length: range.e.c + 1 }, (_, c) => cell(0, c)?.v)
   const missing = headers.filter((k) => !keys.includes(k))
   if (missing.length) throw Error('首行缺少字段 ' + missing.join('、'))
   if (headers.some((h) => keys.indexOf(h) !== keys.lastIndexOf(h))) throw Error('首行有重复字段。')
   const indexes = headers.map((h) => keys.indexOf(h))
+  self.postMessage({ phase: 2 })
   const rows: RecordRow[] = []
   for (let i = 1; i <= range.e.r; i++) {
     if (keys.every((_, c) => cell(i, c)?.v == null && !cell(i, c)?.f)) continue

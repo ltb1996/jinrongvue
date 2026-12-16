@@ -105,7 +105,7 @@ export function hunt(
   function locateWord(el: HTMLElement) {
     const range = document.createRange()
     range.selectNodeContents(el)
-    const r = range.getClientRects()[0] || el.getBoundingClientRect()
+    const r = Array.from(range.getClientRects()).at(-1) || el.getBoundingClientRect()
     return v(r.right - bounds.left - 1, h - (r.top + r.bottom) * 0.5 + bounds.top)
   }
   const dock = frame.querySelector('.dock')!,
@@ -127,11 +127,13 @@ export function hunt(
   }
   function reset() {
     for (const { el, line, copy } of batch) {
-      el.classList.remove('caught');delete el.dataset.leg
+      el.classList.remove('caught')
+      delete el.dataset.leg
       line?.removeAttribute('d')
       if (copy) copy.style.opacity = '0'
     }
     batch = measure()
+    routes()
   }
   function setPhase(n: number) {
     elapsed = 0
@@ -155,6 +157,42 @@ export function hunt(
     revision = -1
     wake()
   }
+  function routes() {
+    const home = locate(dock),
+      port = locate(destination)
+    frame.querySelectorAll<SVGPathElement>('.route').forEach((line, i) => {
+      const at = batch[i]?.at
+      if (!at) return
+      const y = h - home.y + (i - (batch.length - 1) * 0.5) * 17
+      line.setAttribute(
+        'd',
+        'M' +
+          (at.x + 6) +
+          ',' +
+          (h - at.y) +
+          ' C' +
+          home.x +
+          ',' +
+          (h - at.y) +
+          ' ' +
+          home.x +
+          ',' +
+          y +
+          ' ' +
+          home.x +
+          ',' +
+          y +
+          ' S' +
+          (port.x - 30) +
+          ',' +
+          (h - port.y) +
+          ' ' +
+          port.x +
+          ',' +
+          (h - port.y),
+      )
+    })
+  }
   const observer = new ResizeObserver(resize)
   observer.observe(frame)
   function wake() {
@@ -173,10 +211,17 @@ export function hunt(
       setPhase(6)
     }
     const paused = state.paused || state.skip
+    if (!paused && phase === 6 && stamp - prev < 38) {
+      wake()
+      return
+    }
     const raw = Math.min(0.05, (stamp - prev) * 0.001 || 0.016)
     prev = stamp
     const dt = paused ? 0 : raw * state.speed
-    if (state.skip) {body.position.copy(locate(dock));velocity.set(0,0,0)}
+    if (state.skip) {
+      body.position.copy(locate(dock))
+      velocity.set(0, 0, 0)
+    }
     elapsed += dt
     time += dt
     const home = locate(dock),
@@ -235,11 +280,14 @@ export function hunt(
       return foot.step(dt, reach ? b.at : undefined, reach ? index : -1, permit, velocity, k)
     })
     if (phase === 2) {
+      for (const b of batch) b.at.copy(locateWord(b.el))
       for (const b of batch)
         if (results[b.leg]?.hit && !b.picked) {
           b.picked = true
           b.el.classList.add('caught')
           b.el.dataset.leg = String(b.leg + 1)
+          const tip = results[b.leg].pos
+          b.el.dataset.contact = [tip.x, h - tip.y].join(',')
         }
       if (batch.length && batch.every((b) => b.picked) && elapsed > 1.32) setPhase(3)
     }
@@ -278,7 +326,7 @@ export function hunt(
     key.target.position.copy(body.position)
     key.position.copy(body.position).add(v(-220, 340, 740))
     plane.position.set(w / 2, h / 2, -1)
-    canvas.style.visibility=state.skip?'hidden':'visible'
+    canvas.style.visibility = state.skip ? 'hidden' : 'visible'
     renderer.render(scene, camera)
     canvas.dataset.ready = 'true'
     if (!paused) wake()

@@ -178,6 +178,9 @@ const url = process.env.SITE || 'http://127.0.0.1:15482'
         }
       }
       await text('查看项目成果').click()
+      await p.locator('.spider .chart').waitFor()
+      await text('关闭蜘蛛').click()
+      await p.locator('[data-open=traffic]').click()
       await p.locator('[data-panel=traffic] svg').waitFor()
       await check('dashboard')
       await goto('teachvue/99')

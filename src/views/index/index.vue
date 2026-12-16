@@ -7,6 +7,10 @@ import CashLedger from '../../atlas/finance/CashLedger.vue'
 import Preferences from '../../atlas/finance/Preferences.vue'
 import Inspect from '../../atlas/finance/Inspect.vue'
 import { useSettingStore } from '@/stores/setting/setting'
+const Spider = defineAsyncComponent(() => import('../../atlas/spider/Spider.vue'))
+const exploring = shallowRef(true),
+  job = shallowRef({ panel: 3, row: 5 }),
+  focus = shallowRef<number>()
 const ImportSheet = defineAsyncComponent(() => import('../../atlas/finance/ImportSheet.vue'))
 const base = samples(),
   snapshot = shallowRef<Snapshot | null>(null)
@@ -18,6 +22,8 @@ watch(
   snapshot,
   () => {
     positions.balances = positions.cash = 0
+    focus.value = undefined
+    job.value = { panel: 0, row: 0 }
   },
   { flush: 'sync' },
 )
@@ -30,10 +36,36 @@ function adapt() {
 narrow.addEventListener('change', adapt)
 onBeforeUnmount(() => narrow.removeEventListener('change', adapt))
 const tab = shallowRef(0)
+function openTask(i: number, j = positions[panels.value[i].id] ?? 0) {
+  job.value = { panel: i, row: j }
+  exploring.value = true
+}
+function analyze(i: number, j: number) {
+  exploring.value = false
+  tab.value = i
+  focus.value = j
+  const id = panels.value[i].id
+  if (id === 'cash' || id === 'balances') positions[id] = j
+}
+function toggle() {
+  if (exploring.value) analyze(job.value.panel, job.value.row)
+  else openTask(tab.value, positions[panels.value[tab.value].id] ?? focus.value ?? 0)
+}
+function choose(i: number) {
+  if (exploring.value) openTask(i)
+  else {
+    tab.value = i
+    focus.value = undefined
+  }
+}
+function trace(p: Panel, i: number) {
+  inspect.value = undefined
+  openTask(panels.value.indexOf(p), i)
+}
 const group = (i: number) => (single.value ? i : Math.floor(i / 3))
 const page = computed(() => panels.value.filter((p, i) => group(i) === group(tab.value)))
 const selected = shallowRef(0)
-function view(p: Panel, i = positions[p.id] ?? 0) {
+function view(p: Panel, i = positions[p.id] ?? (panels.value[tab.value] === p ? focus.value : 0) ?? 0) {
   selected.value = i
   inspect.value = p
 }
@@ -44,7 +76,7 @@ function activate(s: Snapshot) {
 }
 </script>
 <template>
-  <section class="board" :class="{ compact: prefs.isScale }">
+  <section class="board" :class="{ compact: prefs.isScale, exploring }">
     <header class="row">
       <div>
         <h1>金融数据总览</h1>
@@ -60,20 +92,30 @@ function activate(s: Snapshot) {
         </p>
       </div>
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
-      <Preferences /><button class="cta" @click="showImport = true">导入 Excel ↑</button>
+      <button class="link switch" @click="toggle">{{ exploring ? '关闭蜘蛛' : '蜘蛛追踪' }}</button
+      ><Preferences /><button class="cta" @click="showImport = true">导入 Excel ↑</button>
     </header>
     <nav aria-label="八项指标">
       <button
         v-for="(p, i) in panels"
         :key="p.id"
-        :aria-pressed="group(i) === group(tab)"
+        :aria-pressed="exploring ? job.panel === i : group(i) === group(tab)"
         :data-open="p.id"
-        @click="tab = i"
+        @click="choose(i)"
       >
         {{ labels[i] }}
       </button>
     </nav>
-    <div class="grid" :class="{ single }">
+    <Spider
+      v-if="exploring"
+      :panels="panels"
+      :start="job.panel"
+      :row="job.row"
+      @sync="(panel, row) => (job = { panel, row })"
+      @inspect="view"
+      @analyse="analyze"
+    />
+    <div v-else class="grid" :class="{ single }">
       <article v-for="p in page" :key="p.id" :class="p.id" :data-panel="p.id">
         <div class="heading">
           <h2>{{ p.title }}</h2>
@@ -104,7 +146,12 @@ function activate(s: Snapshot) {
             </div>
           </button>
         </div>
-        <Plot v-else :panel="p" @select="view(p, $event)" />
+        <Plot
+          v-else
+          :panel="p"
+          :selected="panels[tab] === p ? focus : undefined"
+          @select="view(p, $event)"
+        />
         <div v-if="p.id === 'traffic'" class="peaks">
           <span v-for="(c, i) in p.columns" :key="c"
             >{{ c }} 峰值　<b>{{ Math.max(...p.points.map((pt) => pt.values[i])) }}</b></span
@@ -118,6 +165,7 @@ function activate(s: Snapshot) {
       :panel="inspect"
       :snapshot="snapshot"
       @close="inspect = undefined"
+      @trace="trace"
     />
     <ImportSheet v-if="showImport" @apply="activate" @close="showImport = false" />
   </section>
@@ -394,6 +442,80 @@ nav button:nth-child(6) {
   }
   .board {
     padding-block: 10px;
+  }
+}
+.exploring {
+  background: #09121b;
+  color: #ecf5f4;
+  min-height: calc(100svh - clamp(57px, 8.2svh, 78px));
+}
+.exploring header .sub,
+.exploring header > .link {
+  color: #a7bfc6;
+}
+.exploring nav button {
+  background: #152634;
+  color: #c3d8df;
+  border-radius: 3px;
+}
+.exploring nav button[aria-pressed='true'],
+.exploring header > .cta {
+  background: #aceada;
+  color: #13252a;
+}
+.exploring header {
+  margin-bottom: 1.6vh;
+}
+.exploring header :deep(dialog) {
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .exploring header {
+    gap: 7px;
+  }
+  .exploring header .cta {
+    min-height: 31px;
+    padding: 4px 9px;
+  }
+  .exploring header button {
+    font-size: 12px;
+  }
+  .exploring header .sub {
+    font-size: 11px;
+  }
+  .exploring nav {
+    margin-bottom: 6px;
+  }
+  .exploring h1 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .exploring {
+    padding: 7px 9px;
+  }
+}
+@media (max-width: 800px) {
+  .exploring header > .rim {
+    min-height: 32px;
+    padding: 5px 9px;
+  }
+  .exploring header {
+    margin-bottom: 6px;
+  }
+  .exploring nav {
+    gap: 3px;
+  }
+  .exploring nav button {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+  .exploring {
+    min-height: calc(100svh - 78px);
+  }
+}
+@media (max-width: 740px) and (max-height: 790px) {
+  .exploring {
+    min-height: calc(100svh - 46px);
   }
 }
 </style>

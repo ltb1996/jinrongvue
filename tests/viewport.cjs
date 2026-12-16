@@ -57,6 +57,9 @@ const sizes = [
       await route(name)
       await check(name)
     }
+    await p.getByText('关闭蜘蛛', { exact: true }).click()
+    await p.locator('[data-open=traffic]').click()
+    await check('precise')
     for (const name of ['clients', 'trades', 'loans', 'radar', 'products', 'balances', 'cash']) {
       await p.locator('[data-open=' + name + ']').click()
       await check(name)

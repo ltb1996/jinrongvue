@@ -6,7 +6,7 @@ import { headers } from './schema'
 import Plot from './Plot.vue'
 import Comparison from './Comparison.vue'
 const props = defineProps<{ panel: Panel; position: number; snapshot: Snapshot | null }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; trace: [panel: Panel, index: number] }>()
 const modal = shallowRef<HTMLDialogElement>(),
   index = shallowRef(props.position)
 const current = computed(() => props.panel.points[index.value])
@@ -46,6 +46,7 @@ onMounted(() => {
     </p>
     <p>{{ panel.detail }}</p>
     <div class="row tools">
+      <button class="link" @click="emit('trace', panel, index)">蜘蛛追踪此条</button>
       <button v-if="plotted" class="link" @click="showChart = !showChart">
         {{ showChart ? '只看表格' : '图表与表格' }}
       </button>
@@ -90,7 +91,9 @@ onMounted(() => {
                 :class="{ selected: r.line === current.line }"
               >
                 <td>
-                  <button :aria-label="'定位记录 ' + r.line" @click="move(i + offset)">{{ r.line }}</button>
+                  <button :aria-label="'定位记录 ' + r.line" @click="move(i + offset)">
+                    {{ r.line }}
+                  </button>
                 </td>
                 <td v-if="panel.id !== 'balances'">{{ r.key }}</td>
                 <td v-for="(v, j) in r.values" :key="j">{{ v }}</td>
@@ -101,7 +104,11 @@ onMounted(() => {
         <p v-if="panel.points.length > 50" class="row">
           <button class="link" :disabled="!offset" @click="move(offset - 50)">上页</button
           >{{ offset + 1 }} – {{ offset + visible.length
-          }}<button class="link" :disabled="offset + 50 >= panel.points.length" @click="move(offset + 50)">
+          }}<button
+            class="link"
+            :disabled="offset + 50 >= panel.points.length"
+            @click="move(offset + 50)"
+          >
             下页
           </button>
         </p>

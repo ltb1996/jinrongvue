@@ -80,7 +80,7 @@ const paths = [
             stroke-width="22"
             :stroke="i === 4 ? '#cb5128' : '#629b9f'"
           />
-          <text y="153" x="-12">{{ days[i] }}</text>
+          <text y="153" transform="translate(-12 0)">{{ days[i] }}</text>
         </g>
         <path
           :d="'M20 ' + (135 - (120 * 135) / (k ? 600 : 300)) + 'H306'"

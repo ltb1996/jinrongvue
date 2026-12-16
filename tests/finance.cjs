@@ -76,6 +76,7 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     const table = () => p.locator('dialog[open] tbody tr').allTextContents()
     await p.locator('.board').waitFor()
     assert.equal(await p.locator('[data-open]').count(), 8)
+    await click('关闭蜘蛛')
     const read = async (k) => {
       await open(k)
       const t = await table()
@@ -204,6 +205,7 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     ])
     await close()
     await p.setViewportSize({ width: 360, height: 800 })
+    await click('关闭蜘蛛')
     await open('cash')
     await shot('cash')
     await close()

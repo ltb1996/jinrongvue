@@ -3,6 +3,9 @@ import { onMounted, onBeforeUnmount, shallowRef } from 'vue'
 import { headers, type Snapshot } from './schema'
 import Parser from './sheet.worker?worker'
 const emit = defineEmits<{ close: []; apply: [snapshot: Snapshot] }>()
+const phase = shallowRef(0),
+  preview = shallowRef(0)
+const flow = ['读取首表', '检查表头', '校验各行', '等待应用']
 const modal = shallowRef<HTMLDialogElement>(),
   busy = shallowRef(false),
   error = shallowRef(''),
@@ -34,6 +37,7 @@ function drop(event: DragEvent) {
 }
 async function read(file: File) {
   stop()
+  phase.value = preview.value = 0
   error.value = ''
   ready.value = undefined
   const n = version
@@ -54,7 +58,12 @@ async function read(file: File) {
     worker.onerror = () => fail('解析器无法读取文件。请检查工作簿。')
     worker.onmessage = ({ data }) => {
       if (n !== version) return
+      if (data.phase) {
+        phase.value = data.phase
+        return
+      }
       if (data.error) return fail(data.error)
+      phase.value = 3
       ready.value = { file: file.name, sheet: data.sheet, rows: data.rows }
       stop()
     }
@@ -82,6 +91,13 @@ async function template() {
     <label @dragover.prevent @drop.prevent="drop"
       >拖入工作簿，或选择文件<input type="file" accept=".xlsx,.xls" @change="fileChanged"
     /></label>
+    <div v-if="busy || ready || error" class="flow">
+      <span
+        v-for="(text, i) in flow"
+        :class="{ done: i < phase, here: i === phase, errorAt: i === phase && error }"
+        >{{ text }}</span
+      >
+    </div>
     <p v-if="busy" role="status">
       正在核对日期、字段和数值… <button class="link" @click="stop">中止</button>
     </p>
@@ -90,24 +106,40 @@ async function template() {
       ><p role="status">
         {{ ready.file }} / {{ ready.sheet }} · {{ ready.rows.length }} 行通过核验，尚未应用。
       </p>
+      <div class="row pager">
+        <button class="link" aria-label="上一条预览" :disabled="preview === 0" @click="preview--">
+          ←
+        </button>
+        预览源行 {{ ready.rows[preview].line }}
+        <button
+          class="link"
+          aria-label="下一条预览"
+          :disabled="preview + 1 >= Math.min(ready.rows.length, 6)"
+          @click="preview++"
+        >
+          →
+        </button>
+      </div>
       <div tabindex="0" class="sample">
         <table>
           <thead>
             <tr>
-              <th>源行</th>
-              <th v-for="key in headers" :key="key">{{ key }}</th>
+              <th>表头</th>
+              <th>原值</th>
+              <th>目标面板</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in ready.rows.slice(0, 6)" :key="r.line">
-              <td>{{ r.line }}</td>
-              <td v-for="(v, i) in r.raw" :key="i">{{ v }}</td>
+            <tr v-for="(key, i) in headers" :key="key">
+              <td>{{ key }}</td>
+              <td>{{ ready.rows[preview].raw[i] }}</td>
+              <td>{{ i === 0 ? '流量、经营' : i < 3 ? '流量' : i < 6 ? '余额' : '经营' }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="sub">
-        预览前六行。流量取前
+        可翻阅前六行。流量取前
         {{ Math.min(ready.rows.length, 6) }} 条，两张现金表取全部记录。其他五个面板继续使用模拟数据。
       </p>
       <button class="cta" @click="emit('apply', ready)">应用到三个面板</button></template
@@ -199,5 +231,62 @@ details {
 summary {
   cursor: pointer;
   color: var(--blue);
+}
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  color: #586577;
+  font-size: 13px;
+}
+.flow span {
+  border-top: 3px solid #d5dde4;
+  padding-top: 6px;
+}
+.flow .done {
+  color: #116252;
+  border-color: #259379;
+}
+.flow .here {
+  border-color: #2a43be;
+  color: #233cab;
+}
+.flow .errorAt {
+  color: #ab3623;
+  border-color: #ab3623;
+}
+.pager {
+  margin-bottom: 8px;
+}
+.pager button {
+  width: 40px;
+}
+.sample table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.sample td,
+.sample th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 5px;
+}
+.sample th:first-child {
+  width: 35%;
+}
+@media (max-width: 520px) {
+  .sample table,
+  .flow {
+    font-size: 11px;
+  }
+  label {
+    padding: 12px;
+    gap: 9px;
+  }
+  h2 {
+    font-size: 19px;
+  }
 }
 </style>
