@@ -72,7 +72,11 @@ export function instrument(root: T.Group, kind: number) {
     root.add(body)
     body.position.copy(normal)
     body.add(wheel)
-    const light = finish(['#4076ed', '#8271f9', '#18afc9', '#3a73e5', '#1eb9a4'][i], 0.58, 0.23)
+    const light = finish(
+      ['#4076ed', '#8271f9', '#18afc9', '#3a73e5', '#1eb9a4', '#19bbce'][i],
+      0.58,
+      0.23,
+    )
     parts.push({ body, normal, open, wheel, light, name: plaque(body, label.x, label.y, label.z, width) })
     return parts[i]
   }
@@ -272,6 +276,32 @@ export function instrument(root: T.Group, kind: number) {
           bells.push(place(wheel, new T.SphereGeometry(0.118, 20, 16), gold, 0, j * 0.57 - 0.57, 0.495))
         }
     }
+  } else if (kind === 6) {
+    // Two cylinders per month share a zero plane. Pull the gold insert out
+    // of its transparent sleeve to compare both quantities side by side.
+    for (let i = 0; i < 6; i++) {
+      const x = i - 2.5
+      const { body, wheel, light } = section(
+        i,
+        v(x * 0.84, 0, 0),
+        v(x * 0.97, 0, 0),
+        v(0, -1.56, 0.32),
+        0.82,
+      )
+      disk(body, 0.391, 0.145, -1.3, enamel)
+      ring(body, 0.373, -1.222, light)
+      marks(body, 0.389, -1.3, 28)
+      const sleeve = new T.Group()
+      body.add(sleeve)
+      disk(sleeve, 0.308, 1, 0.5, glass)
+      ring(sleeve, 0.296, 1, chrome, 0.025)
+      for (let j = 1; j < 10; j++) ring(sleeve, 0.312, j * 0.1, mint, 0.006)
+      sleeve.position.y = -1.22
+      sleeve.name = 'balance'
+      disk(wheel, 0.18, 1, 0.5, gold)
+      ring(wheel, 0.18, 1, gold, 0.018)
+      wheel.position.y = -1.22
+    }
   } else {
     // Through three axial couplers and back along the response arc.
     for (let i = 0; i < 3; i++) {
@@ -311,6 +341,10 @@ export function instrument(root: T.Group, kind: number) {
     parts.forEach(({ body, name }, i) => {
       const k = body.userData.pick
       name(a.tags[k], k === a.active)
+      if (kind === 6) {
+        body.getObjectByName('balance')!.scale.y = (a.values[2 * i] * 3) / a.limit
+        parts[i].wheel.scale.y = (a.values[2 * i + 1] * 3) / a.limit
+      }
       if (kind === 1 && i === 2) body.scale.setScalar(a.broken ? 0.78 : 1)
     })
     if (kind === 3) {

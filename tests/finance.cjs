@@ -63,7 +63,9 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     const button = (name) => p.getByRole('button', { name, exact: true })
     const click = (name) => button(name).click()
     const area = (k) => p.locator('[data-panel="' + k + '"]')
+    const panel = async (k) => p.locator('[data-open="' + k + '"]').click()
     const open = async (k) => {
+      await panel(k)
       await area(k).locator('.heading button').click()
       await p.locator('dialog[open] tbody tr').first().waitFor()
     }
@@ -73,7 +75,7 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     }
     const table = () => p.locator('dialog[open] tbody tr').allTextContents()
     await p.locator('.board').waitFor()
-    assert.equal(await p.locator('[data-panel]').count(), 8)
+    assert.equal(await p.locator('[data-open]').count(), 8)
     const read = async (k) => {
       await open(k)
       const t = await table()
@@ -95,9 +97,11 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
       before[k] = await read(k)
       assert.equal(before[k].length, n)
     }
+    await panel('clients')
     await area('clients').locator('.clientsList button').nth(1).click()
     await p.locator('dialog[open] .focus').filter({ hasText: '79930' }).waitFor()
     await close()
+    await panel('balances')
     await area('balances').getByLabel('下一条').click()
     const line = await area('balances').locator('.row span').innerText()
     await open('balances')

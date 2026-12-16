@@ -31,7 +31,7 @@ export function bench(
           [1, 3],
           [2, 4],
         ]
-      : kind === 3
+      : kind === 3 || kind === 6
         ? []
         : kind === 2
           ? [
@@ -93,11 +93,12 @@ export function bench(
       const active = k === a.active
       light.emissive.lerp(a.broken && k === 2 ? alert : active ? hot : cold, d)
       if (kind === 2 || kind === 4) wheel.rotation.y = (i % 2 ? 1 : -1) * spin
+      if (kind === 6) wheel.position.z = 0.78 * separation
       if (kind === 5) wheel.rotation.x = (i % 2 ? 1 : -1) * spin
       if (kind === 1)
         body.position.z += 0.18 * activity * Math.sin(activity * Math.PI) * (active ? 1.5 : 0.45)
     })
-    const dir = kind === 5 ? 0.59 : kind === 3 ? -0.51 : -0.24
+    const dir = kind === 6 ? -0.2 : kind === 5 ? 0.59 : kind === 3 ? -0.51 : -0.24
     const angle = dir + turn + (a.topic - (parts.length - 1) / 2) * (kind === 3 ? 0.26 : 0.084)
     const elev = (kind === 2 ? 0.48 : kind === 3 ? 0.26 : 0.18) + pitch
     const radius =

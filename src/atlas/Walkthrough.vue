@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, shallowRef, computed } from 'vue'
 import axios from 'axios'
+import Model from './space/Model.vue'
+const volume = shallowRef(false)
 import { sample, type Panel } from './finance/data'
 import Plot from './finance/Plot.vue'
 const emit = defineEmits<{ close: [] }>()
@@ -36,12 +38,33 @@ const panel = computed<Panel>(() => ({
   detail: '',
   points: points.value,
 }))
+const cylinders = computed(() => ({
+  kind: 6,
+  topic: current.value,
+  active: current.value,
+  selected: current.value,
+  broken: false,
+  pulse: stage.value,
+  values: points.value.flatMap((p) => p.values.slice(0, 2)),
+  tags: points.value.map((p) => p.key.slice(-2) + '月'),
+  limit: Math.max(...plan.value.barData),
+}))
 const row = computed(() => points.value[current.value])
+function go(i: number) {
+  volume.value = false
+  stage.value = i
+}
 onMounted(async () => {
   modal.value?.showModal()
   try {
     const result = await axios.get<Plan>('/bigscreen/installationPlan', {
-      adapter: async (config) => ({ status: 200, statusText: 'OK', headers: {}, config, data: samplePlan }),
+      adapter: async (config) => ({
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: samplePlan,
+      }),
     })
     plan.value = result.data
     response.value = 'GET ' + result.config.url + '　' + result.status + ' OK'
@@ -61,7 +84,7 @@ onMounted(async () => {
         v-for="(s, i) in steps"
         :key="s"
         :aria-current="i === stage ? 'step' : undefined"
-        @click="stage = i"
+        @click="go(i)"
       >
         {{ s }}
       </button>
@@ -75,16 +98,24 @@ onMounted(async () => {
           </select></label
         >
         <h3>{{ steps[stage] }}</h3>
-        <p>{{ text[stage] }}</p>
+        <p>
+          {{
+            volume ? '外筒高度代表余额，金柱代表新增。点选月份，合拢后看金柱占外筒的比例。' : text[stage]
+          }}
+        </p>
+        <button class="link volume" @click="volume = !volume">
+          {{ volume ? '返回五步追踪' : '立体对照 ↗' }}
+        </button>
         <div class="row">
-          <button class="rim" :disabled="stage === 0" @click="stage--">上一步</button
-          ><button class="cta" @click="stage = (stage + 1) % 5">
+          <button class="rim" :disabled="stage === 0" @click="go(stage - 1)">上一步</button
+          ><button class="cta" @click="go((stage + 1) % 5)">
             {{ stage === 4 ? '从头回看' : '下一步' }}
           </button>
         </div>
       </section>
       <section class="display">
-        <Plot v-if="stage === 4" :panel="panel" :selected="current" @select="current = $event" />
+        <Model v-if="volume" :data="cylinders" :intro="true" @pick="current = $event" />
+        <Plot v-else-if="stage === 4" :panel="panel" :selected="current" @select="current = $event" />
         <div v-else-if="stage === 3" class="selector">
           <button v-for="(p, i) in points" :key="i" :aria-pressed="current === i" @click="current = i">
             {{ p.key }} <b>{{ p.values[2] }}%</b>
@@ -124,7 +155,7 @@ onMounted(async () => {
         </div>
         <div aria-live="polite" class="readout">
           {{ row.key }}　余额 {{ row.values[0] }}　新增 {{ row.values[1] }}
-          <strong v-if="stage > 1">　占比 {{ row.values[2] }}%</strong>
+          <strong v-if="stage > 1 || volume">　占比 {{ row.values[2] }}%</strong>
         </div>
       </section>
     </div>
@@ -273,6 +304,59 @@ code {
   }
   .arrays {
     margin-top: 5px;
+  }
+}
+.specimen {
+  min-height: clamp(250px, 41svh, 420px);
+  flex: 1;
+}
+section p {
+  margin-bottom: 8px;
+}
+.volume {
+  margin: 0 0 14px;
+}
+@media (max-width: 800px) {
+  dialog {
+    padding: 14px;
+    max-height: 96svh;
+  }
+  nav {
+    margin: 8px 0;
+    font-size: 13px;
+  }
+  nav button {
+    padding-block: 6px;
+  }
+  section p {
+    line-height: 1.55;
+  }
+  h3 {
+    display: none;
+  }
+  select {
+    margin-bottom: 6px;
+  }
+  .grid {
+    margin-top: 10px;
+  }
+  .volume {
+    float: right;
+    min-height: 42px;
+    margin: 0;
+  }
+  .display {
+    padding: 6px;
+    margin-top: 8px;
+    --plot: 225px;
+  }
+  .readout {
+    padding: 6px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .display .specimen {
+    min-height: clamp(184px, calc(100svh - 526px), 310px);
   }
 }
 </style>

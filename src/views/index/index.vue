@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, reactive, shallowRef, defineAsyncComponent } from 'vue'
+import { onBeforeUnmount, computed, watch, reactive, shallowRef, defineAsyncComponent } from 'vue'
 import { samples, apply, type Panel } from '../../atlas/finance/data'
 import type { Snapshot } from '../../atlas/finance/schema'
 import Plot from '../../atlas/finance/Plot.vue'
@@ -21,6 +21,17 @@ watch(
   },
   { flush: 'sync' },
 )
+const labels = ['流量', '客户', '交易', '放款', '科技', '产品', '余额', '经营']
+const narrow = matchMedia('(max-width:1090px)')
+const single = shallowRef(narrow.matches)
+function adapt() {
+  single.value = narrow.matches
+}
+narrow.addEventListener('change', adapt)
+onBeforeUnmount(() => narrow.removeEventListener('change', adapt))
+const tab = shallowRef(0)
+const group = (i: number) => (single.value ? i : Math.floor(i / 3))
+const page = computed(() => panels.value.filter((p, i) => group(i) === group(tab.value)))
 const selected = shallowRef(0)
 function view(p: Panel, i = positions[p.id] ?? 0) {
   selected.value = i
@@ -51,8 +62,19 @@ function activate(s: Snapshot) {
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
       <Preferences /><button class="cta" @click="showImport = true">导入 Excel ↑</button>
     </header>
-    <div class="grid">
-      <article v-for="p in panels" :key="p.id" :class="p.id" :data-panel="p.id">
+    <nav aria-label="八项指标">
+      <button
+        v-for="(p, i) in panels"
+        :key="p.id"
+        :aria-pressed="group(i) === group(tab)"
+        :data-open="p.id"
+        @click="tab = i"
+      >
+        {{ labels[i] }}
+      </button>
+    </nav>
+    <div class="grid" :class="{ single }">
+      <article v-for="p in page" :key="p.id" :class="p.id" :data-panel="p.id">
         <div class="heading">
           <h2>{{ p.title }}</h2>
           <button :aria-label="'核对' + p.title" @click="view(p)">核对 ↗</button>
@@ -292,6 +314,86 @@ i {
   }
   .grid .trades {
     --plot: 260px;
+  }
+}
+.board {
+  padding-block: clamp(12px, 3svh, 46px);
+}
+nav {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-bottom: 2vh;
+}
+nav button {
+  padding: 10px 0;
+  background: #e3e8f5;
+  border-radius: 6px;
+}
+nav [aria-pressed='true'] {
+  background: #203aba;
+  color: white;
+}
+nav button:nth-child(3),
+nav button:nth-child(6) {
+  margin-right: 12px;
+}
+.grid:not(.single) article {
+  --plot: clamp(220px, calc(100svh - 474px), 470px);
+}
+.grid:not(.single) .clients,
+.grid:not(.single) .trades {
+  grid-column: span 3;
+}
+.grid:not(.single) .traffic {
+  grid-column: span 6;
+}
+.grid:not(.single) :is(.loans, .radar, .products) {
+  grid-column: span 4;
+}
+.grid.single {
+  display: block;
+}
+.grid.single article {
+  --plot: clamp(194px, calc(100svh - 540px), 460px);
+}
+.grid article {
+  border-radius: 15px;
+  box-shadow: 0 16px 60px #1420490b;
+}
+.compact .grid article {
+  --plot: clamp(180px, calc(100svh - 540px), 350px);
+}
+@media (max-width: 800px) {
+  nav {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  nav button {
+    padding: 6px 0;
+  }
+  nav button:nth-child(3),
+  nav button:nth-child(6) {
+    margin-right: 0;
+  }
+  header {
+    margin-bottom: 12px;
+  }
+  .board h1 {
+    font-size: 24px;
+  }
+  .grid article {
+    margin: 0;
+  }
+  .peaks {
+    gap: 0;
+  }
+}
+@media (max-height: 720px) {
+  .grid.single article {
+    --plot: 180px;
+  }
+  .board {
+    padding-block: 10px;
   }
 }
 </style>
