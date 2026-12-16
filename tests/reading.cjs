@@ -20,24 +20,37 @@ const { chromium } = require('playwright')
     await p.goto(base + '/#/index')
     await search('贷款')
     assert.equal(await p.locator('.transcript p').count(), 3)
+    const contact = await p.waitForFunction(() => {
+      const active = document.querySelector('.transcript button.caught')
+      if (!active) return false
+      const style = getComputedStyle(active)
+      return [style.color, style.backgroundColor]
+    })
+    const firstInk = await contact.jsonValue()
+    // Read contrast on the first painted contact. A delayed transition from
+    // light text to dark ink would leave a bright word on an amber selection.
+    const luminance = (css) =>
+      css
+        .match(/\d+/g)
+        .slice(0, 3)
+        .map((channel) => {
+          const c = Number(channel) / 255
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+    const [ink, paper] = firstInk.map(luminance)
+    assert((paper + 0.05) / (ink + 0.05) >= 4.5, JSON.stringify(firstInk))
     await p.waitForFunction(() => document.querySelectorAll('.transcript button.caught').length === 3)
     await click('暂停')
     assert.equal(await p.locator('.bar').count(), 0)
     await click('继续')
-    const firstLine = await p.evaluate(
-      () =>
-        new Promise((resolve) => {
-          const landings = new Set()
-          const check = () => {
-            document
-              .querySelectorAll('.landings .arrived')
-              .forEach((el) => landings.add(el.dataset.landing))
-            if (document.querySelector('.scanned')) resolve([...landings])
-            else requestAnimationFrame(check)
-          }
-          check()
-        }),
-    )
+    const landings = await p.evaluateHandle(() => new Set())
+    await p.waitForFunction((seen) => {
+      document.querySelectorAll('.landings .arrived').forEach((el) => seen.add(el.dataset.landing))
+      return !!document.querySelector('.scanned')
+    }, landings)
+    const firstLine = await landings.evaluate((seen) => [...seen])
+    await landings.dispose()
     assert.deepEqual(firstLine, ['4/0', '4/1', '4/2'])
     assert.match(await p.locator('.outcome').innerText(), /11 ÷ 24 × 100 ≈ 46%/)
     await p.waitForFunction(() => document.querySelectorAll('.transcript p.scanned').length === 1)

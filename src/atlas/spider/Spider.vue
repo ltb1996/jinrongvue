@@ -1142,6 +1142,8 @@ form button,
   color: #89a2b0;
 }
 .transcript .fields button {
+  /* The contact and its ink must switch in the same frame, including on release. */
+  transition: none;
   display: inline;
   position: relative;
   z-index: 2;

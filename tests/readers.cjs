@@ -19,10 +19,26 @@ const assert = require('node:assert/strict')
       const bad = await p.locator(scope).evaluateAll((roots) =>
         roots
           .flatMap((root) => [root, ...root.querySelectorAll('*')])
-          .filter(
-            (el) => el.clientWidth && el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1,
-          )
-          .map((el) => [el.tagName, el.className, el.scrollWidth, el.clientWidth]),
+          .filter((el) => {
+            if (!(el instanceof HTMLElement) || !el.clientWidth) return false
+            if (el.scrollWidth > el.clientWidth + 1) return true
+            // Ignore natural document flow. A clipped panel or a scrollable
+            // reading dialog can conceal a diagram or the page controls.
+            return (
+              el.clientHeight > 0 &&
+              el.scrollHeight > el.clientHeight + 2 &&
+              (el instanceof HTMLDialogElement ||
+                ['hidden', 'clip'].includes(getComputedStyle(el).overflowY))
+            )
+          })
+          .map((el) => [
+            el.tagName,
+            el.className,
+            el.scrollWidth,
+            el.clientWidth,
+            el.scrollHeight,
+            el.clientHeight,
+          ]),
       )
       // SVG text scroll metrics describe the glyph run. Compare transformed
       // bounds with the outer viewport to catch actual clipping instead.
