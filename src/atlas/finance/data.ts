@@ -48,17 +48,17 @@ export function samples(): Panel[] {
   return [
     {
       id: 'traffic',
-      title: '实时流量检测',
+      title: '流量样本对照',
       dimension: '日期',
-      columns: ['1 数量', '2 数量'],
+      columns: ['序列 A', '序列 B'],
       source: 'alarmNum',
       unit,
-      detail: '课件原名。两列为随机样本，页面本次打开后保持不变。没有实时采集或地理含义。',
+      detail: '按原顺序显示两列随机数，每次打开时生成。具体业务含义、采样频率和单位待核。',
       points: make(flow.dateList, flow.numList, flow.numList2),
     },
     {
       id: 'clients',
-      title: '中国银行客户统计',
+      title: '客户群体比较',
       dimension: '客户群',
       columns: ['原值'],
       source: 'countDeviceNum',
@@ -71,11 +71,11 @@ export function samples(): Panel[] {
     },
     {
       id: 'trades',
-      title: '中国银行交易金额分布',
+      title: '交易分类构成',
       dimension: '交易类型',
       columns: ['原值'],
       source: 'countUserNum',
-      unit: '个 · 金额口径待核',
+      unit: '金额或笔数待核',
       detail:
         '原图标题称金额，指标标为交易数。对公取 totalNum − offlineNum − alarmNum。占比以三项之和为分母。',
       points: make(['对公', '零售', '金融市场'], [trades.onlineNum, trades.offlineNum, trades.alarmNum]),
@@ -87,7 +87,7 @@ export function samples(): Panel[] {
       columns: ['贷款余额', '新增放款', '新增占比 (%)'],
       source: 'installationPlan',
       unit: '金额单位待核 / %',
-      detail: '余额与新增为左轴，右轴为新增 ÷ 余额 × 100，沿用课件四舍五入至整数。',
+      detail: '课件新增占比按新增放款 ÷ 贷款余额换算为百分比，四舍五入至整数。此处不能推断偿还额。',
       points: make(loans.category, loans.barData, loans.lineData, loans.rateData.map(Number)),
     },
     {

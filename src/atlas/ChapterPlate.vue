@@ -25,7 +25,7 @@ const tour = [
   ['项目成果', '/index'],
 ]
 const fields = [
-  ['numone', '流量 · 1 数量'],
+  ['numone', '流量 · 序列 A'],
   ['leftnumone', '余额 · 期末余额'],
   ['gatewayno', '经营 · 与经营有关的现金'],
 ]

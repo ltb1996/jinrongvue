@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
     <div ref="el" class="canvas" aria-hidden="true" />
     <div v-if="panel.id === 'trades'" class="center">
       <b>{{ panel.points.reduce((n, p) => n + p.values[0], 0).toLocaleString('en-US') }}</b
-      >总交易数
+      >三项合计
     </div>
   </div>
 </template>
