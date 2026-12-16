@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 defineProps<{ chapter: number }>()
+const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const turn = shallowRef(0),
   pitch = shallowRef(0)
 function look(e: PointerEvent) {
+  if (reduce.matches || e.pointerType === 'touch') return
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
   turn.value = ((e.clientX - r.x) / r.width - 0.5) * 42
   pitch.value = ((e.clientY - r.y) / r.height - 0.5) * 25

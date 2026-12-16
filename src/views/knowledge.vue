@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, shallowRef } from 'vue'
 import { names, knowledge } from '../atlas/course'
 import Mast from '../atlas/Mast.vue'
+const Walkthrough = defineAsyncComponent(() => import('../atlas/Walkthrough.vue'))
+const walkthrough = shallowRef(false)
 const active = shallowRef(0)
 const nodes = [
   [0.48, 0.18],
@@ -24,7 +26,11 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
   <main>
     <Mast />
     <div class="wrap">
-      <h1 class="lead">核心技术关系图</h1>
+      <header>
+        <h1 class="lead">核心技术关系图</h1>
+        <button class="trace" @click="walkthrough = true">跟踪一条放款记录　▷</button>
+      </header>
+      <Walkthrough v-if="walkthrough" @close="walkthrough = false" />
       <div class="grid">
         <section class="map" aria-label="选择技术节点">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -45,13 +51,25 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
             :style="{ left: x * 100 + '%', top: y * 100 + '%' }"
             @click="active = i"
             @focus="active = i"
-            @pointerenter="
-              (e) => {
-                if (e.pointerType === 'mouse') active = i
-              }
-            "
           >
-            <span>{{ names[i] }}</span
+            <span
+              ><svg class="glyph" viewBox="0 0 40 30" aria-hidden="true">
+                <path
+                  v-for="j in 3"
+                  :key="j"
+                  :d="
+                    [
+                      'M4 2L20 15L36 2',
+                      'M6 3L14 10L6 17M21 17H34',
+                      'M3 17L14 4L24 13L37 5',
+                      'M6 5Q20 -1 34 5Q20 13 6 5Z',
+                      'M4 5H34L28 0M36 14H6L11 19',
+                    ][i]
+                  "
+                  :transform="'translate(0 ' + (j - 1) * 5 + ')'"
+                  :opacity="j === 1 ? 1 : i === 1 || i === 4 ? 0 : 0.7"
+                /></svg
+              >{{ names[i] }}</span
             >{{ roles[i] }}
           </button>
         </section>
@@ -92,7 +110,7 @@ main {
   background: radial-gradient(#a3b3e1 0.9px, transparent 1px) center/14px 14px;
   isolation: isolate;
 }
-svg {
+.map > svg {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -128,16 +146,23 @@ span {
 .map span {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 4px;
   width: clamp(88px, 8.2vw, 149px);
   border: 1.5px solid;
   aspect-ratio: 1;
   border-radius: 50%;
   margin-bottom: 8px;
   transition:
+    transform 0.33s,
     background 0.4s,
     box-shadow 0.5s;
   font-size: clamp(15px, 1.4vw, 24px);
   letter-spacing: -0.04em;
+}
+.map button:hover span {
+  border-color: var(--blue);
+  transform: scale(1.05);
 }
 .map button[aria-pressed='true'] span {
   background: var(--blue);
@@ -198,6 +223,48 @@ article button:hover {
   }
   .map {
     height: 330px;
+  }
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.trace {
+  color: #213cb8;
+  padding: 9px 0;
+  border-bottom: 2px solid;
+}
+.trace:hover {
+  color: #14193f;
+}
+.glyph {
+  width: 34%;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  fill: none;
+}
+.rating {
+  display: inline-block;
+  margin-top: 6px;
+}
+.map button[aria-pressed='true'] .glyph {
+  animation: reveal 0.43s ease-out;
+}
+@keyframes reveal {
+  from {
+    transform: translateY(-8px);
+    opacity: 0.3;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    gap: 6px;
+  }
+  .trace {
+    font-size: 14px;
   }
 }
 </style>

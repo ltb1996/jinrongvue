@@ -15,7 +15,7 @@ export interface Panel {
 }
 
 // Use the original local response factories, without intercepting the application's requests.
-function sample<T>(name: string): T {
+export function sample<T>(name: string): T {
   const item = endpoints.find((it) => it.url === '/bigscreen/' + name)
   if (!item) throw Error('未找到课程样本 ' + name)
   const response = (item.response as () => { success: boolean; data: T })()

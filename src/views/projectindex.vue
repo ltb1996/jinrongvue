@@ -23,7 +23,19 @@ const abstracts = [
 const index = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.chapter))))
 const item = computed(() => getDescription(String(index.value + 1)) || null)
 const reader = shallowRef<HTMLDialogElement>()
+let touchX = 0,
+  touchY = 0
+function begin(e: TouchEvent) {
+  touchX = e.touches[0].clientX
+  touchY = e.touches[0].clientY
+}
+function finish(e: TouchEvent) {
+  const dx = e.changedTouches[0].clientX - touchX
+  if (Math.abs(dx) > 55 && Math.abs(dx) > 1.5 * Math.abs(e.changedTouches[0].clientY - touchY))
+    go(index.value + (dx < 0 ? 1 : -1))
+}
 function go(i: number) {
+  if (i < 0 || i >= chapters.length) return
   reader.value?.close()
   router.replace({ query: { chapter: i + 1 } })
 }
@@ -31,7 +43,7 @@ function go(i: number) {
 <template>
   <main class="story" :class="'scene' + index">
     <Mast />
-    <div class="stage">
+    <div class="stage" @touchstart.passive="begin" @touchend.passive="finish">
       <section aria-live="polite">
         <div class="copy" :key="index">
           <p class="eyeline">{{ chapters[index] }}</p>
@@ -45,7 +57,12 @@ function go(i: number) {
       </section>
       <Chamber :chapter="index + 1" class="object" />
     </div>
-    <nav class="chapters" aria-label="项目章节">
+    <nav
+      @keydown.left.prevent="go(index - 1)"
+      @keydown.right.prevent="go(index + 1)"
+      class="chapters"
+      aria-label="项目章节"
+    >
       <button v-for="(name, i) in chapters" :key="name" @click="go(i)" :aria-pressed="index === i">
         <b>0{{ i + 1 }}</b> {{ name }}
       </button>
