@@ -76,8 +76,7 @@ export function samples(): Panel[] {
       columns: ['原值'],
       source: 'countUserNum',
       unit: '金额或笔数待核',
-      detail:
-        '原图标题称金额，指标标为交易数。对公取 totalNum − offlineNum − alarmNum。占比以三项之和为分母。',
+      detail: `原图标题称金额，指标标为交易数。总量 totalNum 为 ${trades.totalNum}。对公取 totalNum − offlineNum − alarmNum。占比以三项之和为分母。`,
       points: make(['对公', '零售', '金融市场'], [trades.onlineNum, trades.offlineNum, trades.alarmNum]),
     },
     {

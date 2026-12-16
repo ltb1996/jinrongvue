@@ -91,6 +91,24 @@ const assert = require('node:assert/strict')
     await target('.taken').first().waitFor()
     await tap('结束')
     assert.equal(await p.evaluate(() => document.body.scrollWidth), 375)
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    await p.reload()
+    for (const [i, word] of [
+      '核对行号',
+      '辨认字段',
+      '读取原值',
+      '代入计算',
+      '映射图形',
+      '课堂模拟',
+    ].entries()) {
+      await tap(i ? '下一步 ▸' : '单步 ▸')
+      await p.waitForTimeout(130)
+      assert.match(await target('.note').innerText(), new RegExp(word))
+    }
+    await target('[data-open=trades]').click()
+    await target('.calc button').nth(1).click()
+    await target('dialog[open] tr.selected').filter({ hasText: '零售' }).waitFor()
+    await p.keyboard.press('Escape')
     assert.deepEqual(errors, [])
     console.log(
       'Loan comparison, contacts, interruption, immutable trial, brush, probe and eight trace routes passed',

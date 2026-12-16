@@ -75,6 +75,7 @@ function fail() {
   stage.value = 6
 }
 onMounted(() => {
+  if (task.skip) return
   try {
     engine = hunt(
       canvas.value!,
@@ -146,12 +147,12 @@ function begin(single = false, fromChart = false) {
   trial.value = false
   focus.value = undefined
   task.paused = false
-  task.singleStep = single
+  task.singleStep = single || task.skip
   task.idle = false
   task.revision++
   seen.value = []
   manual.value = 1
-  stage.value = task.skip ? (single ? 1 : 6) : 0
+  stage.value = task.skip ? 1 : 0
 }
 function step() {
   if (!live.value) {
@@ -161,6 +162,7 @@ function step() {
   if (task.skip) {
     manual.value++
     stage.value = Math.min(6, manual.value)
+    if (stage.value === 6) cancel()
     return
   }
   task.singleStep = true
@@ -234,12 +236,35 @@ const status = computed(
       stage.value
     ],
 )
+const staticSteps = ['选取记录', '核对行号', '辨认字段', '读取原值', '代入计算', '映射图形', '核对结论']
+const staticNotes = computed(() => [
+  '',
+  '查看 ' + matrix.value.map((m) => '#' + m.r.line).join('、') + ' 行，点行号可反查。',
+  '本次读取 ' + report.value.fields.map((k) => p.value.columns[k]).join('、') + '。',
+  '高亮的是选中的原值。点数字查看它的来源。',
+  report.value.calc,
+  '根据原值和图示刻度标出位置。下一步查看结论。',
+])
+// Link each occurrence to its own source row, even when inputs repeat.
+const terms = computed(() => {
+  const [first, last] = pair.value
+  const operands: number[] =
+    p.value.id === 'trades'
+      ? [0, 1, 2, 0]
+      : ['balances', 'radar'].includes(p.value.id)
+        ? [last, last]
+        : [last, first]
+  return report.value.calc.split(/(\s+[−=]\s+)/).map((text, i) => ({
+    text,
+    row: i % 2 ? undefined : operands[i / 2],
+  }))
+})
 const origin = computed(() =>
   p.value.excel ? '导入原值' : p.value.id === 'traffic' ? '随机样本' : '课堂模拟',
 )
 </script>
 <template>
-  <section class="spider terminal" :class="{ running: live }">
+  <section class="spider terminal" :class="{ running: live, quiet: task.skip }" :data-phase="stage">
     <div
       ref="arena"
       class="arena guided patrol"
@@ -279,7 +304,11 @@ const origin = computed(() =>
       </div>
       <div class="hangar" @click="emit('explore', current)">
         <div class="dock"></div>
-        <svg viewBox="0 0 240 210" aria-hidden="true">
+        <div v-if="task.skip" class="static-face">
+          <span>{{ live ? '0' + stage + ' / 05' : error ? '二维视图' : '低动效' }}</span>
+          <b>{{ live ? staticSteps[stage] : '字段检索 ↗' }}</b>
+        </div>
+        <svg v-else viewBox="0 0 240 210" aria-hidden="true">
           <circle
             cx="120"
             cy="105"
@@ -413,7 +442,13 @@ const origin = computed(() =>
               </div>
             </template>
             <template v-else>
-              <div class="calc">{{ report.calc }}</div>
+              <div class="calc">
+                <template v-for="(term, i) in terms" :key="i"
+                  ><button v-if="term.row !== undefined" @click="inspect(term.row)">
+                    {{ term.text }}</button
+                  ><template v-else>{{ term.text }}</template></template
+                >
+              </div>
               <div class="sourcePins">
                 <button v-for="m in matrix" :key="m.index" @click="inspect(m.index)">
                   <span v-for="t of m.tokens" :key="t.key" :data-landing="m.r.line + '/' + t.key">{{
@@ -452,11 +487,14 @@ const origin = computed(() =>
     </div>
     <div class="console-foot">
       <div class="commands">
-        <button class="execute" @click="live && !task.skip ? pause() : begin()">
+        <button v-if="task.skip" class="execute" @click="step">{{ live ? '下一步 ▸' : '单步 ▸' }}</button>
+        <button v-else class="execute" @click="live && !task.skip ? pause() : begin()">
           <span>{{ live && !task.skip && !task.paused ? 'Ⅱ' : '▶' }}</span
           >{{ live && !task.skip ? (task.paused ? '继续' : '暂停') : '蜘蛛拆解' }}
         </button>
-        <button @click="step" :disabled="task.singleStep && !task.paused && !task.skip">单步 ▸</button>
+        <button v-if="!task.skip" @click="step" :disabled="task.singleStep && !task.paused && !task.skip">
+          单步 ▸
+        </button>
         <button v-if="live" @click="cancel">结束</button>
         <button v-else @click="inspect(current)">反查原表</button>
         <button @click="code">查看代码</button>
@@ -465,18 +503,20 @@ const origin = computed(() =>
       <div class="note" aria-live="polite">
         <b>{{
           live
-            ? (task.paused ? '已暂停 · ' : '') + (stage >= 7 ? '图形反查' : status)
+            ? task.skip
+              ? staticSteps[stage]
+              : (task.paused ? '已暂停 · ' : '') + (stage >= 7 ? '图形反查' : status)
             : trial
               ? '副本试算'
               : origin
         }}</b>
-        <span
-          >{{ error ? '三维不可用，可单步查看。' : ''
-          }}{{
-            trial
-              ? '仅替换图中选中月份，反查仍指向课件原值。'
-              : live
-                ? stage < 3
+        <span>{{
+          trial
+            ? '仅替换图中选中月份，反查仍指向课件原值。'
+            : live
+              ? task.skip
+                ? staticNotes[stage]
+                : stage < 3
                   ? '按行号找到原文，脚尖着色后才读取。'
                   : stage === 3
                     ? '原值留在记录中，副本送到计算位置。'
@@ -485,16 +525,11 @@ const origin = computed(() =>
                       : stage >= 7
                         ? '先找到选中的图形，再回到记录。'
                         : '把数据点放到对应的刻度。'
-                : report.note
-          }}</span
-        >
+              : report.note
+        }}</span>
       </div>
     </div>
-    <dialog
-      ref="dialog"
-      @close="closeCode"
-      aria-label="计算与绘图代码"
-    >
+    <dialog ref="dialog" @close="closeCode" aria-label="计算与绘图代码">
       <template v-if="codeOpen">
         <header>
           <h2>{{ p.title }} · 从字段到图形</h2>

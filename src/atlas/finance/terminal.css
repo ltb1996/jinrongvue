@@ -288,12 +288,70 @@ h1 button:hover,
   color: #ac061b;
   font: 700 20px var(--mono);
 }
+.view {
+  z-index: 3;
+}
 .running .view {
-  opacity: 0.53;
+  opacity: 0.78;
   transition: opacity 0.25s;
 }
 .running .strip {
-  color: #bba8ab;
+  color: #cdc4c5;
+}
+.running .strip button:not(.caught),
+.running .key,
+.running h1,
+.running .work,
+.running .meaning {
+  text-shadow:
+    0 1px 3px #080709,
+    0 0 7px #080709,
+    0 0 10px #080709;
+}
+.running .resultPort {
+  z-index: 3;
+}
+.calc button:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+.static-face {
+  position: absolute;
+  display: grid;
+  text-align: center;
+  line-height: 1.9;
+  font-size: clamp(11px, 1vw, 16px);
+}
+.static-face span {
+  font-family: var(--mono);
+  color: var(--red);
+}
+.quiet .hangar {
+  background: none;
+}
+.quiet[data-phase='1'] .rownum,
+.quiet[data-phase='2'] .strip [data-hook]:not(.num),
+.quiet[data-phase='3'] .strip .num,
+.quiet[data-phase='4'] .work {
+  color: var(--red);
+}
+.quiet[data-phase='5'] .view {
+  opacity: 1;
+}
+.quiet[data-phase='5'] .chart {
+  outline: 1px solid var(--red);
+}
+.quiet.running .view {
+  transition: none;
+}
+@media (max-width: 740px) {
+  .static-face {
+    font-size: 10px;
+    right: 0;
+  }
+  .quiet .strips {
+    width: 79%;
+  }
 }
 .view :deep(text),
 .work,

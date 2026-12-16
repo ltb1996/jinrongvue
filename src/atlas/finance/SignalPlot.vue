@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import type { Panel } from './data'
+import { delta } from './decimal'
 import { fmt, rowName, loanRate } from './analysis'
 const props = defineProps<{
   p: Panel
@@ -187,7 +188,7 @@ const maxNet = computed(() =>
             }"
           ></i>
         </div>
-        <b>{{ i === 3 ? Number(value.toPrecision(12)) : fmt(value) }}</b>
+        <b>{{ i === 3 ? delta(net[0], net[1]) : fmt(value) }}</b>
       </div>
     </template>
     <template v-else-if="p.id === 'cash'">
@@ -295,7 +296,7 @@ const maxNet = computed(() =>
           />
           <text
             v-if="loans || (k === field && width > 440 && fmt(r.values[k]).length < 9)"
-            y="-11"
+            :y="loans && k && Math.abs(scale.y(r.values[0]) - scale.y(r.values[1])) < 18 ? 17 : -11"
             :fill="k ? '#ff7980' : '#fff'"
           >
             {{ fmt(r.values[k]) }}
