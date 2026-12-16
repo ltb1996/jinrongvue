@@ -185,4 +185,15 @@ footer span {
     display: none;
   }
 }
+@media (max-width: 740px) and (max-height: 790px) {
+  .wrap {
+    padding-block: 6px;
+  }
+  nav {
+    margin: 3px 0 6px;
+  }
+  nav button {
+    padding: 5px 0;
+  }
+}
 </style>

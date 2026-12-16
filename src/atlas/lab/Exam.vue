@@ -5,12 +5,14 @@ import GradeRing from '../GradeRing.vue'
 import { names } from '../course'
 const props = defineProps<{ id: number; answers: Record<number, number>[]; locked: boolean }>()
 const emit = defineEmits<{ choose: [question: number, value: number]; submit: []; reset: [] }>()
+const index = shallowRef(0)
 const paper = computed(() => labContent[props.id - 1].title)
 const questions = computed(() => labQuestions[paper.value])
 const local = computed(() => props.answers[props.id - 1])
 const marks = computed(() =>
   labContent.map(
-    ({ title }, i) => labQuestions[title].filter((q) => props.answers[i][q.id] === q.correctAnswer).length,
+    ({ title }, i) =>
+      labQuestions[title].filter((q) => props.answers[i][q.id] === q.correctAnswer).length,
   ),
 )
 const total = computed(() => marks.value.reduce((n, v) => n + v, 0))
@@ -41,13 +43,20 @@ function download() {
       <h2>技术习题</h2>
       <p class="sub">本课已答 {{ Object.keys(local).length }} / 5</p>
       <div class="rail">
-        <i v-for="q in questions" :key="q.id" :class="{ done: local[q.id] != null }" />
+        <button
+          v-for="(q, j) in questions"
+          :key="q.id"
+          :aria-current="index === j ? 'step' : undefined"
+          :aria-label="'第 ' + (j + 1) + ' 题' + (local[q.id] != null ? ' 已答' : '')"
+          :class="{ done: local[q.id] != null }"
+          @click="index = j"
+        >
+          {{ j + 1 }}
+        </button>
       </div>
       <p role="status">
         {{
-          locked
-            ? '五科已提交。可回到各课核对答案。'
-            : '第 5 课可提交并查看五科成绩。离开实验或刷新会清空作答。'
+          locked ? '五科已提交。可回到各课核对答案。' : '第 5 课提交与查分。离开实验或刷新会清空作答。'
         }}
       </p>
       <div class="row" v-if="id === 5">
@@ -60,7 +69,7 @@ function download() {
       <p class="sub">JSON 含当前选择与正确答案。</p>
     </aside>
     <section>
-      <fieldset v-for="q in questions" :key="paper + q.id" :disabled="locked">
+      <fieldset v-for="(q, j) in questions" v-show="j === index" :key="paper + q.id" :disabled="locked">
         <legend>
           <b>{{ q.id }}</b> {{ q.title }}
         </legend>
@@ -87,6 +96,11 @@ function download() {
           正确选项 {{ letters[q.correctAnswer] }}
         </p>
       </fieldset>
+      <div class="row pager">
+        <button class="link" :disabled="!index" @click="index--">← 上一题</button>
+        <span>{{ index + 1 }} / 5</span
+        ><button class="link" :disabled="index === 4" @click="index++">下一题 →</button>
+      </div>
     </section>
   </div>
   <dialog ref="modal" aria-labelledby="scoretitle">
@@ -232,6 +246,100 @@ header,
   label {
     gap: 7px;
     padding: 11px 8px;
+  }
+}
+.rail button {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.rail .done {
+  background: #c9eedf;
+  color: #133643;
+}
+.rail [aria-current] {
+  background: var(--blue);
+  color: white;
+}
+.pager {
+  justify-content: space-between;
+}
+.pager button {
+  padding-block: 7px;
+}
+fieldset {
+  margin: 0;
+  padding-bottom: 6px;
+}
+aside {
+  position: static;
+  overflow: visible;
+  max-height: none;
+}
+.exam {
+  grid-template-columns: minmax(270px, 30%) 1fr;
+}
+@media (max-width: 780px) {
+  .exam {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  aside {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    padding: 0;
+    margin: 0;
+  }
+  aside h2 {
+    font-size: 18px;
+  }
+  aside > button,
+  aside > .row,
+  .sub {
+    font-size: 14px;
+    margin: 0;
+  }
+  aside > .row button,
+  aside .rim {
+    min-height: 35px;
+    padding: 5px 10px;
+  }
+  .rail {
+    margin: 3px 0;
+    width: 100%;
+  }
+  aside p[role] {
+    font-size: 14px;
+  }
+  label {
+    padding: 8px 10px;
+    margin: 4px 0;
+  }
+  legend {
+    font-size: 17px;
+    padding: 2px 0 5px;
+  }
+}
+@media (max-height: 760px) and (max-width: 780px) {
+  aside h2 {
+    font-size: 16px;
+  }
+  aside {
+    gap: 3px 8px;
+  }
+  label {
+    padding-block: 6px;
+  }
+  legend {
+    line-height: 1.4;
+  }
+  .exam {
+    gap: 6px;
   }
 }
 </style>

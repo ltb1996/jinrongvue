@@ -37,9 +37,14 @@ const fs = require('node:fs/promises')
       await p.locator('.part').first().waitFor()
       await check()
       await click('下一步')
-      for (const img of await p.locator('.plate img').all()) {
-        await img.scrollIntoViewIfNeeded()
-        await img.evaluate((i) => i.decode())
+      const topics = p.locator('.topics button')
+      await topics.first().waitFor()
+      assert.equal(await topics.count(), id === 1 ? 5 : 3)
+      for (const topic of await topics.all()) {
+        await topic.click()
+        await click('原文与配图 ↗')
+        await p.locator('.part dialog[open] .plate img').evaluate((i) => i.decode())
+        await p.keyboard.press('Escape')
       }
       await click('下一步')
       if (id === 2) await p.setViewportSize({ width: 390, height: 844 })
@@ -97,8 +102,12 @@ const fs = require('node:fs/promises')
       await step(3)
       await check()
       const questions = p.locator('fieldset')
+      await questions.first().waitFor()
       assert.equal(await questions.count(), 5)
-      for (const q of await questions.all()) await q.locator('input').first().check()
+      for (const [i, q] of (await questions.all()).entries()) {
+        await p.locator('.rail button').nth(i).click()
+        await q.locator('input').first().check()
+      }
       const dl = p.waitForEvent('download')
       await p.getByText('导出本课习题').click()
       const [paper] = JSON.parse(await fs.readFile(await (await dl).path(), 'utf8'))
@@ -119,8 +128,10 @@ const fs = require('node:fs/promises')
         await step(0)
         await click('上一课习题')
       }
-      for (const [n, q] of papers[i].习题.entries())
+      for (const [n, q] of papers[i].习题.entries()) {
+        await p.locator('.rail button').nth(n).click()
         await p.locator('fieldset').nth(n).locator('input').nth('ABCD'.indexOf(q.正确答案)).check()
+      }
     }
     for (let i = 1; i <= 4; i++) {
       await click('下一课')

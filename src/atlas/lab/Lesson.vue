@@ -346,4 +346,29 @@ li {
     display: block !important;
   }
 }
+@media (max-width: 880px) {
+  .part {
+    gap: 9px;
+  }
+  article {
+    gap: 8px;
+  }
+  .specimen {
+    height: clamp(190px, calc(100svh - 594px), 410px);
+  }
+}
+@media (max-width: 880px) and (max-height: 790px) {
+  .part {
+    gap: 6px;
+  }
+  article {
+    gap: 5px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  .specimen {
+    height: clamp(180px, calc(100svh - 498px), 260px);
+  }
+}
 </style>

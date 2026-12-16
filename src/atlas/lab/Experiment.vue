@@ -52,23 +52,8 @@ function clear() {
   visible.value = false
   output.value = error.value = ''
 }
-const result = shallowRef<HTMLElement>()
-watch(
-  [visible, error],
-  ([ok, reason]) => {
-    if (!ok && !reason) return
-    const el = result.value
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    if (rect.bottom > innerHeight - 90 || rect.top < 0) {
-      el.scrollIntoView({
-        block: 'start',
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      })
-    }
-  },
-  { flush: 'post' },
-)
+const source = shallowRef<HTMLDialogElement>()
+const archive = shallowRef<HTMLDialogElement>()
 watch([input, failure], clear, { flush: 'sync' })
 onBeforeUnmount(clear)
 function restore() {
@@ -175,14 +160,18 @@ async function run() {
 }
 </script>
 <template>
-  <h2>{{ lesson.title }}</h2>
-  <p>{{ lesson.description }}。{{ prompts[id - 1] }}</p>
-  <div class="workspace">
-    <SourcePane :code="code" :editable="id === 2" @change="input = $event" @run="run" />
-    <section class="result" ref="result">
+  <div class="row title">
+    <h2>{{ lesson.title }}</h2>
+    <button v-if="id !== 2" class="link source" @click="source?.showModal()">查看代码 ↗</button
+    ><button v-if="id === 3" class="link" @click="archive?.showModal()">原结果图 ↗</button>
+  </div>
+  <p class="prompt">{{ prompts[id - 1] }}</p>
+  <div class="workspace" :class="{ js: id === 2 }">
+    <SourcePane class="script" :code="code" :editable="id === 2" @change="input = $event" @run="run" />
+    <section class="result">
       <h3>{{ labels[id - 1] }}</h3>
       <p v-if="id !== 2" class="sub">
-        下方参数驱动预设示例。{{ id === 5 ? '仅演示 params 写法，本地适配器响应，无外部请求。' : '' }}
+        {{ id === 5 ? 'params 写法 · 只走本地适配器' : '更改参数后重新运行示例。' }}
       </p>
       <label v-if="id !== 2"
         >{{ ['初始消息', '', '七天的数值', '年龄范围', '用户 ID'][id - 1]
@@ -218,10 +207,14 @@ async function run() {
         <ChartDemo v-else-if="id === 3" :values="values" :key="values.join(',')" />
         <pre v-else tabindex="0">{{ output }}</pre>
       </div>
-      <details v-if="id === 3">
-        <summary>静态示例 · 原课件结果</summary>
-        <Plate :src="echartsresult" alt="课件折线图" />
-      </details>
+      <dialog ref="archive" aria-label="原结果图">
+        <button class="rim" @click="archive?.close()">关闭 ×</button
+        ><Plate :src="echartsresult" alt="课件折线图" />
+      </dialog>
+      <dialog ref="source" aria-label="示例代码">
+        <button class="rim" @click="source?.close()">关闭 ×</button
+        ><SourcePane :code="code" :editable="false" />
+      </dialog>
     </section>
   </div>
 </template>
@@ -300,6 +293,149 @@ summary {
   from {
     opacity: 0.35;
     transform: translateY(8px);
+  }
+}
+.source {
+  display: none;
+}
+.title {
+  margin-bottom: 4px;
+}
+.title h2 {
+  margin: 0 auto 0 0;
+}
+.result {
+  padding: 16px 22px;
+}
+.workspace {
+  margin-top: 14px;
+  --plot-size: clamp(125px, calc(100svh - 566px), 270px);
+}
+.workspace :deep(.editor) {
+  height: clamp(292px, calc(100svh - 396px), 700px);
+}
+.chartResult {
+  min-height: 0;
+}
+.sub,
+h4,
+.row:not(.title),
+[role='alert'],
+.preview,
+label {
+  margin-top: 8px;
+}
+input[type='text'] {
+  margin: 5px 0;
+  padding: 8px 12px;
+}
+.preview {
+  padding-top: 8px;
+  max-height: clamp(150px, calc(100svh - 532px), 460px);
+  overflow: auto;
+}
+.preview.chartResult {
+  max-height: none;
+}
+.preview pre {
+  max-height: none;
+}
+.preview ol {
+  margin: 4px 0;
+}
+@media (max-width: 850px) {
+  .source {
+    display: block;
+  }
+  .workspace:not(.js) > .script {
+    display: none;
+  }
+  .workspace.js :deep(.editor) {
+    height: clamp(124px, calc(100svh - 602px), 310px);
+  }
+  .workspace {
+    --plot-size: clamp(120px, calc(100svh - 586px), 285px);
+    margin-top: 9px;
+  }
+  .workspace :deep(header) {
+    padding: 7px 12px;
+    font-size: 14px;
+  }
+  .result {
+    padding: 12px;
+  }
+  .result h3 {
+    font-size: 17px;
+  }
+  .title {
+    gap: 8px;
+  }
+  .title h2 {
+    font-size: 19px;
+  }
+  .title button {
+    font-size: 14px;
+  }
+  .preview {
+    max-height: clamp(150px, calc(100svh - 570px), 330px);
+  }
+  .js .preview {
+    max-height: 108px;
+  }
+}
+.result {
+  padding: 12px 16px;
+}
+.result .sub {
+  line-height: 1.45;
+  margin-top: 5px;
+}
+.preview {
+  max-height: clamp(136px, calc(100svh - 583px), 450px);
+}
+.workspace {
+  --plot-size: clamp(110px, calc(100svh - 595px), 265px);
+}
+.preview:not(.chartResult) h3 {
+  display: inline-block;
+  margin-right: 18px;
+}
+@media (max-width: 850px) {
+  .workspace {
+    margin-top: 5px;
+  }
+  .result {
+    padding: 9px 12px;
+  }
+  .js .preview {
+    max-height: 94px;
+  }
+  .result .row {
+    gap: 12px;
+  }
+  .prompt {
+    line-height: 1.55;
+  }
+}
+@media (max-height: 750px) {
+  .result .row,
+  .preview {
+    margin-top: 4px;
+  }
+  .result {
+    padding-block: 8px;
+  }
+  .preview {
+    padding-top: 4px;
+  }
+  .result label {
+    margin-top: 4px;
+  }
+  .result input[type='text'] {
+    margin: 4px 0;
+  }
+  .workspace {
+    margin-top: 6px;
   }
 }
 </style>
