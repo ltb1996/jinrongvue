@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { useRoute } from 'vue-router'
+import Brand from './Brand.vue'
+const route = useRoute()
+const links = [
+  ['projectindex', '项目介绍'],
+  ['knowledge', '核心技术'],
+  ['basicoperate', '技术实操'],
+  ['index', '项目成果'],
+]
+</script>
+<template>
+  <header class="mast">
+    <RouterLink to="/projectindex" aria-label="USY 项目介绍"><Brand /></RouterLink>
+    <nav aria-label="主导航">
+      <RouterLink
+        v-for="[url, title] in links"
+        :key="url"
+        :to="'/' + url"
+        :class="{
+          active:
+            route.path.startsWith('/' + url) ||
+            (url === 'knowledge' && route.name === 'teachvue') ||
+            (url === 'basicoperate' && route.name === 'lab'),
+        }"
+        >{{ title }}</RouterLink
+      >
+    </nav>
+    <RouterLink to="/login" class="back">返回登录</RouterLink>
+  </header>
+</template>
+<style scoped>
+.mast {
+  padding: 0 var(--edge);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 78px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 15px;
+}
+.mast > a {
+  justify-self: start;
+}
+.back {
+  font-size: 14px;
+  justify-self: end !important;
+}
+nav {
+  display: flex;
+  gap: clamp(18px, 4vw, 72px);
+  height: 100%;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+nav a:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  background: currentColor;
+  width: 100%;
+  height: 3px;
+  transform: scaleX(0);
+  transition: transform 0.4s cubic-bezier(0.17, 0.9, 0.32, 1);
+  transform-origin: left;
+}
+nav .active {
+  font-weight: bold;
+}
+nav a:hover:after,
+nav .active:after {
+  transform: scaleX(1);
+}
+@media (max-width: 740px) {
+  .mast {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 53px 42px;
+    font-size: 14px;
+  }
+  nav {
+    grid-area: 2/1/3/3;
+    justify-content: space-between;
+    gap: 0;
+  }
+}
+</style>

@@ -1,5 +1,5 @@
-import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
-import type {RouteRecordRaw} from "vue-router"
+import { createRouter, createWebHashHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
@@ -42,14 +42,14 @@ const routes: Array<RouteRecordRaw> = [
       {
         path: 'shoppage',
         name: 'shoppage',
-        component: () => import('../views/basicoperate/shoppage.vue')
+        component: () => import('../views/basicoperate/shoppage.vue'),
       },
       {
         path: 'kaohe',
         name: 'kaohe',
-        component: () => import('../views/basicoperate/kaohe.vue')
-      }
-    ]
+        component: () => import('../views/basicoperate/kaohe.vue'),
+      },
+    ],
   },
   {
     path: '/lab/:id',
@@ -60,22 +60,25 @@ const routes: Array<RouteRecordRaw> = [
     path: '/home',
     name: 'home',
     component: () => import('@/views/HomeView.vue'),
-    children:[
+    children: [
       {
         path: '/index',
         name: 'index',
         component: () => import('@/views/index/index.vue'),
-      }
-    ]
+      },
+    ],
   },
 ]
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior(to, from, saved) {
+    return to.path === from.path ? false : (saved ?? { top: 0 })
+  },
 })
 
-router.beforeEach((to, from, next) => {
-  next();
+router.beforeEach((to) => {
+  if (['lab', 'teachvue'].includes(String(to.name)) && !/^[1-5]$/.test(String(to.params.id)))
+    return to.name === 'lab' ? '/basicoperate' : '/teachvue/1'
 })
-
 export default router

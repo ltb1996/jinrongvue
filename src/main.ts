@@ -5,7 +5,7 @@ import App from './App.vue'
 import router from './router'
 
 import '@/assets/css/main.scss'
-import '@/assets/css/tailwind.css'
+import '@/atlas/atlas.css'
 // import './assets/css/global.scss'
 
 import {registerEcharts} from "@/plugins/echarts"
