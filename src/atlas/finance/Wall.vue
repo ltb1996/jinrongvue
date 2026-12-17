@@ -98,7 +98,10 @@ function trace(p: Panel, i: number) {
             <BorderBox13 class="flowbox">
               <div class="peak">
                 <span v-for="pk in peaks" :key="pk.name"
-                  >{{ pk.name }} 峰值 <b>{{ pk.value }}</b></span
+                  >{{ pk.name }} 峰值
+                  <b :title="String(pk.value)">{{
+                    String(pk.value).length > 11 ? '≈' + pk.value.toExponential(3) : pk.value
+                  }}</b></span
                 >
               </div>
               <Plot wall :panel="p" :selected="running ? cursor : undefined" @select="view(p, $event)" />
@@ -137,7 +140,7 @@ function trace(p: Panel, i: number) {
                 @select="view(p, $event)"
               />
               <span v-if="p.id === 'balances'" class="discrepancy"
-                >* 给定净增加额与期末减期初不符，点行核对</span
+                >* 表示净增加额与期末减期初不符，点行核对</span
               >
             </div>
             <Plot v-else wall :panel="p" @select="view(p, $event)" />
@@ -265,7 +268,7 @@ section {
   grid-template-columns: minmax(0, 1fr);
 }
 .wall :deep(.dv-border-svg-container) {
-  opacity: 0.73;
+  opacity: 0.62;
   filter: drop-shadow(0 0 4px #3777a745);
 }
 .wall :deep(.dv-border-svg-container path:first-child) {
@@ -283,6 +286,7 @@ section {
   font-weight: 620;
 }
 .wall :deep(.item_title > div) {
+  opacity: 0.72;
   width: 2.15vw;
   height: 0.6vw;
   background-size: 100% 100%;
@@ -464,6 +468,9 @@ h2::after {
     background-size: auto 100vh;
     font-size: 14px;
   }
+  h2 { font-size:clamp(18px,5.25vw,27px); white-space:nowrap; }
+  h2::before,h2::after { margin-inline:.32em; }
+  .crest::before,.crest::after { display:none }
   .crest {
     display: flex;
     flex-direction: column;
@@ -506,10 +513,13 @@ h2::after {
     grid-template-rows: auto minmax(0, 1fr);
     padding: 22px 10px 16px;
   }
-  .wall :deep(.title-inner), [data-wall='balances'] :deep(.title-inner) {
-    font-size:clamp(13px,4vw,18px);
+  .wall :deep(.title-inner),
+  [data-wall='balances'] :deep(.title-inner) {
+    font-size: clamp(13px, 4vw, 18px);
   }
-  .discrepancy{font-size:11px}
+  .discrepancy {
+    font-size: 11px;
+  }
   .inspectPanel {
     top: 12px;
     right: 14px;

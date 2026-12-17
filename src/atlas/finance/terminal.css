@@ -298,6 +298,13 @@ h1 button:hover,
 .running .strip {
   color: #cdc4c5;
 }
+.running .strip button:not(.caught) {
+  background: #0e0d10;
+  box-shadow: 0 0 0 2px #0e0d10;
+}
+.running .instruction {
+  visibility: hidden;
+}
 .running .strip button:not(.caught),
 .running .key,
 .running h1,
@@ -634,8 +641,10 @@ pre {
 }
 .ticks {
   display: flex;
+  text-align: center;
+  align-items: start;
   justify-content: space-between;
-  font: 12px/1.7 var(--mono);
+  font: clamp(10px, .8vw, 16px)/1.6 var(--mono);
   color: #b2acaf;
 }
 @media (max-width: 740px) {

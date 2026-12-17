@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useSequence, useShow } from '../exhibition'
+import { sample } from '../finance/data'
 import { labContent } from '../practice'
 import { week } from '../space/ink'
 import SourcePane from './SourcePane.vue'
@@ -90,20 +91,20 @@ function update(text: string) {
   }
 }
 // Only predefined examples may be started by a timer.
-const months = [
-  ['八月', 13, 27],
-  ['九月', 15, 31],
-  ['六月', 12, 26],
-] as const
-const currentMonth = shallowRef(0)
+const loans = computed(() =>
+  sample<{ category: string[]; barData: number[]; lineData: number[] }>('installationPlan'),
+)
 useSequence(
   7100,
   (n) => {
     if (props.id === 3) {
       input.value = [defaults[2], '150, 230, 224, 218, 255, 147, 260'][n % 2]
     } else if (props.id === 2) {
-      currentMonth.value = n % months.length
-      const [month, added, balance] = months[currentMonth.value]
+      const row = [4, 5, 2][n % 3]
+      const { category, barData, lineData } = loans.value
+      const month = category[row],
+        added = lineData[row],
+        balance = barData[row]
       input.value = [
         '// ' + month + '放款样本 · 课件原值',
         'const added = ' + added,

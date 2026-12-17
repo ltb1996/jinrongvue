@@ -53,7 +53,7 @@ export function samples(): Panel[] {
       columns: ['序列 A', '序列 B'],
       source: 'alarmNum',
       unit,
-      detail: '按原顺序显示两列随机数，每次打开时生成。具体业务含义、采样频率和单位待核。',
+      detail: '序列 A 取 numList，序列 B 取 numList2。按原顺序显示两列课堂随机数，刷新时重新生成。业务含义、采样频率和单位待核。',
       points: make(flow.dateList, flow.numList, flow.numList2),
     },
     {
@@ -153,7 +153,7 @@ export function apply(base: Panel[], sheet: Snapshot | null): Panel[] {
     const indices = flow ? [0, 2] : balance ? [2, 5] : [5, 9]
     const rows = flow ? sheet.rows.slice(0, 6) : sheet.rows
     const detail = flow
-      ? '按首表原序取前六条有效记录，日期取 createtime。'
+      ? '按首表原序取前六条有效记录，日期取 createtime。序列 A 取 numone，序列 B 取 numtwo。'
       : balance
         ? '保留全部源行，不重算净增加额。'
         : '保留所有记录。日期取 createtime，小计沿用源值。'

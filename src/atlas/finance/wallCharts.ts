@@ -63,9 +63,9 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
       color: [violet, '#61f6cf'],
       radar: {
         center: ['48%', '50%'],
-        radius: Math.min(h * 0.37, h / 2 - f * 1.25),
+        radius: Math.min(h * 0.37, h / 2 - f * 1.7 - 1),
         splitNumber: 5,
-        axisNameGap: f * 0.46,
+        axisNameGap: f * 0.34,
         axisName: { color: ink, fontSize: f },
         axisLine: { lineStyle: { color: '#719abb60' } },
         splitLine: { lineStyle: { color: '#7594ab66' } },
@@ -133,6 +133,7 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
       ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'line', lineStyle: { color: ink, type: 'dashed' } },
+      valueFormatter: (v:number) => String(v),
     },
     grid: { ...grid, top: f * (flow ? 3 : 1.95), right: f * (flow ? 2.95 : 0.65) },
     xAxis: {

@@ -184,6 +184,14 @@ export function hunt(
       above ? maxY + 35 * k : minY - (guided ? 37 : 28) * k,
       0,
     )
+    // In the loan lesson, approach the end of a row from the clear aisle.
+    // Keep the original reach for long groups and the separate field reader.
+    if (guided && w > 830 && batch[0].el.closest('.loans') && !above) {
+      const last = batch.at(-1)!.el
+      if (!last.nextElementSibling && maxX - minX < 24 * k) {
+        station.set(maxX + 52 * k, minY - 9 * k, 0)
+      } else if (maxX - minX <= 96 * k) station.y = minY - 51 * k
+    }
     facing = Math.atan2(station.x - centerX, (minY + maxY) / 2 - station.y)
   }
   function measure() {

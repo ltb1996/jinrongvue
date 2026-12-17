@@ -11,7 +11,12 @@ function mismatch(i: number) {
   const [end, start, net] = props.panel.points[i].values
   return delta(end, start) !== delta(net, 0)
 }
-const count = computed(() => (props.panel.id === 'cash' ? 3 : 4))
+const short = matchMedia('(min-width: 881px) and (max-height: 540px)')
+const compressed = shallowRef(short.matches)
+const count = computed(() => {
+  if (compressed.value) return 2
+  return props.panel.id === 'cash' ? 3 : 4
+})
 const rows = computed(() =>
   Array.from(
     { length: Math.min(props.panel.points.length, count.value) },
@@ -23,12 +28,15 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const inactive = shallowRef(document.hidden || reduced.matches)
 function sync() {
   inactive.value = document.hidden || reduced.matches
+  compressed.value = short.matches
 }
 document.addEventListener('visibilitychange', sync)
 reduced.addEventListener('change', sync)
+short.addEventListener('change', sync)
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', sync)
   reduced.removeEventListener('change', sync)
+  short.removeEventListener('change', sync)
 })
 watch(
   () => props.panel,
@@ -52,7 +60,7 @@ watch(
 <template>
   <div
     class="ticker"
-    :class="{ sheet: panel.excel }"
+    :class="{ sheet: panel.excel, cash: panel.id === 'cash' }"
     :style="{ '--rows': count }"
     @mouseenter="paused = true"
     @mouseleave="paused = false"
@@ -106,16 +114,22 @@ button {
   grid-template-columns: 9% 1fr;
   align-items: center;
   text-align: left;
-  font-size: min(3.22cqw, 7.6cqh);
+  font-size: min(3.7cqw, calc(34cqh / var(--rows)));
   line-height: 1.26;
   border-bottom: 1px dashed #559bc57a;
   color: #d0e1ef;
 }
+.cash button {
+  font-size: min(3.41cqw, calc(23cqh / var(--rows)));
+}
 .sheet button {
-  font-size: min(2.92cqw, 7.05cqh);
+  font-size: min(3.1cqw, calc(22cqh / var(--rows)));
   grid-template-columns: 12% 1fr;
 }
-.sheet button > span > span {
+.sheet.cash button {
+  font-size: min(3.05cqw, calc(17cqh / var(--rows)));
+}
+button > span > span {
   white-space: nowrap;
 }
 button:hover,

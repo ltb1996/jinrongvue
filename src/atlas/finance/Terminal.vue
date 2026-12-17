@@ -449,7 +449,9 @@ const origin = computed(() =>
               <i v-for="(x, i) of band.positions" :key="i" :style="{ left: x + '%' }"></i>
             </div>
             <div class="ticks">
-              <span>{{ band.low }}%</span><span>取整分界</span><span>{{ band.high }}%</span>
+              <span>{{ band.low }}%（含）</span>
+              <span>{{ band.high - band.low === 1 ? '取整为 ' + (band.low + 0.5) + '% 的区间' : '取整区间对照' }}</span>
+              <span>{{ band.high }}%（不含）</span>
             </div>
           </div>
           <div class="work" :class="{ lit: live && stage >= 4 }">

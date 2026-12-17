@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>USY · 教学楼展示与验收</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #080b0d;
+        color: #eef4f6;
+        font:
+          16px/1.55 'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+        color-scheme: dark;
+      }
+      header,
+      nav,
+      article,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 1.3em;
+      }
+      header {
+        height: 62px;
+        padding-inline: 2vw;
+        border-bottom: 1px solid #2a343b;
+        background: #101518;
+      }
+      b {
+        font-size: 1.22em;
+        letter-spacing: -0.03em;
+      }
+      button,
+      a {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        cursor: pointer;
+        background: none;
+        padding: 0.45em 0;
+        text-decoration: none;
+      }
+      button:hover,
+      a:hover {
+        color: #a3f3dd;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid #a3f3dd;
+      }
+      nav {
+        font-size: 14px;
+        flex: 1;
+        justify-content: center;
+        height: 100%;
+        gap: 2vw;
+      }
+      nav button {
+        height: 100%;
+        color: #bdc8cf;
+        border-bottom: 2px solid transparent;
+      }
+      nav button[aria-pressed='true'] {
+        color: #b1efdd;
+        border-color: currentColor;
+      }
+      header > a,
+      header > button {
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      header > button {
+        color: #9ee4d1;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        width: 100%;
+        height: calc(100dvh - 62px);
+        background: #0a0e10;
+      }
+      dialog {
+        width: min(96%, 940px);
+        max-height: 93dvh;
+        background: #10171c;
+        border: 1px solid #30414a;
+        color: inherit;
+        padding: 2vw 3vw;
+      }
+      dialog::backdrop {
+        background: #020405d9;
+      }
+      h1 {
+        font-size: clamp(24px, 2.3vw, 40px);
+        margin: 0 auto 0 0;
+        letter-spacing: -0.04em;
+      }
+      p {
+        color: #b6c6ce;
+        font-size: 14px;
+      }
+      article {
+        padding: 12px 0;
+        border-top: 1px solid #26373f;
+      }
+      article span {
+        color: #8fa6af;
+        font:
+          15px Consolas,
+          monospace;
+      }
+      article div {
+        flex: 1;
+        min-width: 0;
+      }
+      article input {
+        display: block;
+        color: #abc2cf;
+        width: 100%;
+        background: none;
+        font:
+          13px/1.6 Consolas,
+          monospace;
+        border: none;
+        padding: 1px;
+      }
+      article a {
+        color: #a8ecdb;
+      }
+      footer {
+        border-top: 1px solid #30414a;
+        padding-block: 8px;
+        flex-wrap: wrap;
+        font-size: 14px;
+      }
+      @media (max-width: 960px) {
+        header {
+          height: auto;
+          flex-wrap: wrap;
+          gap: 4px 15px;
+          padding: 5px 12px;
+        }
+        header b {
+          margin-right: auto;
+        }
+        nav {
+          order: 2;
+          flex-basis: 100%;
+          overflow-x: auto;
+          justify-content: start;
+          font-size: 13px;
+          white-space: nowrap;
+          gap: 16px;
+        }
+        iframe {
+          height: calc(100dvh - 90px);
+        }
+        article {
+          gap: 10px;
+        }
+        dialog {
+          padding: 18px;
+        }
+        article a,
+        article button {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>USY</b>
+      <nav aria-label="动态预览"></nav>
+      <a id="solo" target="_blank" rel="noopener">单独打开 ↗</a
+      ><button id="settings">复制网址与布展</button>
+    </header>
+    <iframe title="当前页面动态验收" allow="fullscreen" allowfullscreen></iframe>
+    <dialog aria-label="六屏展示入口">
+      <div class="row">
+        <h1>教学楼展示入口</h1>
+        <button id="close">关闭 ×</button>
+      </div>
+      <p>
+        按现场顺序任选网址。每台电脑只打开一个链接，按 F11
+        或点「全屏」。移动鼠标、触摸或按键即可接管，闲置 90
+        秒恢复并重置演示步骤。写代码或答题前请退出展示。
+      </p>
+      <div id="links"></div>
+      <p id="hint"></p>
+      <footer>
+        <a href="./#/login" target="_blank" rel="noopener">正常教学</a
+        ><a href="./#/screen" target="_blank" rel="noopener">综合大屏</a
+        ><a href="./#/index" target="_blank" rel="noopener">机械蜘蛛</a
+        ><a href="./#/index?mode=audit" target="_blank" rel="noopener">数据核验</a>
+      </footer>
+    </dialog>
+    <script>
+      const entries = [
+        ['项目介绍', '放款记录与图表', 'projectindex?show=1'],
+        ['技术关系', '五项核心技术的协作', 'knowledge?show=1'],
+        ['三维原理', 'ECharts 图形拆解', 'lab/3?step=2&show=1'],
+        ['运行代码', 'JavaScript 放款占比', 'lab/2?step=3&show=1'],
+        ['综合大屏', '八面板与两张现金表', 'screen?show=1'],
+        ['机械蜘蛛', '字段抓取与反查', 'index?show=1'],
+      ]
+      const nav = document.querySelector('nav'),
+        dialog = document.querySelector('dialog')
+      const base =
+        location.protocol === 'file:' ? 'http://127.0.0.1:15483/' : new URL('./', location.href).href
+      const url = (i) => base + '#/' + entries[i][2]
+      function show(i) {
+        document.getElementById('solo').href = url(i)
+        // Each tab starts a fresh exhibit with its own idle timer.
+        const next = document.createElement('iframe')
+        next.title = entries[i][1]
+        next.allowFullscreen = true
+        next.src = url(i)
+        document.querySelector('iframe').replaceWith(next)
+        Array.from(nav.children).forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+      }
+      entries.forEach(([name, title], i) => {
+        const tab = document.createElement('button')
+        tab.textContent = name
+        tab.onclick = () => {
+          if (location.hash === '#' + (i + 1)) show(i)
+          else location.hash = String(i + 1)
+        }
+        nav.append(tab)
+        const item = document.createElement('article')
+        item.innerHTML =
+          '<span></span><div><strong></strong><input readonly></div><button>复制</button><a target="_blank" rel="noopener">打开 ↗</a>'
+        item.querySelector('span').textContent = '0' + (i + 1)
+        item.querySelector('strong').textContent = title
+        const input = item.querySelector('input')
+        input.value = url(i)
+        input.setAttribute('aria-label', title + '网址')
+        input.onclick = () => input.select()
+        item.querySelector('a').href = url(i)
+        const copy = item.querySelector('button')
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(url(i))
+            copy.textContent = '已复制'
+          } catch {
+            input.focus()
+            input.select()
+            copy.textContent = '按 Ctrl+C'
+          }
+        }
+        document.getElementById('links').append(item)
+      })
+      document.getElementById('settings').onclick = () => dialog.showModal()
+      document.getElementById('close').onclick = () => dialog.close()
+      document.getElementById('hint').textContent =
+        (base.includes('127.0.0.1') || base.includes('localhost')
+          ? '本机地址仅在同一台电脑有效。六台电脑可以分别启动相同版本，也可以在获准的校内站点打开本页复制新网址。'
+          : '') +
+        '展示用课堂样本。减少动态效果开启时可手动讲解。Excel 导入保留到刷新，离场前请恢复模拟数据。'
+      const update = () =>
+        show(Math.min(5, Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1)))
+      window.addEventListener('hashchange', update)
+      update()
+    </script>
+  </body>
+</html>
