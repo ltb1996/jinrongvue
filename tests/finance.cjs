@@ -54,6 +54,7 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     })
     p.setDefaultTimeout(10000)
     await p.goto((process.env.SITE || 'http://127.0.0.1:15482') + '/#/home')
+    await p.getByText('跳过开场 →', { exact: true }).click()
     const shot = async (name) => {
       if (process.env.SHOTS) {
         await p.waitForTimeout(440)
@@ -195,6 +196,7 @@ const fixtures = 'docs/usy-research/p0/fixtures/'
     for (const box of await p.getByRole('checkbox').all()) await box.click()
     await close()
     await p.reload()
+    await p.getByText('跳过开场 →', { exact: true }).click()
     await p.locator('.board.compact').waitFor()
     assert.equal(await p.locator('.imported').count(), 0)
     await click('显示设置')

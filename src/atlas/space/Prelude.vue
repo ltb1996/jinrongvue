@@ -6,11 +6,11 @@ import { trace } from '../ice/trace'
 import { loop } from '../ice/loop'
 import type { Point } from '../ice/frost'
 import Brand from '../Brand.vue'
-defineEmits<{ skip: [] }>()
+const emit = defineEmits<{ skip: [] }>()
 const router = useRouter(),
   canvas = ref<HTMLCanvasElement>(),
   paper = ref<HTMLCanvasElement>(),
-  sound = ref(false),
+  sound = ref(true),
   flight = ref(false),
   drawing = ref(false),
   fallback = ref(false)
@@ -26,12 +26,22 @@ function present(x: number, y: number, held: boolean) {
   if (!flight.value) foley?.frame(x, y, held)
 }
 const center = { x: 0.5, y: 0.46 }
+function enableAudio() {
+  if (!sound.value) return
+  try {
+    foley ??= iceSound()
+    foley.resume()
+  } catch {
+    sound.value = false
+  }
+}
 function audio() {
-  if (foley) {
-    foley.close()
+  sound.value = !sound.value
+  if (sound.value) enableAudio()
+  else {
+    foley?.close()
     foley = undefined
-  } else if (window.AudioContext) foley = iceSound()
-  sound.value = !!foley
+  }
 }
 function lost() {
   engine?.destroy()
@@ -39,6 +49,7 @@ function lost() {
   fallback.value = true
 }
 onMounted(async () => {
+  enableAudio()
   try {
     const { frost } = await import('../ice/frost')
     if (canvas.value) engine = frost(canvas.value, lost, present)
@@ -87,11 +98,10 @@ function release(e: PointerEvent) {
   if (e.type === 'pointerup' && seed) reveal(seed)
   else engine?.enclose?.(undefined)
 }
-function enter() {
-  try {
-    localStorage.setItem('usy-frost', '1')
-  } catch {}
-  void router.replace('/projectindex')
+async function enter() {
+  await router.isReady()
+  if (router.currentRoute.value.name === 'login') await router.replace('/projectindex')
+  emit('skip')
 }
 function reveal(p: Point) {
   if (flight.value) return
@@ -112,7 +122,7 @@ function reveal(p: Point) {
 }
 </script>
 <template>
-  <main class="opening" :data-flight="flight">
+  <main @pointerdown="enableAudio" @pointerup="enableAudio" @keydown="enableAudio" class="opening" :data-flight="flight">
     <canvas
       ref="canvas"
       :class="{ fallback }"

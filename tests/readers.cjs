@@ -65,6 +65,7 @@ const assert = require('node:assert/strict')
     ]) {
       await p.setViewportSize({ width, height })
       await go('projectindex')
+      if (width === 375) await p.getByText('跳过开场 →', { exact: true }).click()
       await p.getByText(/阅读全文/).click()
       for (let i = 0; i < 8; i++) {
         await inspect('dialog[open]')

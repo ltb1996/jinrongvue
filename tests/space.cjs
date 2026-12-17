@@ -37,6 +37,8 @@ async function audit(browser) {
   })
   await goto('login')
   await p.locator('.opening canvas[data-ready=true]').waitFor()
+  await text('♫ 声音开').waitFor()
+  await tap('♫ 声音开')
   await tap('♫ 声音关')
   await p.mouse.move(181, 320)
   await p.mouse.down()

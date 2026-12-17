@@ -31,6 +31,7 @@ const fs = require('node:fs/promises')
     }
     const papers = []
     await goto('lab/5?step=4')
+    await p.getByText('跳过开场 →', { exact: true }).click()
     await score(50)
     await goto('lab/1')
     for (let id = 1; id <= 5; id++) {
@@ -143,6 +144,7 @@ const fs = require('node:fs/promises')
     await click('提交全部')
     await score(100)
     await p.reload()
+    await p.getByText('跳过开场 →', { exact: true }).click()
     await score(50)
     assert.deepEqual(errors, [])
     console.log('5 experiments, exports and scoring passed')

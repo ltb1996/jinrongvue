@@ -75,6 +75,9 @@ export function iceSound() {
     touch = held
   }
   return {
+    resume() {
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
+    },
     frame,
     open() {
       frame(prevX, prevY, false)

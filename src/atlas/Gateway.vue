@@ -1,21 +1,9 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { useRoute } from 'vue-router'
-import Prelude from './space/Prelude.vue'
+import { inject, shallowRef } from 'vue'
 import Brand from './Brand.vue'
 import Intaglio from './Intaglio.vue'
-const props = defineProps<{ register?: boolean }>()
-const route = useRoute()
-const showInk = shallowRef(!props.register)
-try {
-  showInk.value = !props.register && (route.query.replay === '1' || !localStorage.getItem('usy-frost'))
-} catch {}
-function skip() {
-  showInk.value = false
-  try {
-    localStorage.setItem('usy-frost', '1')
-  } catch {}
-}
+defineProps<{ register?: boolean }>()
+const replay = inject<() => void>('replayOpening')!
 const movie = shallowRef<HTMLDialogElement>()
 const paused = shallowRef(false)
 const open = shallowRef(false)
@@ -25,8 +13,7 @@ function show() {
 }
 </script>
 <template>
-  <Prelude v-if="showInk" @skip="skip" />
-  <main v-else class="gate">
+  <main class="gate">
     <section class="print">
       <Brand />
       <div class="caption">
@@ -37,7 +24,7 @@ function show() {
       <footer>
         <button @click="show"><span>▷</span> 校园影像</button
         ><button class="pause" @click="paused = !paused">{{ paused ? '继续动效' : '暂停动效' }}</button>
-        <button v-if="!register" @click="showInk = true">重播开场</button>
+        <button v-if="!register" @click="replay()">重播开场</button>
       </footer>
     </section>
     <section class="sheet">

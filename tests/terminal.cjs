@@ -17,6 +17,7 @@ const assert = require('node:assert/strict')
     const tap = (name) => p.getByRole('button', { name, exact: true }).click()
     const read = () => target('.terminal').innerText()
     await p.goto((process.env.SITE || 'http://127.0.0.1:15488') + '/#/index')
+    await p.getByText('跳过开场 →', { exact: true }).click()
     await target('.terminal canvas[data-ready]').waitFor()
     assert.match(await read(), /48.15%/)
     assert.match(await read(), /48.39%/)
@@ -93,6 +94,7 @@ const assert = require('node:assert/strict')
     assert.equal(await p.evaluate(() => document.body.scrollWidth), 375)
     await p.emulateMedia({ reducedMotion: 'reduce' })
     await p.reload()
+    await p.getByText('跳过开场 →', { exact: true }).click()
     for (const [i, word] of [
       '核对行号',
       '辨认字段',

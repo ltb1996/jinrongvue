@@ -18,6 +18,7 @@ const { chromium } = require('playwright')
       await p.getByLabel('本地检索').press('Enter')
     }
     await p.goto(base + '/#/index?mode=fields')
+    await p.getByText('跳过开场 →', { exact: true }).click()
     await search('贷款')
     assert.equal(await p.locator('.transcript p').count(), 3)
     const contact = await p.waitForFunction(() => {

@@ -14,6 +14,7 @@ const { chromium } = require('playwright')
       if (e.type() === 'error') errors.push(e.text().slice(0, 90))
     })
     await p.goto((process.env.SITE || 'http://127.0.0.1:15482') + '/#/index?mode=fields')
+    await p.getByText('跳过开场 →', { exact: true }).click()
     const btn = (t) => p.getByRole('button', { name: t, exact: true })
     const click = (t) => btn(t).click()
     const grab = async (n) => {
