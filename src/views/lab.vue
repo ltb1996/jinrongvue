@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, shallowRef } from 'vue'
+import { computed, reactive, shallowRef, watchPostEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Mast from '../atlas/Mast.vue'
 import Lesson from '../atlas/lab/Lesson.vue'
@@ -12,6 +12,9 @@ const steps = ['技术介绍', '技术理论', '技术实现', '技术习题']
 const id = computed(() => Number(route.params.id))
 const step = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.step))))
 const lab = computed(() => labContent[id.value - 1])
+watchPostEffect(() => {
+  if (route.name === 'lab') document.title = lab.value.title + ' · ' + steps[step.value] + ' · USY'
+})
 const series = shallowRef<number[]>()
 const answers = reactive<Record<number, number>[]>(labContent.map(() => ({})))
 const locked = shallowRef(false)

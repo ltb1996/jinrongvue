@@ -2,41 +2,43 @@
 import { shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import ShowTools from './ShowTools.vue'
+import { sections } from './sections'
 import { useShow } from './exhibition'
-const { home } = useShow()
 import Brand from './Brand.vue'
+const { home } = useShow()
 const menu = shallowRef<HTMLDialogElement>()
 const route = useRoute()
-const links = [
-  ['projectindex', '项目介绍'],
-  ['knowledge', '核心技术'],
-  ['basicoperate', '技术实操'],
-  ['index', '项目成果'],
-]
+function active(url: string) {
+  return (
+    route.path.startsWith(url) ||
+    (url === '/knowledge' && route.name === 'teachvue') ||
+    (url === '/basicoperate' && route.name === 'lab')
+  )
+}
 </script>
 <template>
   <header class="mast">
     <RouterLink to="/projectindex" aria-label="USY 项目介绍"><Brand /></RouterLink>
     <nav aria-label="主导航">
       <RouterLink
-        v-for="[url, title] in links"
+        v-for="[title, url] in sections"
         :key="url"
-        :to="'/' + url"
-        :class="{
-          active:
-            route.path.startsWith('/' + url) ||
-            (url === 'knowledge' && route.name === 'teachvue') ||
-            (url === 'basicoperate' && route.name === 'lab'),
-        }"
+        :to="url"
+        :class="{ active: active(url) }"
         >{{ title }}</RouterLink
       >
     </nav>
     <button class="menu" @click="menu?.showModal()">导航 ☰</button>
     <dialog ref="menu" aria-label="站点导航">
       <button class="rim" @click="menu?.close()">关闭 ×</button
-      ><RouterLink v-for="[url, title] in links" :key="url" :to="'/' + url" @click="menu?.close()">{{
-        title
-      }}</RouterLink>
+      ><RouterLink
+        v-for="[title, url] in sections"
+        :key="url"
+        :to="url"
+        :class="{ active: active(url) }"
+        @click="menu?.close()"
+        >{{ title }}</RouterLink
+      >
     </dialog>
     <ShowTools v-if="home" /><RouterLink v-else to="/login" class="back">返回登录</RouterLink>
   </header>
@@ -60,7 +62,8 @@ const links = [
 }
 nav {
   display: flex;
-  gap: clamp(18px, 4vw, 72px);
+  gap: clamp(16px, 3.3vw, 72px);
+  white-space: nowrap;
   height: 100%;
 }
 nav a {
@@ -90,7 +93,7 @@ nav .active:after {
   .mast {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 42px 36px;
-    font-size: 14px;
+    font-size: min(14px, 3.8vw);
   }
   nav {
     grid-area: 2/1/3/3;
@@ -100,6 +103,11 @@ nav .active:after {
 }
 .menu {
   display: none;
+}
+dialog .active {
+  font-weight: 700;
+  border-left: 3px solid currentColor;
+  padding-left: 12px;
 }
 dialog a {
   display: block;

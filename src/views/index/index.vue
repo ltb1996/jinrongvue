@@ -124,7 +124,6 @@ function activate(s: Snapshot) {
           }}
         </p>
       </div>
-      <RouterLink class="link" to="/screen">综合大屏</RouterLink>
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
       <button
         v-if="!overview"

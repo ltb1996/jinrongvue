@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, shallowRef, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
+import Mast from '../Mast.vue'
 import ShowTools from '../ShowTools.vue'
 import { useShow, useSequence } from '../exhibition'
 import ItemWrap from '@/components/item-wrap'
@@ -62,6 +63,7 @@ function trace(p: Panel, i: number) {
 }
 </script>
 <template>
+  <Mast v-if="!home" class="wallNav" />
   <main class="wall" :class="{ tight: prefs.isScale }">
     <header class="crest">
       <div class="actions">
@@ -69,18 +71,16 @@ function trace(p: Panel, i: number) {
           <img src="@/assets/img/upload.png" alt="" />上传文件
         </button>
         <button v-if="finance.snapshot" @click="finance.snapshot = null">恢复模拟数据</button>
-        <RouterLink to="/index">蜘蛛分析</RouterLink
-        ><RouterLink to="/index?mode=audit">数据核验</RouterLink>
+        <RouterLink v-if="!home" to="/index?mode=audit">数据核验</RouterLink>
       </div>
       <h1>USY金融数据可视化平台</h1>
       <div class="clock">
-        <time>周{{ '日一二三四五六'[now.day()] }}　{{ now.format('YYYY-MM-DD　HH:mm:ss') }}</time
-        ><ShowTools v-if="home" /><Preferences v-if="!home" /><RouterLink
-          v-if="!home"
-          to="/projectindex"
-          aria-label="返回项目介绍"
-          >返回</RouterLink
-        >
+        <time>周{{ '日一二三四五六'[now.day()] }}　{{ now.format('YYYY-MM-DD　HH:mm:ss') }}</time>
+        <ShowTools v-if="home" />
+        <template v-else>
+          <Preferences />
+          <RouterLink to="/screen?show=1">进入展示</RouterLink>
+        </template>
       </div>
     </header>
     <div class="index-box">
@@ -160,6 +160,23 @@ function trace(p: Panel, i: number) {
   </main>
 </template>
 <style scoped>
+.wallNav {
+  color: #e3edf2;
+  background: #090d11;
+  border-color: #263441;
+}
+.wallNav :deep(nav .active::after) {
+  height: 2px;
+  background: #75def7;
+}
+@media (min-width: 881px) and (aspect-ratio > 6/5) {
+  .wallNav {
+    min-height: clamp(40px, 7svh, 74px);
+  }
+  .wallNav + .wall {
+    height: calc(100dvh - clamp(40px, 7svh, 74px));
+  }
+}
 .wall {
   --u: min(1vw, 1.82svh);
   --gap: 1.15svh;
@@ -468,9 +485,18 @@ h2::after {
     background-size: auto 100vh;
     font-size: 14px;
   }
-  h2 { font-size:clamp(18px,5.25vw,27px); white-space:nowrap; }
-  h2::before,h2::after { margin-inline:.32em; }
-  .crest::before,.crest::after { display:none }
+  h2 {
+    font-size: clamp(18px, 5.25vw, 27px);
+    white-space: nowrap;
+  }
+  h2::before,
+  h2::after {
+    margin-inline: 0.32em;
+  }
+  .crest::before,
+  .crest::after {
+    display: none;
+  }
   .crest {
     display: flex;
     flex-direction: column;

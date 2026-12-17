@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { sample } from './finance/data'
+import { sections as tour } from './sections'
 import { days, week } from './space/ink'
 const props = defineProps<{ page: number }>()
 const k = ref(0),
@@ -18,12 +19,6 @@ watch(
     saved.value = undefined
   },
 )
-const tour = [
-  ['项目介绍', '/projectindex'],
-  ['核心技术', '/knowledge'],
-  ['技术实操', '/basicoperate'],
-  ['项目成果', '/index'],
-]
 const fields = [
   ['numone', '流量 · 序列 A'],
   ['leftnumone', '余额 · 期末余额'],
@@ -62,7 +57,7 @@ const paths = [
     ></template>
     <template v-else-if="page === 1"
       ><div class="opts">
-        <button v-for="([name], i) in tour" :aria-pressed="k === i" @click="k = i">{{ name }}</button>
+        <button v-for="([name], i) in tour" :key="name" :aria-pressed="k === i" @click="k = i">{{ name }}</button>
       </div>
       <RouterLink class="link" :to="tour[k][1]">进入{{ tour[k][0] }} ↗</RouterLink></template
     >
@@ -152,6 +147,9 @@ const paths = [
   background: #0d141a;
   border-radius: 5px;
   color: #dff7fa;
+}
+.opts button:nth-child(5):last-child {
+  grid-column: 1 / -1;
 }
 .opts {
   display: grid;

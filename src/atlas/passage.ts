@@ -63,6 +63,7 @@ export function passages(router: Router) {
       'kaohe',
       'lab',
       'index',
+      'screen',
     ]
     const change =
       to.name === from.name

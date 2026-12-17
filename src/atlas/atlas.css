@@ -324,3 +324,22 @@ main[tabindex='-1']:focus {
 .academy .link:hover {color:#dafff5}
 .academy :focus-visible {outline-color:#ffaf69}
 html:has(.academy, .wall, .finance-site) {background: #090d11}
+
+.mast dialog, dialog[aria-labelledby='uploadTitle'], dialog[aria-labelledby='settings'] {
+  --ink: #edf2f5;
+  --quiet: #acbdc8;
+  --blue: #89e1f8;
+  --fog: #0b1117;
+  --line: #35404c;
+  color-scheme: dark;
+  color: var(--ink);
+  background: #111a21;
+  border: 1px solid var(--line);
+  font-size: 16px;
+}
+dialog[aria-labelledby='uploadTitle'] .cta {
+  color: #081218;
+}
+dialog[aria-labelledby='uploadTitle'] .cta:hover {
+  background: #b3f4e7;
+}

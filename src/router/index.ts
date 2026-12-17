@@ -102,7 +102,11 @@ const titles: Record<string, string> = {
 }
 router.afterEach((to, from, failure) => {
   if (failure) return
-  document.title = to.name==='screen' ? titles.screen : (titles[String(to.name)] ?? '首页') + ' · USY 金融数据可视化'
+  let title = titles[String(to.name)] ?? '首页'
+  if (to.name === 'index') {
+    title = to.query.mode === 'audit' ? '数据核验' : '机械蜘蛛 · 金融数据分析'
+  }
+  document.title = to.name === 'screen' ? titles.screen : title + ' · USY 金融数据可视化'
   if (from.name && to.path !== from.path) {
     const previous = document.activeElement
     requestAnimationFrame(() => {

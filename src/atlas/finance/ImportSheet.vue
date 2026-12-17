@@ -193,9 +193,9 @@ label {
   gap: 16px;
   padding: 28px;
   margin: 18px 0;
-  border: 2px dashed #91a8ec;
-  background: #f4f7ff;
-  color: #233cab;
+  border: 2px dashed #5f899a;
+  background: #0b131a;
+  color: #a3eaff;
   cursor: pointer;
 }
 input {
@@ -206,15 +206,15 @@ input {
 input::file-selector-button {
   padding: 9px 12px;
   border: none;
-  background: #e3eafe;
-  color: #15369e;
+  background: #24455b;
+  color: #dcecf5;
 }
 p {
   margin: 16px 0;
 }
 .error {
-  background: #fff2ec;
-  color: #aa231b;
+  background: #3c1e24;
+  color: #ffa99b;
   padding: 18px;
 }
 .sample {
@@ -245,24 +245,24 @@ summary {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 5px;
-  color: #586577;
+  color: #a9bbc9;
   font-size: 13px;
 }
 .flow span {
-  border-top: 3px solid #d5dde4;
+  border-top: 3px solid #394c5a;
   padding-top: 6px;
 }
 .flow .done {
-  color: #116252;
-  border-color: #259379;
+  color: #8be0c8;
+  border-color: #59bda1;
 }
 .flow .here {
-  border-color: #2a43be;
-  color: #233cab;
+  border-color: #81cfe7;
+  color: #a3eaff;
 }
 .flow .errorAt {
-  color: #ab3623;
-  border-color: #ab3623;
+  color: #ff9586;
+  border-color: #ff9586;
 }
 .pager {
   margin-bottom: 8px;
