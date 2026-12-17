@@ -57,6 +57,11 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import('../views/lab.vue'),
   },
   {
+    path: '/screen',
+    name: 'screen',
+    component: () => import('@/atlas/finance/Wall.vue'),
+  },
+  {
     path: '/home',
     name: 'home',
     redirect: '/index',
@@ -93,6 +98,7 @@ const titles: Record<string, string> = {
   kaohe: '考核说明',
   lab: '实验工作台',
   index: '金融数据总览',
+  screen: 'USY金融数据可视化平台',
 }
 router.afterEach((to, from, failure) => {
   if (failure) return

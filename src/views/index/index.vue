@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, computed, watch, reactive, shallowRef, defineAsyncComponent } from 'vue'
-import { samples, apply, type Panel } from '../../atlas/finance/data'
+import type { Panel } from '../../atlas/finance/data'
+import { useFinanceSession } from '../../atlas/finance/session'
+import { storeToRefs } from 'pinia'
 import type { Snapshot } from '../../atlas/finance/schema'
 import Plot from '../../atlas/finance/Plot.vue'
 import CashLedger from '../../atlas/finance/CashLedger.vue'
@@ -11,18 +13,23 @@ import { useRoute } from 'vue-router'
 import { initialPair } from '../../atlas/finance/analysis'
 import { useSettingStore } from '@/stores/setting/setting'
 const Spider = defineAsyncComponent(() => import('../../atlas/spider/Spider.vue'))
-const exploring = shallowRef(true),
+const route = useRoute()
+const exploring = shallowRef(route.query.mode !== 'audit'),
   job = shallowRef({ panel: 3, row: 5 }),
   focus = shallowRef<number>()
 const ImportSheet = defineAsyncComponent(() => import('../../atlas/finance/ImportSheet.vue'))
-const base = samples(),
-  snapshot = shallowRef<Snapshot | null>(null)
-const panels = computed(() => apply(base, snapshot.value))
-const route = useRoute()
+const { snapshot, panels } = storeToRefs(useFinanceSession())
+const base = panels.value
 const detailed = shallowRef(route.query.mode === 'fields' || route.query.read === '1')
 const overview = computed(() => exploring.value && !detailed.value)
 const selectedPanel = base.findIndex((p) => p.id === route.query.panel)
-if (selectedPanel >= 0) job.value = { panel: selectedPanel, row: initialPair(base[selectedPanel])[1] }
+if (selectedPanel >= 0) {
+  const n = Number(route.query.row)
+  job.value = {
+    panel: selectedPanel,
+    row: Number.isInteger(n) && base[selectedPanel].points[n] ? n : initialPair(base[selectedPanel])[1],
+  }
+}
 const terminalRow = shallowRef<number>()
 const inspect = shallowRef<Panel>(),
   showImport = shallowRef(false)
@@ -45,7 +52,14 @@ function adapt() {
 }
 narrow.addEventListener('change', adapt)
 onBeforeUnmount(() => narrow.removeEventListener('change', adapt))
-const tab = shallowRef(0)
+const tab = shallowRef(Math.max(0, selectedPanel))
+watch(
+  () => route.query.mode,
+  (mode) => {
+    exploring.value = mode !== 'audit'
+    detailed.value = mode === 'fields'
+  },
+)
 function openTask(i: number, j = positions[panels.value[i].id] ?? 0) {
   detailed.value = true
   job.value = { panel: i, row: j }
@@ -110,6 +124,7 @@ function activate(s: Snapshot) {
           }}
         </p>
       </div>
+      <RouterLink class="link" to="/screen">综合大屏</RouterLink>
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>
       <button
         v-if="!overview"
@@ -229,7 +244,12 @@ function activate(s: Snapshot) {
       @close="inspect = undefined"
       @trace="trace"
     />
-    <ImportSheet v-if="showImport" :exploring="exploring" @apply="activate" @close="showImport = false" />
+    <ImportSheet
+      v-if="showImport"
+      :exploring="exploring"
+      @apply="activate"
+      @close="showImport = false"
+    />
   </section>
 </template>
 <style scoped>

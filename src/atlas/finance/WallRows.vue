@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import { computed, shallowRef, ref, watch, onBeforeUnmount } from 'vue'
+import type { Panel } from './data'
+const props = defineProps<{ panel: Panel; cycle: boolean; hold: boolean }>()
+defineEmits<{ select: [index: number] }>()
+const first = shallowRef(0),
+  paused = ref(false)
+const count = computed(() => (props.panel.id === 'cash' ? 3 : 4))
+const rows = computed(() =>
+  Array.from(
+    { length: Math.min(props.panel.points.length, count.value) },
+    (_, i) => (first.value + i) % props.panel.points.length,
+  ),
+)
+const compact = (v: number) => (String(v).length <= 11 ? String(v) : v.toExponential(4))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const inactive = shallowRef(document.hidden || reduced.matches)
+function sync() {
+  inactive.value = document.hidden || reduced.matches
+}
+document.addEventListener('visibilitychange', sync)
+reduced.addEventListener('change', sync)
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', sync)
+  reduced.removeEventListener('change', sync)
+})
+watch(
+  () => props.panel,
+  () => (first.value = 0),
+  { flush: 'sync' },
+)
+function advance(step: number) {
+  const n = props.panel.points.length
+  if (n > count.value) first.value = (first.value + step + n) % n
+}
+watch(
+  () => props.cycle && !props.hold && !paused.value && !inactive.value,
+  (play, _, cleanup) => {
+    if (!play) return
+    const timer = setInterval(() => advance(1), props.panel.id === 'cash' ? 4600 : 3900)
+    cleanup(() => clearInterval(timer))
+  },
+  { immediate: true },
+)
+</script>
+<template>
+  <div
+    class="ticker"
+    :style="{ '--rows': count }"
+    @mouseenter="paused = true"
+    @mouseleave="paused = false"
+    @focusin="paused = true"
+    @focusout="paused = false"
+    @wheel.prevent="advance($event.deltaY > 0 ? 1 : -1)"
+    @keydown.down.prevent="advance(1)"
+    @keydown.up.prevent="advance(-1)"
+  >
+    <TransitionGroup name="slide">
+      <button
+        v-for="i in rows"
+        :key="panel.points[i].line"
+        @click="$emit('select', i)"
+        :data-line="panel.points[i].line"
+      >
+        <b>{{ panel.points[i].line }}</b>
+        <span
+          ><span v-for="(c, k) in panel.columns" :key="c"
+            >{{ c }}
+            <strong :title="String(panel.points[i].values[k])">{{
+              compact(panel.points[i].values[k])
+            }}</strong
+            ><template v-if="panel.id === 'cash' && k === 2">　{{ panel.points[i].key }}</template></span
+          ></span
+        >
+      </button>
+    </TransitionGroup>
+  </div>
+</template>
+<style scoped>
+.ticker {
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  padding-inline: 1%;
+  container-type: size;
+}
+button {
+  height: calc(100% / var(--rows));
+  width: 100%;
+  display: grid;
+  grid-template-columns: 9% 1fr;
+  align-items: center;
+  text-align: left;
+  font-size: min(3.22cqw, 7.6cqh);
+  line-height: 1.26;
+  border-bottom: 1px dashed #559bc57a;
+  color: #d0e1ef;
+}
+button:hover,
+button:focus-visible {
+  background: #356f973d;
+  outline-offset: -2px;
+}
+b {
+  font-weight: 500;
+  color: #9fc4e3;
+  font-size: 1.05em;
+}
+button > span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2%;
+  align-items: center;
+}
+strong {
+  color: #96defd;
+  font-size: 1.09em;
+  font-weight: 600;
+}
+span:nth-child(even) > strong {
+  color: #ffcc81;
+}
+.slide-move,
+.slide-enter-active {
+  transition:
+    transform 0.64s cubic-bezier(0.2, 0.7, 0.28, 1),
+    opacity 0.6s;
+}
+.slide-leave-active {
+  position: absolute;
+  top: 0;
+  transition:
+    transform 0.5s,
+    opacity 0.5s;
+}
+.slide-enter-from {
+  transform: translateY(100%);
+  opacity: 0;
+}
+.slide-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+</style>

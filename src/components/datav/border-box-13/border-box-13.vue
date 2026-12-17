@@ -18,7 +18,7 @@ const defaultColor = ["#6586ec", "#2cf7fe"];
 const domRef = ref(null);
 const { width, height } = useElementSize(domRef,{width:0,height:0}, { box: 'border-box' });
 const mergedColor = computed<[string, string]>(() => {
-  return merge(defaultColor, props.color);
+  return merge([...defaultColor], props.color) as [string, string];
 });
 
 
@@ -49,7 +49,7 @@ const mergedColor = computed<[string, string]>(() => {
 
       <path
         fill="transparent"
-        stroke="{mergedColor[1]}"
+        :stroke="mergedColor[1]"
         :d="`M 5 20 L 5 10 L 12 3  L 60 3 L 68 10`"
       />
 

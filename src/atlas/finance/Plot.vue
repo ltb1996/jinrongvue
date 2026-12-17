@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { init, use, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components'
 import { LineChart, BarChart, PieChart, RadarChart } from 'echarts/charts'
 import { SVGRenderer } from 'echarts/renderers'
+import { wallChart } from './wallCharts'
 import type { Panel } from './data'
 use([
   GridComponent,
@@ -16,7 +17,8 @@ use([
   RadarChart,
   SVGRenderer,
 ])
-const props = defineProps<{ panel: Panel; selected?: number; terminal?: boolean }>()
+const props = defineProps<{ panel: Panel; selected?: number; terminal?: boolean; wall?: boolean }>()
+const total = computed(() => props.panel.points.reduce((n, r) => n + r.values[0], 0))
 const el = shallowRef<HTMLElement>()
 const emit = defineEmits<{ select: [index: number] }>()
 let chart: ECharts | undefined, observer: ResizeObserver | undefined
@@ -25,7 +27,11 @@ function config(p: Panel, w: number): EChartsCoreOption {
     loan = p.id === 'loans'
   const ink = dark ? '#e0ebff' : '#41506c'
   const keys = p.points.map((r) => r.key)
-  const colors = props.terminal ? ['#ff5664', '#f7e9df', '#e8a04d'] : dark ? ['#8bf6d6', '#ffa570'] : ['#2646c7', '#0b987f', '#cb631f']
+  const colors = props.terminal
+    ? ['#ff5664', '#f7e9df', '#e8a04d']
+    : dark
+      ? ['#8bf6d6', '#ffa570']
+      : ['#2646c7', '#0b987f', '#cb631f']
   const series = (i: number) => p.points.map((r) => r.values[i])
   const common = {
     animation: false,
@@ -150,7 +156,13 @@ function config(p: Panel, w: number): EChartsCoreOption {
     yAxis: loan
       ? [
           tick,
-          { ...tick, axisLabel: { formatter: '{value}%' }, splitLine: { show: false }, min: 0, max: 100 },
+          {
+            ...tick,
+            axisLabel: { formatter: '{value}%' },
+            splitLine: { show: false },
+            min: 0,
+            max: 100,
+          },
         ]
       : tick,
     series: p.columns.map((name, i) => ({
@@ -170,7 +182,12 @@ function config(p: Panel, w: number): EChartsCoreOption {
 function paint() {
   if (chart && el.value) {
     chart.resize()
-    chart.setOption(config(props.panel, el.value.clientWidth), { notMerge: true })
+    chart.setOption(
+      props.wall
+        ? wallChart(props.panel, el.value.clientWidth, el.value.clientHeight)
+        : config(props.panel, el.value.clientWidth),
+      { notMerge: true },
+    )
     if (props.selected != null && props.panel.id !== 'radar')
       chart.dispatchAction({ type: 'highlight', dataIndex: props.selected })
   }
@@ -202,9 +219,18 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div class="plot">
+  <div class="plot" :class="{ donut: wall && panel.id === 'trades' }">
     <div ref="el" class="canvas" aria-hidden="true" />
-    <div v-if="panel.id === 'trades'" class="center">
+    <template v-if="wall && panel.id === 'trades'">
+      <div class="sum">
+        <b>{{ total.toLocaleString('en-US') }}</b
+        >合计
+      </div>
+      <button v-for="(r, i) in panel.points" :key="r.key" class="slice" @click="emit('select', i)">
+        {{ r.key }}<br />{{ r.values[0] }} · {{ ((100 * r.values[0]) / total).toFixed(2) }}%
+      </button>
+    </template>
+    <div v-if="!wall && panel.id === 'trades'" class="center">
       <b>{{ panel.points.reduce((n, p) => n + p.values[0], 0).toLocaleString('en-US') }}</b
       >三项合计
     </div>
@@ -235,5 +261,48 @@ onBeforeUnmount(() => {
   color: var(--ink);
   font-size: clamp(19px, 1.8vw, 30px);
   line-height: 1.2;
+}
+.donut {
+  container-type: size;
+}
+.slice,
+.sum {
+  position: absolute;
+  font-size: min(3.2cqw, 8.5cqh);
+  line-height: 1.45;
+}
+.sum {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.sum b {
+  display: block;
+  font-size: 1.38em;
+  line-height: 1.15;
+}
+.slice {
+  right: 0;
+  bottom: 6%;
+  text-align: left;
+  width: 29%;
+  color: #5aefb9;
+}
+.slice:nth-of-type(2) {
+  left: 0;
+  top: 6%;
+  bottom: auto;
+  color: #83c7ff;
+  text-align: right;
+}
+.slice:nth-of-type(3) {
+  top: 6%;
+  bottom: auto;
+  color: #ff8eab;
+}
+.slice:hover {
+  text-decoration: underline;
 }
 </style>
