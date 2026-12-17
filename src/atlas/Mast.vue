@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
+import ShowTools from './ShowTools.vue'
+import { useShow } from './exhibition'
+const { home } = useShow()
 import Brand from './Brand.vue'
 const menu = shallowRef<HTMLDialogElement>()
 const route = useRoute()
@@ -35,7 +38,7 @@ const links = [
         title
       }}</RouterLink>
     </dialog>
-    <RouterLink to="/login" class="back">返回登录</RouterLink>
+    <ShowTools v-if="home" /><RouterLink v-else to="/login" class="back">返回登录</RouterLink>
   </header>
 </template>
 <style scoped>

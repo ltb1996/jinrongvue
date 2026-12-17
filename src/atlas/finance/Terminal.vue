@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, reactive, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useShow, useSequence } from '../exhibition'
 import type { Panel } from './data'
 import { initialPair, study, loanRate, fmt, sourceType, rowName, columnKeys } from './analysis'
 import { hunt, type Task } from '../spider/hunt'
@@ -38,7 +39,9 @@ const probe = ref(false)
 const codeOpen = ref(false),
   trial = ref(false),
   draft = ref([0, 0])
-const bad = computed(() => draft.value.some((n, i) => !Number.isFinite(n) || n < (i ? 0 : 1) || n > 9999))
+const bad = computed(() =>
+  draft.value.some((n, i) => !Number.isFinite(n) || n < (i ? 0 : 1) || n > 9999),
+)
 const simulation = computed(() => (trial.value && !bad.value ? draft.value : undefined))
 const simRate = computed(() =>
   simulation.value ? loanRate(...(simulation.value as [number, number])) : null,
@@ -154,6 +157,34 @@ function begin(single = false, fromChart = false) {
   manual.value = 1
   stage.value = task.skip ? 1 : 0
 }
+const { running } = useShow()
+let demoHunt = false
+useSequence(
+  13300,
+  (n) => {
+    if (task.skip || !task.idle || props.sleeping || trial.value) return
+    demoHunt = true
+    if (loan.value && p.value.points.length === 6) {
+      const [a, b] = [
+        [4, 5],
+        [0, 2],
+        [2, 3],
+      ][n % 3]
+      select(a, b)
+    } else begin()
+  },
+  1300,
+)
+watch(
+  running,
+  (on) => {
+    if (!on && demoHunt && !document.hidden) {
+      cancel()
+      demoHunt = false
+    }
+  },
+  { flush: 'sync' },
+)
 function step() {
   if (!live.value) {
     begin(true)
@@ -487,12 +518,18 @@ const origin = computed(() =>
     </div>
     <div class="console-foot">
       <div class="commands">
-        <button v-if="task.skip" class="execute" @click="step">{{ live ? '下一步 ▸' : '单步 ▸' }}</button>
+        <button v-if="task.skip" class="execute" @click="step">
+          {{ live ? '下一步 ▸' : '单步 ▸' }}
+        </button>
         <button v-else class="execute" @click="live && !task.skip ? pause() : begin()">
           <span>{{ live && !task.skip && !task.paused ? 'Ⅱ' : '▶' }}</span
           >{{ live && !task.skip ? (task.paused ? '继续' : '暂停') : '蜘蛛拆解' }}
         </button>
-        <button v-if="!task.skip" @click="step" :disabled="task.singleStep && !task.paused && !task.skip">
+        <button
+          v-if="!task.skip"
+          @click="step"
+          :disabled="task.singleStep && !task.paused && !task.skip"
+        >
           单步 ▸
         </button>
         <button v-if="live" @click="cancel">结束</button>

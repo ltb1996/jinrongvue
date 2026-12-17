@@ -206,6 +206,7 @@ watch(
   () => props.selected,
   (i, old) => {
     if (!chart || props.panel.id === 'radar') return
+    if (i == null) chart.dispatchAction({ type: 'hideTip' })
     if (old != null) chart.dispatchAction({ type: 'downplay', dataIndex: old })
     if (i != null) {
       chart.dispatchAction({ type: 'highlight', dataIndex: i })

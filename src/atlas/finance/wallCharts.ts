@@ -14,7 +14,7 @@ const fade = (color: string, to: string) =>
 export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
   const flow = p.id === 'traffic',
     loan = p.id === 'loans'
-  const f = Math.max(10, Math.min(w / (flow || loan ? 42 : 32), h / (flow ? 24 : 13)))
+  const f = Math.max(h < 105 ? 8 : 10, Math.min(w / (flow || loan ? 42 : 32), h / (flow ? 24 : 13)))
   const keys = p.points.map((pt) => pt.key)
   const values = (i: number) => p.points.map((pt) => pt.values[i])
   const tooltip = {
@@ -32,6 +32,7 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
     textStyle: { color: ink, fontSize: f, fontFamily: 'Segoe UI, Microsoft YaHei, sans-serif' },
   }
   const legend = {
+    selectedMode: false,
     top: 0,
     itemHeight: f * 0.65,
     itemWidth: 1.4 * f,
@@ -62,7 +63,7 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
       color: [violet, '#61f6cf'],
       radar: {
         center: ['48%', '50%'],
-        radius: '74%',
+        radius: Math.min(h * 0.37, h / 2 - f * 1.25),
         splitNumber: 5,
         axisNameGap: f * 0.46,
         axisName: { color: ink, fontSize: f },
@@ -96,7 +97,7 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
     const max = Math.max(...values(0))
     return {
       ...common,
-      grid: { ...grid, top: 0, right: f * 3.25 },
+      grid: { ...grid, top: Math.max(1, f * 0.93 - h / 19), right: f * 3.25 },
       xAxis: { ...axis, type: 'value', min: 0, max, interval: max / 5, name: '万元', nameGap: 4 },
       yAxis: {
         ...axis,

@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, shallowRef, ref, watch, onBeforeUnmount } from 'vue'
+import { delta } from './decimal'
 import type { Panel } from './data'
 const props = defineProps<{ panel: Panel; cycle: boolean; hold: boolean }>()
 defineEmits<{ select: [index: number] }>()
 const first = shallowRef(0),
   paused = ref(false)
+function mismatch(i: number) {
+  if (props.panel.id !== 'balances') return false
+  const [end, start, net] = props.panel.points[i].values
+  return delta(end, start) !== delta(net, 0)
+}
 const count = computed(() => (props.panel.id === 'cash' ? 3 : 4))
 const rows = computed(() =>
   Array.from(
@@ -12,7 +18,7 @@ const rows = computed(() =>
     (_, i) => (first.value + i) % props.panel.points.length,
   ),
 )
-const compact = (v: number) => (String(v).length <= 11 ? String(v) : v.toExponential(4))
+const compact = (v: number) => (String(v).length <= 11 ? String(v) : '≈' + v.toExponential(3))
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const inactive = shallowRef(document.hidden || reduced.matches)
 function sync() {
@@ -46,6 +52,7 @@ watch(
 <template>
   <div
     class="ticker"
+    :class="{ sheet: panel.excel }"
     :style="{ '--rows': count }"
     @mouseenter="paused = true"
     @mouseleave="paused = false"
@@ -62,10 +69,18 @@ watch(
         @click="$emit('select', i)"
         :data-line="panel.points[i].line"
       >
-        <b>{{ panel.points[i].line }}</b>
+        <b
+          :class="{ warn: mismatch(i) }"
+          :title="mismatch(i) ? '给定净增加额与期末减期初不符，点击核对原始记录' : undefined"
+          >{{ panel.points[i].line }}{{ mismatch(i) ? ' *' : '' }}</b
+        >
         <span
           ><span v-for="(c, k) in panel.columns" :key="c"
-            >{{ c }}
+            >{{
+              panel.excel && panel.id === 'cash'
+                ? ['经营现金', '购买商品等', '税费', '现金流入小计'][k]
+                : c
+            }}
             <strong :title="String(panel.points[i].values[k])">{{
               compact(panel.points[i].values[k])
             }}</strong
@@ -96,10 +111,20 @@ button {
   border-bottom: 1px dashed #559bc57a;
   color: #d0e1ef;
 }
+.sheet button {
+  font-size: min(2.92cqw, 7.05cqh);
+  grid-template-columns: 12% 1fr;
+}
+.sheet button > span > span {
+  white-space: nowrap;
+}
 button:hover,
 button:focus-visible {
   background: #356f973d;
   outline-offset: -2px;
+}
+.warn {
+  color: #ffd395;
 }
 b {
   font-weight: 500;

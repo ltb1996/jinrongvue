@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, shallowRef, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
+import ShowTools from '../ShowTools.vue'
+import { useShow, useSequence } from '../exhibition'
 import ItemWrap from '@/components/item-wrap'
 import BorderBox13 from '@/components/datav/border-box-13'
 import { useSettingStore } from '@/stores/setting/setting'
@@ -12,6 +14,9 @@ import Preferences from './Preferences.vue'
 import WallRows from './WallRows.vue'
 import Inspect from './Inspect.vue'
 const ImportSheet = defineAsyncComponent(() => import('./ImportSheet.vue'))
+const { home, running } = useShow()
+const cursor = shallowRef(0)
+useSequence(4200, () => (cursor.value = (cursor.value + 1) % finance.panels[0].points.length))
 const prefs = useSettingStore(),
   finance = useFinanceSession(),
   router = useRouter()
@@ -70,7 +75,12 @@ function trace(p: Panel, i: number) {
       <h1>USY金融数据可视化平台</h1>
       <div class="clock">
         <time>周{{ '日一二三四五六'[now.day()] }}　{{ now.format('YYYY-MM-DD　HH:mm:ss') }}</time
-        ><Preferences /><RouterLink to="/projectindex" aria-label="返回项目介绍">返回</RouterLink>
+        ><ShowTools v-if="home" /><Preferences v-if="!home" /><RouterLink
+          v-if="!home"
+          to="/projectindex"
+          aria-label="返回项目介绍"
+          >返回</RouterLink
+        >
       </div>
     </header>
     <div class="index-box">
@@ -78,7 +88,7 @@ function trace(p: Panel, i: number) {
         <section v-for="p in col" :key="p.id" :data-wall="p.id">
           <template v-if="p.id === 'traffic'">
             <h2>
-              <button @click="view(p)">{{ titles.traffic }}</button>
+              <button @click="view(p)">{{ titles.traffic }}<small>（教学演示）</small></button>
             </h2>
             <p class="origin">
               {{
@@ -91,10 +101,13 @@ function trace(p: Panel, i: number) {
                   >{{ pk.name }} 峰值 <b>{{ pk.value }}</b></span
                 >
               </div>
-              <Plot wall :panel="p" @select="view(p, $event)" />
+              <Plot wall :panel="p" :selected="running ? cursor : undefined" @select="view(p, $event)" />
             </BorderBox13>
           </template>
-          <ItemWrap v-else :title="titles[p.id]">
+          <ItemWrap
+            v-else
+            :title="p.id === 'balances' && !p.excel ? '数据统计图 · 现金余额（重复样本）' : titles[p.id]"
+          >
             <button
               class="inspectPanel"
               :aria-label="'核对' + titles[p.id]"
@@ -109,17 +122,24 @@ function trace(p: Panel, i: number) {
                 >{{ r.key }}{{ i === 3 ? '' : '客户' }}
               </button>
             </div>
-            <WallRows
+            <div
               v-else-if="p.id === 'balances' || p.id === 'cash'"
-              :panel="p"
-              :cycle="
-                p.id === 'cash'
-                  ? prefs.indexConfig.rightBottomSwiper
-                  : prefs.indexConfig.leftBottomSwiper
-              "
-              :hold="upload || !!inspect"
-              @select="view(p, $event)"
-            />
+              :class="{ ledger: p.id === 'balances' }"
+            >
+              <WallRows
+                :panel="p"
+                :cycle="
+                  p.id === 'cash'
+                    ? prefs.indexConfig.rightBottomSwiper
+                    : prefs.indexConfig.leftBottomSwiper
+                "
+                :hold="upload || !!inspect || (!!home && !running)"
+                @select="view(p, $event)"
+              />
+              <span v-if="p.id === 'balances'" class="discrepancy"
+                >* 给定净增加额与期末减期初不符，点行核对</span
+              >
+            </div>
             <Plot v-else wall :panel="p" @select="view(p, $event)" />
           </ItemWrap>
         </section>
@@ -133,12 +153,7 @@ function trace(p: Panel, i: number) {
       @close="inspect = undefined"
       @trace="trace"
     />
-    <ImportSheet
-      v-if="upload"
-      :exploring="false"
-      @apply="activate"
-      @close="upload = false"
-    />
+    <ImportSheet v-if="upload" :exploring="false" @apply="activate" @close="upload = false" />
   </main>
 </template>
 <style scoped>
@@ -276,6 +291,22 @@ section {
   height: 100%;
   min-height: 0;
 }
+.wall :deep(.item_title_content) > div:not(.rings, .plot) {
+  height: 100%;
+}
+.ledger {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.discrepancy {
+  color: #ffcf90;
+  font-size: max(8px, 0.74vw);
+  text-align: center;
+  padding-top: 0.3em;
+}
+[data-wall='balances'] :deep(.title-inner) {
+  font-size: calc(1.05 * var(--u));
+}
 .inspectPanel {
   position: absolute;
   right: 1.35vw;
@@ -295,6 +326,11 @@ h2 {
   font-size: calc(1.7 * var(--u));
   color: #aff6ff;
   letter-spacing: 0.16em;
+}
+h2 small {
+  font-size: 0.62em;
+  letter-spacing: 0.02em;
+  color: #b6d6e8;
 }
 h2 button {
   letter-spacing: inherit;
@@ -393,6 +429,32 @@ h2::after {
     gap: 0.65vw;
   }
 }
+@media (min-width: 881px) and (max-height: 540px) {
+  .crest h1 {
+    font-size: min(2.1vw, 4.7svh);
+    margin: 0 0 0.1em;
+  }
+  .actions,
+  .clock {
+    padding: 0;
+  }
+  .crest .upload,
+  .clock :deep(.rim:not(dialog *)) {
+    padding: 0.2em 0.6em;
+  }
+  .wall :deep(.title-inner) {
+    font-size: 1.07vw;
+  }
+  .wall :deep(.dv-border-box-content) {
+    padding-block: 0.9svh 1.8svh;
+  }
+  .rings b {
+    font-size: min(1vw, 2.17svh);
+  }
+  .flowbox :deep(.dv-border-box-content) {
+    padding-top: 2.3svh;
+  }
+}
 @media (max-width: 880px), (max-aspect-ratio: 6/5) {
   .wall {
     --u: 18px;
@@ -444,6 +506,10 @@ h2::after {
     grid-template-rows: auto minmax(0, 1fr);
     padding: 22px 10px 16px;
   }
+  .wall :deep(.title-inner), [data-wall='balances'] :deep(.title-inner) {
+    font-size:clamp(13px,4vw,18px);
+  }
+  .discrepancy{font-size:11px}
   .inspectPanel {
     top: 12px;
     right: 14px;

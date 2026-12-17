@@ -98,7 +98,13 @@ function release(e: PointerEvent) {
 function reset(split = !props.intro) {
   Object.assign(view, { zoom: 1, yaw: 0, pitch: 0, focus: -1, split })
 }
-defineExpose({ reset })
+function present(step: number) {
+  view.yaw = [-0.38, 0.32, 0.06][step % 3]
+  view.pitch = [0.09, -0.17, 0.12][step % 3]
+  view.zoom = 1.03
+  view.split = step % 3 !== 2
+}
+defineExpose({ reset, present })
 </script>
 <template>
   <div class="specimen" :class="{ expanded }" @keydown.esc="closeView">

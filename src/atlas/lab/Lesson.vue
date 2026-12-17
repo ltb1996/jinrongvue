@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { shallowRef, computed, defineAsyncComponent, watch } from 'vue'
+import { useSequence, useShow } from '../exhibition'
 import { labContent, labIntros, labTheories } from '../practice'
 import Plate from '../Plate.vue'
 import { days } from '../space/ink'
@@ -15,6 +16,7 @@ const { s, controls, model, pending, history, perform, topic, tune, undo, reset,
   props.id,
   props.series,
 )
+const { home } = useShow()
 const detail = shallowRef(false),
   solid = shallowRef(props.id === 3),
   sheet = shallowRef(0)
@@ -70,6 +72,12 @@ function open(i: number) {
 function switchBy(d: number) {
   topic((s.value.topic + d + theory.principles.length) % theory.principles.length)
 }
+useSequence(6200, (n) => {
+  if (props.id === 3 && !props.intro) {
+    switchBy(1)
+    stage.value?.present(n)
+  }
+})
 function restart() {
   reset()
   stage.value?.reset()
@@ -117,7 +125,9 @@ watch(
     />
     <article>
       <div class="toolbar">
-        <button class="link" @click="read">图文研读 ↗</button>
+        <button class="link" @click="read">
+          {{ home && id === 3 ? '七日练习数列 · 图文研读 ↗' : '图文研读 ↗' }}
+        </button>
         <button @click="solid = !solid">{{ solid ? '交互图解' : '立体拆解' }}</button>
         <button v-if="!intro && (id === 2 || id === 3)" class="extra" @click="detail = !detail">
           {{ detail ? '看模型' : id === 2 ? '看代码' : '看实图' }}
@@ -308,7 +318,7 @@ output {
   color: #ffa98f;
 }
 .plot {
-  background:var(--panel);
+  background: var(--panel);
   border-radius: 12px;
   --plot-size: clamp(105px, 17vh, 205px);
 }
@@ -411,7 +421,7 @@ li {
     --plot-size: min(32svh, 300px);
   }
   .part.detail .snippet {
-    background:var(--panel);
+    background: var(--panel);
     padding: 18px;
     border-radius: 14px;
   }

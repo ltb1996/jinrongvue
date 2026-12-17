@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useSequence, useShow } from '../exhibition'
 import { labContent } from '../practice'
 import { week } from '../space/ink'
 import SourcePane from './SourcePane.vue'
 import Runner from './execute.worker?worker'
 const ChartDemo = defineAsyncComponent(() => import('./ChartDemo.vue'))
+const { home } = useShow()
 const props = defineProps<{ id: number; series?: number[] }>()
 const lesson = labContent[props.id - 1].sections[0]
 const labels = ['Vue 组件演示', 'QuickJS 同步执行', 'ECharts 实绘', 'Mock.js 随机生成', 'Axios 本地模拟']
@@ -53,8 +55,11 @@ function clear() {
   output.value = error.value = ''
 }
 const source = shallowRef<HTMLDialogElement>()
-const archiveOpen=shallowRef(false)
-function compare(){archiveOpen.value=true;archive.value?.showModal()}
+const archiveOpen = shallowRef(false)
+function compare() {
+  archiveOpen.value = true
+  archive.value?.showModal()
+}
 const archive = shallowRef<HTMLDialogElement>()
 watch([input, failure], clear, { flush: 'sync' })
 onBeforeUnmount(clear)
@@ -84,6 +89,35 @@ function update(text: string) {
     draft.value = ''
   }
 }
+// Only predefined examples may be started by a timer.
+const months = [
+  ['八月', 13, 27],
+  ['九月', 15, 31],
+  ['六月', 12, 26],
+] as const
+const currentMonth = shallowRef(0)
+useSequence(
+  7100,
+  (n) => {
+    if (props.id === 3) {
+      input.value = [defaults[2], '150, 230, 224, 218, 255, 147, 260'][n % 2]
+    } else if (props.id === 2) {
+      currentMonth.value = n % months.length
+      const [month, added, balance] = months[currentMonth.value]
+      input.value = [
+        '// ' + month + '放款样本 · 课件原值',
+        'const added = ' + added,
+        'const balance = ' + balance,
+        '',
+        'const rate = added / balance * 100',
+        "console.log('新增占比', rate.toFixed(2) + '%')",
+        "console.log('课件取整', Math.round(rate) + '%')",
+      ].join('\n')
+    } else return
+    void run()
+  },
+  450,
+)
 async function run() {
   clear()
   const current = version
@@ -163,11 +197,17 @@ async function run() {
 </script>
 <template>
   <div class="row title">
-    <h2>{{ lesson.title }}</h2>
+    <h2>{{ home && id === 2 ? 'JavaScript 实验 · 计算新增放款占比' : lesson.title }}</h2>
     <button v-if="id !== 2" class="link source" @click="source?.showModal()">查看代码 ↗</button
     ><button v-if="id === 3" class="link" @click="compare">对照初始图 ↗</button>
   </div>
-  <p class="prompt">{{ prompts[id - 1] }}</p>
+  <p class="prompt">
+    {{
+      home && id === 2
+        ? '修改新增放款或贷款余额后运行，比较两位小数与整数百分比。闲置 90 秒后恢复示例。'
+        : prompts[id - 1]
+    }}
+  </p>
   <div class="workspace" :class="{ js: id === 2 }">
     <SourcePane class="script" :code="code" :editable="id === 2" @change="input = $event" @run="run" />
     <section class="result">
@@ -209,7 +249,7 @@ async function run() {
         <ChartDemo v-else-if="id === 3" :values="values" :key="values.join(',')" />
         <pre v-else tabindex="0">{{ output }}</pre>
       </div>
-      <dialog ref="archive" @close="archiveOpen=false" aria-label="对照初始图">
+      <dialog ref="archive" @close="archiveOpen = false" aria-label="对照初始图">
         <button class="rim" @click="archive?.close()">关闭 ×</button>
         <h3>初始记录</h3>
         <ChartDemo v-if="archiveOpen" :values="week" /><template v-if="archiveOpen && values.length"
@@ -232,7 +272,7 @@ h2 {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
   margin-top: 22px;
-  background:var(--panel);
+  background: var(--panel);
   box-shadow: 0 14px 50px #2935740a;
 }
 section {

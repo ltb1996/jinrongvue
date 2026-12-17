@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, watch, shallowRef, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useSequence } from '../atlas/exhibition'
 import { lesson } from '../atlas/folio'
 import Mast from '../atlas/Mast.vue'
 import Plate from '../atlas/ChapterPlate.vue'
 import { chapters } from '../atlas/chapters'
 const route = useRoute(),
   router = useRouter()
+const demoChapter = shallowRef<number>()
 const page = shallowRef(0),
   options = shallowRef([false, false, false, false])
-const index = computed(() => Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.chapter))))
+const index = computed(
+  () => demoChapter.value ?? Math.max(0, ['1', '2', '3', '4'].indexOf(String(route.query.chapter))),
+)
 const item = computed(() => chapters[index.value])
 const current = computed(() => item.value.pages[page.value])
 const reader = shallowRef<HTMLDialogElement>()
@@ -44,6 +48,10 @@ function finish(e: TouchEvent) {
 function go(i: number) {
   if (i < 0 || i >= chapters.length) return
   page.value = 0
+  if (route.query.show === '1') {
+    demoChapter.value = i
+    return
+  }
   router.replace({ query: { chapter: i + 1 } })
 }
 function read() {
@@ -66,6 +74,10 @@ function flip() {
   next[index.value] = !next[index.value]
   options.value = next
 }
+useSequence(6000, (n) => {
+  if (n % 2 === 0) flip()
+  else demoChapter.value = (index.value + 1) % chapters.length
+})
 function loss() {
   flat.value = true
   engine?.destroy()
@@ -224,7 +236,8 @@ onBeforeUnmount(() => engine?.destroy())
 <style scoped>
 .story {
   --tint: #ff865e;
-  --ink:#f6f1eb; --blue:var(--tint);
+  --ink: #f6f1eb;
+  --blue: var(--tint);
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -321,7 +334,7 @@ h1 {
   gap: 0.58em;
   padding: 0.8em 1.28em;
   background: #f8dfc8;
-  color:#24180e;
+  color: #24180e;
   font-size: clamp(14px, 1vw, 20px);
   border-radius: 99px;
 }

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, shallowRef } from 'vue'
+import { useSequence } from '../atlas/exhibition'
 import { names, knowledge } from '../atlas/course'
 import Mast from '../atlas/Mast.vue'
 const Walkthrough = defineAsyncComponent(() => import('../atlas/Walkthrough.vue'))
 const walkthrough = shallowRef(false)
 const active = shallowRef(0)
+const path = [3, 4, 1, 0, 2]
+useSequence(5800, (n) => (active.value = path[n % path.length]))
 const reading = shallowRef<HTMLDialogElement>()
 const summary = [
   '状态更新后，重新绘制用到它的视图。',
@@ -14,7 +17,7 @@ const summary = [
   '发起请求，并把成功或失败交回页面。',
 ]
 const nodes = [
-  [0.48, 0.18],
+  [0.48, 0.21],
   [0.55, 0.81],
   [0.85, 0.46],
   [0.14, 0.78],
@@ -183,7 +186,7 @@ span {
 }
 .map button[aria-pressed='true'] span {
   background: var(--blue);
-  color:#092130;
+  color: #092130;
   box-shadow:
     0 0 0 7px #090f15,
     0 0 0 8px #61b7c5,
@@ -373,17 +376,46 @@ article button {
     font-size: 14px;
   }
 }
-main { --blue: #86dafe }
-.map span { background: #101d29; border-color: #537490 }
-.map button { color: #d5ecfb; border-radius: 50% }
-.map { mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent) }
-.pulse { stroke-dasharray: 10 7; animation: dash 6s linear infinite }
-@media(min-width:931px) {
- .wrap { padding-block: 5svh; max-width: none }
- .grid { margin:4svh 0 0; }
- .map { height: min(64svh,43vw); }
- .map button,.rating,.trace,article button {font-size:clamp(14px,1.06vw,36px)}
- .map span {width:clamp(88px,8.25vw,325px)}
- article .prose {font-size:clamp(16px,1.28vw,40px)}
+main {
+  --blue: #86dafe;
+}
+.map span {
+  background: #101d29;
+  border-color: #537490;
+}
+.map button {
+  color: #d5ecfb;
+  border-radius: 50%;
+}
+.map {
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+.pulse {
+  stroke-dasharray: 10 7;
+  animation: dash 6s linear infinite;
+}
+@media (min-width: 931px) {
+  .wrap {
+    padding-block: 4svh 1.5svh;
+    max-width: none;
+  }
+  .grid {
+    margin: 4svh 0 0;
+  }
+  .map {
+    height: min(64svh, 43vw);
+  }
+  .map button,
+  .rating,
+  .trace,
+  article button {
+    font-size: clamp(14px, 1.06vw, 36px);
+  }
+  .map span {
+    width: clamp(88px, 8.25vw, 325px);
+  }
+  article .prose {
+    font-size: clamp(16px, 1.28vw, 40px);
+  }
 }
 </style>
