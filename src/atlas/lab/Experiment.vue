@@ -53,6 +53,8 @@ function clear() {
   output.value = error.value = ''
 }
 const source = shallowRef<HTMLDialogElement>()
+const archiveOpen=shallowRef(false)
+function compare(){archiveOpen.value=true;archive.value?.showModal()}
 const archive = shallowRef<HTMLDialogElement>()
 watch([input, failure], clear, { flush: 'sync' })
 onBeforeUnmount(clear)
@@ -163,7 +165,7 @@ async function run() {
   <div class="row title">
     <h2>{{ lesson.title }}</h2>
     <button v-if="id !== 2" class="link source" @click="source?.showModal()">查看代码 ↗</button
-    ><button v-if="id === 3" class="link" @click="archive?.showModal()">对照初始图 ↗</button>
+    ><button v-if="id === 3" class="link" @click="compare">对照初始图 ↗</button>
   </div>
   <p class="prompt">{{ prompts[id - 1] }}</p>
   <div class="workspace" :class="{ js: id === 2 }">
@@ -207,10 +209,10 @@ async function run() {
         <ChartDemo v-else-if="id === 3" :values="values" :key="values.join(',')" />
         <pre v-else tabindex="0">{{ output }}</pre>
       </div>
-      <dialog ref="archive" aria-label="对照初始图">
+      <dialog ref="archive" @close="archiveOpen=false" aria-label="对照初始图">
         <button class="rim" @click="archive?.close()">关闭 ×</button>
         <h3>初始记录</h3>
-        <ChartDemo :values="week" /><template v-if="values.length"
+        <ChartDemo v-if="archiveOpen" :values="week" /><template v-if="archiveOpen && values.length"
           ><h3>本次执行</h3>
           <ChartDemo :values="values"
         /></template>
@@ -230,7 +232,7 @@ h2 {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
   margin-top: 22px;
-  background: white;
+  background:var(--panel);
   box-shadow: 0 14px 50px #2935740a;
 }
 section {
@@ -283,7 +285,7 @@ input[type='text'] {
   border-radius: 5px;
 }
 [role='alert'] {
-  color: #ae1c31;
+  color: #ff938f;
 }
 summary {
   cursor: pointer;

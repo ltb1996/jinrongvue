@@ -190,7 +190,7 @@ nav button[aria-current] {
   margin-top: 22px;
 }
 select {
-  background: white;
+  background:var(--panel);
   padding: 6px 12px;
   border: 1px solid var(--line);
 }
@@ -203,7 +203,7 @@ section p {
   margin-bottom: 24px;
 }
 .display {
-  background: #f2f5ff;
+  background: #0c171f;
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -245,13 +245,13 @@ b {
 }
 .display button {
   min-height: 42px;
-  background: white;
+  background:var(--panel);
   border: 1px solid var(--line);
   font-weight: 600;
 }
 .display button[aria-pressed='true'] {
   background: var(--blue);
-  color: white;
+  color:#0b2029;
   border-color: transparent;
 }
 .formula {
@@ -269,7 +269,7 @@ code {
 }
 .readout {
   margin-top: 16px;
-  background: #dbe5ff;
+  background: #233846;
   padding: 12px;
 }
 @media (max-width: 800px) {

@@ -62,7 +62,7 @@ function sync(e: Event) {
 <style scoped>
 section {
   min-width: 0;
-  background: #101933;
+  background: #0b131b;
   color: #e8ebff;
 }
 header {
@@ -105,7 +105,7 @@ textarea {
   padding: 19px;
   margin: 0;
   scrollbar-gutter: stable;
-  scrollbar-color: #495680 #101933;
+  scrollbar-color: #495680 #0b131b;
 }
 .editable pre {
   pointer-events: none;
@@ -123,7 +123,7 @@ textarea:focus-visible {
 }
 .editing textarea {
   color: white;
-  background: #101933;
+  background: #0b131b;
 }
 .comment {
   color: #a1b5ce;

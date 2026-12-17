@@ -42,7 +42,7 @@ async function go(section: number) {
 }
 </script>
 <template>
-  <main>
+  <main class="academy">
     <Mast />
     <div class="wrap">
       <header class="row">
@@ -131,7 +131,7 @@ main {
   width: 100%;
 }
 footer {
-  background: white;
+  background:#0d1419;
   margin-top: auto;
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);

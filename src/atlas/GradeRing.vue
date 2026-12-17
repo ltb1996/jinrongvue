@@ -4,13 +4,13 @@ defineProps<{ correct: number; rules?: boolean }>()
 <template>
   <div class="ring">
     <svg viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="83" stroke="#d7e0ec" />
-      <circle cx="100" cy="100" r="83" stroke="#263ac8" pathLength="100" stroke-dasharray="50 50" />
+      <circle cx="100" cy="100" r="83" stroke="#344752" />
+      <circle cx="100" cy="100" r="83" stroke="#7ac7fc" pathLength="100" stroke-dasharray="50 50" />
       <circle
         cx="100"
         cy="100"
         r="83"
-        stroke="#00876e"
+        stroke="#73edc6"
         pathLength="100"
         stroke-dashoffset="-50"
         :stroke-dasharray="correct * 2 + ' ' + (100 - correct * 2)"

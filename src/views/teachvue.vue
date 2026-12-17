@@ -26,7 +26,7 @@ function changeSpeed() {
 }
 </script>
 <template>
-  <main>
+  <main class="academy">
     <Mast />
     <div class="theatre">
       <div class="screen">
@@ -78,7 +78,7 @@ function changeSpeed() {
 </template>
 <style scoped>
 main {
-  background: #10142c;
+  background: #0b1015;
   color: white;
   min-height: 100svh;
 }
@@ -103,7 +103,7 @@ video {
   font-size: 14px;
 }
 select {
-  background: #232947;
+  background: #1b2a34;
   border: 0;
   padding: 6px;
 }
@@ -111,7 +111,7 @@ aside {
   align-self: center;
 }
 aside p {
-  color: #bcbfe6;
+  color: #adbecb;
   font-size: 15px;
 }
 nav {

@@ -146,7 +146,7 @@ defineExpose({ reset })
 <style scoped>
 .specimen {
   position: relative;
-  background: linear-gradient(#314c97 50%, #223579 79%, #101f50);
+  background: radial-gradient(ellipse at 50% 45%, #21394a, #0d1821 74%);
   color: white;
   isolation: isolate;
   border-radius: 20px;
@@ -170,7 +170,7 @@ canvas:active {
   left: 50%;
   transform: translateX(-50%);
   border-radius: 26px;
-  background: #0c1c47bb;
+  background: #101b23e6;
   padding: 2px 8px;
 }
 button {
@@ -222,7 +222,7 @@ button:hover,
   position: absolute;
   top: 10px;
   left: 12px;
-  background: #081a43d6;
+  background: #102333e6;
   border-radius: 5px;
   padding: 4px 12px;
   z-index: 2;

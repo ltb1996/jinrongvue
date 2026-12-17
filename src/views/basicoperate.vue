@@ -2,13 +2,13 @@
 import Mast from '../atlas/Mast.vue'
 </script>
 <template>
-  <main>
+  <main class="academy">
     <Mast />
     <section v-if="$route.name === 'basicoperate'" class="launch">
       <div>
         <p>五项技术　/　每门四步</p>
-        <h1>动手做一次<br />前端实验。</h1>
-        <p>先读原理，再改一行代码，看看结果发生了什么变化。每门实验都有五道练习，随时可以切换。</p>
+        <h1>前端技术<br />实操实验</h1>
+        <p>拆解三维模型，调整参数或运行代码，再用五道习题检查学习结果。</p>
         <div class="row">
           <RouterLink class="cta" to="/basicoperate/shoppage">进入实验目录 ↗</RouterLink
           ><RouterLink class="rim" to="/basicoperate/kaohe">考核说明</RouterLink>
@@ -37,7 +37,7 @@ import Mast from '../atlas/Mast.vue'
 <style scoped>
 main {
   min-height: 100svh;
-  background: #e4f4f0;
+  background: #0a1013;
 }
 .launch {
   display: grid;
@@ -72,23 +72,23 @@ nav a {
   font-size: clamp(21px, 2.25vw, 40px);
   font-weight: 600;
   padding: 0 6%;
-  background: #122565;
+  background: #17262c;
   color: white;
   height: clamp(72px, 11vh, 130px);
-  border-bottom: 2px solid #e4f4f0;
-  box-shadow: -9px 9px 0 #8eaee4;
+  border-bottom: 2px solid #0a1013;
+  box-shadow: -9px 9px 0 #34585b;
   transform: translateX(calc(var(--n) * 1.4%));
   transition:
     transform 0.52s cubic-bezier(0.14, 0.9, 0.14, 1),
     background 0.35s;
 }
 nav a:nth-child(even) {
-  background: #1d3eca;
+  background: #1c3339;
 }
 nav a:hover,
 nav a:focus-visible {
-  background: #adfad1;
-  color: var(--ink);
+  background: #a4eece;
+  color:#0d2520;
   transform: translateX(-6%);
 }
 b {

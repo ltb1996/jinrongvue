@@ -149,9 +149,9 @@ const paths = [
   overflow-wrap: anywhere;
   max-width: 100%;
   padding: 24px;
-  background: #edf5f4;
+  background: #0d141a;
   border-radius: 5px;
-  color: #133840;
+  color: #dff7fa;
 }
 .opts {
   display: grid;
@@ -162,7 +162,7 @@ const paths = [
 }
 button,
 .opts span {
-  background: white;
+  background:#20303a;
   padding: 9px 12px;
   border-radius: 3px;
   font-size: 14px;
@@ -170,7 +170,7 @@ button,
 button:hover,
 button[aria-pressed='true'],
 .opts .lit {
-  background: #175950;
+  background: #185b53;
   color: white;
 }
 .bar {
@@ -187,6 +187,7 @@ i {
   background: #ce7446;
 }
 svg {
+  fill: currentColor;
   width: 100%;
   font-size: 12px;
 }

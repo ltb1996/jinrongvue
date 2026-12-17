@@ -29,10 +29,10 @@ export function showroom(root: T.Group, kind: number) {
         float wash=.42*exp(-2.2*x*x-1.7*(h-.65)*(h-.65));
         float beam=.27*exp(-53.*x*x)+.21*exp(-140.*(x-.17)*(x-.17));
         float filaments=.045*cos(114.*x+6.*h)*exp(-18.*x*x);
-        vec3 k=mix(vec3(.035,.07,.20),vec3(.19,.24,.54),h+.26);
-        k+=mix(tint,vec3(.88,.91,.98),.23)*(wash+max(h,0.)*(beam+filaments));
-        k+=vec3(.25,.3,.35)*(.32+flare*.4)*exp(-14.*abs(h));
-        k+=mix(tint,vec3(.45),.25)*.53*exp(-8.*abs(h+.065));
+        vec3 k=mix(vec3(.024,.046,.064),vec3(.085,.145,.20),h+.26);
+        k+=mix(tint,vec3(.88,.91,.98),.14)*(.33*wash+max(h,0.)*.41*(beam+filaments));
+        k+=vec3(.25,.3,.35)*(.19+flare*.23)*exp(-14.*abs(h));
+        k+=mix(tint,vec3(.45),.25)*.24*exp(-8.*abs(h+.065));
         k+=.05*vec3(.8,.92,1.)*exp(-64.*abs(h+.014*sin(x*9.)));
         float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         gl_FragColor=vec4(k+(grain-.5)*.028,1.);

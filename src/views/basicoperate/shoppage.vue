@@ -70,12 +70,12 @@ h1 {
   grid-template-columns: 7% 21% 1fr auto 32px;
   gap: 3%;
   align-items: center;
-  border-top: 1px solid #afbfc6;
+  border-top: 1px solid var(--line);
   padding: 22px 0;
 }
 .item:hover,
 .item:focus-visible {
-  background: white;
+  background:var(--panel);
   transform: translateX(8px);
 }
 .item svg {
@@ -90,13 +90,13 @@ h2 {
   margin-top: 5px;
 }
 p {
-  color: #374561;
+  color: #b8c9d0;
 }
 b {
   font-size: 25px;
 }
 span {
-  color: #1931c5;
+  color: #93ead6;
   font-size: 14px;
 }
 @media (max-width: 830px) {
@@ -130,7 +130,7 @@ span {
   grid-template-columns: 52px 1fr auto 24px;
 }
 .item[aria-pressed='true'] {
-  background: white;
+  background:var(--panel);
   box-shadow: inset 4px 0 var(--blue);
 }
 .item h2 {
@@ -139,7 +139,7 @@ span {
 }
 article {
   color: #ecfff8;
-  background: linear-gradient(140deg, #0c1b50, #2f53c8);
+  background: #1d393c;
   padding: clamp(20px, 4vw, 66px);
   border-radius: 20px;
   view-transition-name: artifact;

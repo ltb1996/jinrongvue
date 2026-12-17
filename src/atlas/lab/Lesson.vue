@@ -267,12 +267,12 @@ header h2 {
 }
 .topics button {
   font-size: 15px;
-  background: #e5eaf6;
+  background: #1b2932;
   padding: 7px 11px;
   border-radius: 22px;
 }
 .topics button[aria-pressed='true'] {
-  background: #111b44;
+  background: #285564;
   color: white;
 }
 h2 {
@@ -298,17 +298,17 @@ h2 {
 }
 output {
   display: block;
-  color: #1b3bc4;
+  color: #a5e0ff;
   border-left: 3px solid currentColor;
   padding-left: 12px;
   font-weight: 600;
   font-size: 17px;
 }
 .failure {
-  color: #a23925;
+  color: #ffa98f;
 }
 .plot {
-  background: white;
+  background:var(--panel);
   border-radius: 12px;
   --plot-size: clamp(105px, 17vh, 205px);
 }
@@ -335,7 +335,7 @@ li {
   font:
     15px/1.55 Consolas,
     monospace;
-  color: #243784;
+  color: #8ed6ff;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
@@ -411,7 +411,7 @@ li {
     --plot-size: min(32svh, 300px);
   }
   .part.detail .snippet {
-    background: white;
+    background:var(--panel);
     padding: 18px;
     border-radius: 14px;
   }

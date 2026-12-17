@@ -120,12 +120,12 @@ const status = computed(() => props.s.status)
           <polyline
             :points="coords.map((pt) => pt.join(',')).join(' ')"
             fill="none"
-            stroke="#3061bf"
+            stroke="#80c9ff"
             stroke-width="2.5"
           />
           <g v-for="([x, y], i) in coords" @click="emit('day', i)" :transform="'translate(' + x + ' 0)'">
             <path v-if="i === s.day" :d="'M0 ' + y + 'V126'" stroke="#df6845" stroke-dasharray="2" />
-            <circle :cy="y" :r="i === s.day ? 6 : 4" :fill="i === s.day ? '#cf5837' : '#3061bf'" />
+            <circle :cy="y" :r="i === s.day ? 6 : 4" :fill="i === s.day ? '#ff9a65' : '#80c9ff'" />
             <text :y="y - 8" text-anchor="middle">{{ s.values[i] }}</text>
             <text y="144" text-anchor="middle">{{ days[i] }}</text>
           </g>
@@ -199,35 +199,35 @@ const status = computed(() => props.s.status)
 </template>
 <style scoped>
 .plate {
-  --accent: #165e55;
-  --tint: #d5ede3;
+  --accent: #7ee2c9;
+  --tint: #14302c;
   display: grid;
   align-items: center;
   padding: 6%;
   min-width: 0;
-  color: #1b3148;
+  color: #e0edfa;
   background:
-    radial-gradient(#2d53771a 0.75px, transparent 0.85px) center/15px 15px,
-    linear-gradient(138deg, #fff, var(--tint));
+    radial-gradient(#92c4d52b 0.75px, transparent 0.85px) center/15px 15px,
+    linear-gradient(138deg, #101921, var(--tint));
   border-radius: 15px;
   border: 1px solid #a4bed638;
   container-type: inline-size;
 }
 .p2 {
-  --accent: #44397c;
-  --tint: #e3def8;
+  --accent: #c8bbf7;
+  --tint: #231f33;
 }
 .p3 {
-  --accent: #224980;
-  --tint: #e2ecfa;
+  --accent: #9ac5ff;
+  --tint: #15273c;
 }
 .p4 {
-  --accent: #88511d;
-  --tint: #ffebd3;
+  --accent: #ffc78b;
+  --tint: #2c2017;
 }
 .p5 {
-  --accent: #155688;
-  --tint: #dbedfa;
+  --accent: #81d7fb;
+  --tint: #112c37;
 }
 .sheet {
   display: flex;
@@ -242,18 +242,18 @@ const status = computed(() => props.s.status)
 .box,
 .source,
 .scope {
-  background: white;
+  background:#19252f;
   padding: 1.05em 0.35em;
   text-align: center;
-  border: 1px solid #343c761a;
+  border: 1px solid #60768661;
   box-shadow: 0 4px 20px #30446e0d;
   border-radius: 0.5em;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .source {
-  color: white;
-  background: var(--accent);
+  color:#111b22;
+  background:var(--accent);
   padding: 0.72em 1.36em;
 }
 .branch {
@@ -337,18 +337,18 @@ b {
 .scope {
   width: 94%;
   border: 2px dashed var(--accent);
-  background: #ffffffab;
+  background: #162534;
 }
 .scope b {
   margin: 0.6em 0;
 }
 .rule {
   color: var(--accent);
-  background: white;
+  background:#19252f;
   text-align: center;
 }
 .ruler {
-  background: #c8c3be;
+  background: #586574;
   height: 4px;
   width: 95%;
   position: relative;
@@ -374,12 +374,12 @@ button.box:hover {
 .mute {
   border-style: dashed;
   border-color: #ab654d;
-  background: #fff3ef;
+  background: #48251e;
 }
 .branchEnd {
   text-align: center;
   padding: 0.6em;
-  background: #fff9;
+  background: #192631;
   border-radius: 0.4em;
 }
 .yes,

@@ -86,7 +86,7 @@ watch(mode, (m) => engine?.change(m))
 onBeforeUnmount(() => engine?.destroy())
 </script>
 <template>
-  <main class="story" :class="'scene' + index">
+  <main class="story academy" :class="'scene' + index">
     <Mast />
     <div class="stage">
       <section>
@@ -118,7 +118,7 @@ onBeforeUnmount(() => engine?.destroy())
               y="15"
               width="12"
               height="66"
-              fill="#797369"
+              fill="#e7ded3"
               :transform="'rotate(' + (j * 360) / mode.balance + ' 240 200)'"
             />
             <rect
@@ -148,7 +148,7 @@ onBeforeUnmount(() => engine?.destroy())
               :y="42 + 176 * Math.floor(j / 4) - k * 2"
               width="89"
               height="140"
-              :fill="v ? '#e84216' : '#403e3a'"
+              :fill="v ? '#e84216' : '#5f5b57'"
               stroke="#f4f1e8"
             />
             <text
@@ -161,13 +161,13 @@ onBeforeUnmount(() => engine?.destroy())
             </text>
           </g>
           <g v-if="index === 3" v-for="(v, j) in mode.values">
-            <rect :x="12 + j * 78" y="22" height="2" width="64" fill="#25221f" />
+            <rect :x="12 + j * 78" y="22" height="2" width="64" fill="#ccc7bd" />
             <rect
               :x="12 + j * 78"
               :y="372 - (350 * v) / mode.scale"
               width="64"
               :height="(350 * v) / mode.scale"
-              :fill="j === 5 ? '#e84216' : '#797369'"
+              :fill="j === 5 ? '#e84216' : '#e7ded3'"
             />
           </g>
         </svg>
@@ -223,14 +223,14 @@ onBeforeUnmount(() => engine?.destroy())
 </template>
 <style scoped>
 .story {
-  --tint: #bd3414;
-  --ink: #201e1b;
+  --tint: #ff865e;
+  --ink:#f6f1eb; --blue:var(--tint);
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100svh;
   color: var(--ink);
-  background: radial-gradient(ellipse at 73% 43%, #fcfbf5 5%, #efece3 73%);
+  background: radial-gradient(ellipse at 73% 43%, #292320 0%, #121315 45%, #0b0e10 83%);
 }
 .stage {
   display: grid;
@@ -246,7 +246,7 @@ section {
 .number {
   font-size: 14px;
   letter-spacing: 0.12em;
-  color: #5c574c;
+  color: #e4b69f;
   display: flex;
   align-items: center;
 }
@@ -280,7 +280,7 @@ h1 {
   letter-spacing: -0.052em;
 }
 .intro {
-  color: #524e46;
+  color: #c6c1bc;
   font-size: clamp(15px, 1.19vw, 23px);
   line-height: 1.86;
   max-width: 26em;
@@ -292,11 +292,11 @@ h1 {
   justify-content: space-between;
   gap: 8px;
   max-width: min(36vw, 540px);
-  border-top: 1px solid #32281738;
+  border-top: 1px solid #faf0dc36;
   padding-top: 2.2svh;
 }
 .stat {
-  color: #5a544a;
+  color: #c6bbb1;
   font-size: clamp(12px, 0.94vw, 16px);
 }
 .stat strong {
@@ -320,8 +320,8 @@ h1 {
   flex: none;
   gap: 0.58em;
   padding: 0.8em 1.28em;
-  background: #24211e;
-  color: white;
+  background: #f8dfc8;
+  color:#24180e;
   font-size: clamp(14px, 1vw, 20px);
   border-radius: 99px;
 }
@@ -330,7 +330,7 @@ h1 {
   transition: transform 0.6s ease;
 }
 .interact button:hover {
-  background: #ab3214;
+  background: #ff916c;
 }
 .interact button:hover i {
   transform: rotate(205deg);
@@ -388,7 +388,7 @@ figcaption {
   min-width: 58%;
   font-size: clamp(12px, 1.03vw, 19px);
   line-height: 36px;
-  color: #49453f;
+  color: #d8d1c8;
 }
 figcaption span {
   white-space: nowrap;
@@ -406,20 +406,20 @@ figcaption .red:before {
   background: #ed4114;
 }
 .scene2 figcaption span:not(.red):before {
-  background: #332f2a;
+  background: #8f8d89;
 }
 .chapters {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 0 var(--edge) 1.3svh;
-  border-top: 1px solid #32281738;
+  border-top: 1px solid #faf0dc36;
 }
 .chapters button {
   position: relative;
   min-height: 9svh;
   text-align: left;
   letter-spacing: 0.11em;
-  color: #595349;
+  color: #bbb5af;
 }
 .chapters b {
   font:
@@ -450,8 +450,8 @@ figcaption .red:before {
 }
 dialog {
   max-width: min(94vw, 1000px);
-  --blue: #31312d;
-  color: #122c34;
+  --blue: #ff9674;
+  color: #e4eef0;
   border-radius: 6px;
 }
 .ends {
@@ -469,7 +469,7 @@ h3 {
   margin-bottom: 1em;
 }
 .task {
-  color: #ae3313;
+  color: #ff9979;
   margin-top: 1.3em;
   font-weight: 600;
 }

@@ -174,7 +174,7 @@ legend {
 legend b {
   display: inline-grid;
   place-items: center;
-  background: var(--ink);
+  background:#325e73;
   color: white;
   width: 32px;
   height: 32px;
@@ -188,22 +188,22 @@ label {
   gap: 12px;
   margin: 6px 0;
   padding: 13px 16px;
-  background: white;
+  background:var(--panel);
   border: 1px solid transparent;
   overflow-wrap: anywhere;
   transition: background 0.2s;
 }
 label:hover,
 label.picked {
-  background: #e4eaff;
+  background: #173342;
   border-color: #8b9edb;
 }
 label.correct {
-  background: #daf9ed;
+  background: #104634;
   border-color: #00735b;
 }
 label.miss {
-  background: #ffefee;
+  background: #4b222c;
   border-color: #b73338;
 }
 input {
@@ -255,12 +255,12 @@ header,
   border-radius: 8px;
 }
 .rail .done {
-  background: #c9eedf;
-  color: #133643;
+  background: #20473e;
+  color: #d3fff4;
 }
 .rail [aria-current] {
-  background: var(--blue);
-  color: white;
+  background:var(--blue);
+  color:#092421;
 }
 .pager {
   justify-content: space-between;

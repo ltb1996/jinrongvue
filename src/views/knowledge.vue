@@ -31,7 +31,7 @@ const links = [
 const focused = computed(() => links.filter(([a, b]) => a === active.value || b === active.value))
 </script>
 <template>
-  <main>
+  <main class="academy">
     <Mast />
     <div class="wrap">
       <header>
@@ -84,7 +84,7 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
         <article aria-live="polite">
           <div :key="active">
             <h2>{{ names[active] }}</h2>
-            <span class="rating">{{ knowledge[active].price }}</span>
+            <span class="rating">{{ roles[active] }}</span>
             <p class="prose">
               {{ summary[active] }} <button class="link" @click="reading?.showModal()">详读 ↗</button>
             </p>
@@ -105,14 +105,14 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
           </div>
         </article>
       </div>
-      <p class="sub">连线说明原项目中各技术的协作方式。星级沿用课程重要程度，实验结果仅留在实验区。</p>
+      <p class="sub">点选节点查看协作关系。沿放款记录跟踪数据如何从模拟接口进入图表。</p>
     </div>
   </main>
 </template>
 <style scoped>
 main {
   min-height: 100svh;
-  background: #edf2ff;
+  background: #090f15;
 }
 .grid {
   display: grid;
@@ -124,7 +124,7 @@ main {
 .map {
   height: clamp(450px, 58vh, 710px);
   position: relative;
-  background: radial-gradient(#a3b3e1 0.9px, transparent 1px) center/14px 14px;
+  background: radial-gradient(#24313d 0.9px, transparent 1px) center/14px 14px;
   isolation: isolate;
 }
 .map > svg {
@@ -134,7 +134,7 @@ main {
   inset: 0;
 }
 line {
-  stroke: #a8b4d8;
+  stroke: #394b5a;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -154,7 +154,7 @@ line {
   display: grid;
   justify-items: center;
   font-size: 14px;
-  background: #edf2ff;
+  background: #090f15;
   white-space: nowrap;
 }
 span {
@@ -183,11 +183,11 @@ span {
 }
 .map button[aria-pressed='true'] span {
   background: var(--blue);
-  color: white;
+  color:#092130;
   box-shadow:
-    0 0 0 7px #edf2ff,
-    0 0 0 8px #889eed,
-    0 0 0 16px #cbd8fe85;
+    0 0 0 7px #090f15,
+    0 0 0 8px #61b7c5,
+    0 0 0 16px #79e6ed14;
 }
 h2 {
   font-size: clamp(36px, 4vw, 74px);
@@ -203,7 +203,7 @@ article button {
   text-align: left;
   font-size: 14px;
   padding: 12px 0;
-  border-top: 1px solid #b5c4e5;
+  border-top: 1px solid var(--line);
   width: 100%;
 }
 strong {
@@ -250,12 +250,12 @@ header {
   flex-wrap: wrap;
 }
 .trace {
-  color: #213cb8;
+  color: var(--blue);
   padding: 9px 0;
   border-bottom: 2px solid;
 }
 .trace:hover {
-  color: #14193f;
+  color: #e3f9ff;
 }
 .glyph {
   width: 34%;
@@ -372,5 +372,18 @@ article button {
   .trace {
     font-size: 14px;
   }
+}
+main { --blue: #86dafe }
+.map span { background: #101d29; border-color: #537490 }
+.map button { color: #d5ecfb; border-radius: 50% }
+.map { mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent) }
+.pulse { stroke-dasharray: 10 7; animation: dash 6s linear infinite }
+@media(min-width:931px) {
+ .wrap { padding-block: 5svh; max-width: none }
+ .grid { margin:4svh 0 0; }
+ .map { height: min(64svh,43vw); }
+ .map button,.rating,.trace,article button {font-size:clamp(14px,1.06vw,36px)}
+ .map span {width:clamp(88px,8.25vw,325px)}
+ article .prose {font-size:clamp(16px,1.28vw,40px)}
 }
 </style>

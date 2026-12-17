@@ -47,7 +47,7 @@ article {
   display: grid;
   gap: 20px;
   min-width: 0;
-  color: #151d3f;
+  color: var(--ink);
 }
 h2 {
   margin: 0 auto 0 0;

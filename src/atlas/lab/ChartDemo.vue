@@ -30,17 +30,17 @@ function render() {
     grid: props.limit
       ? { left: 35, right: 20, top: 12, bottom: 24 }
       : { left: 50, right: 28, top: 30, bottom: 38 },
-    xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
-    yAxis: { type: 'value', max: props.limit, splitNumber: props.limit ? 2 : 5 },
+    xAxis: { axisLabel:{color:'#c3dbe5'},type: 'category', data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] },
+    yAxis: { axisLabel:{color:'#c3dbe5'}, splitLine:{lineStyle:{color:'#324455'}},type: 'value', max: props.limit, splitNumber: props.limit ? 2 : 5 },
     series: [
       {
         data: props.values.map((value, i) => ({
           value,
           symbolSize: i === props.selected ? 13 : 7,
-          itemStyle: { color: i === props.selected ? '#bf5513' : '#2946ce' },
+          itemStyle: { color: i === props.selected ? '#ff9c5c' : '#6ae1d0' },
         })),
         type: 'line',
-        color: '#2946ce',
+        color: '#6ae1d0',
         symbol: 'circle',
         showAllSymbol: true,
       },

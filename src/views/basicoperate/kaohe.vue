@@ -46,7 +46,7 @@ h2 {
 }
 h2 + h2,
 h2:nth-of-type(2) {
-  color: #007561;
+  color: var(--mint);
 }
 p {
   line-height: 1.85;

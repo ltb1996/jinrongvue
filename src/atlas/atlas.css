@@ -308,3 +308,19 @@ main[tabindex='-1']:focus {
 ::view-transition-old(*) {
   pointer-events: none;
 }
+.academy {
+  color-scheme:dark;
+  --ink:#edf2f5; --quiet:#acbdc8; --blue:#76dcca; --fog:#0b1014; --panel:#151e25; --line:#304049;
+  color:var(--ink); background:var(--fog);
+}
+.academy .mast {background:#0a0d10;color:#e3e9ea;border-color:#252d32}
+.academy .mast .active::after {background:var(--blue);height:2px}
+.academy .mast .back {color:var(--quiet)}
+.academy .cta {background:var(--blue);color:#091315}
+.academy .cta:hover {background:#b3f4e7}
+.academy dialog {background:#111a21;border:1px solid #35404c;color:var(--ink)}
+.academy dialog::backdrop {background:#020508cc}
+.academy :is(input:not([type=range],[type=radio],[type=checkbox]),select) {background:#0c1219;color:var(--ink);border:1px solid #526571}
+.academy .link:hover {color:#dafff5}
+.academy :focus-visible {outline-color:#ffaf69}
+html:has(.academy, .wall, .finance-site) {background: #090d11}
