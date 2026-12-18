@@ -233,10 +233,8 @@ button:hover,
   padding: 4px 12px;
   z-index: 2;
   pointer-events: none;
-  font:
-    14px/1.6 Consolas,
-    'Microsoft YaHei',
-    sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
 }
 @media (max-width: 420px) {
   .adjust {

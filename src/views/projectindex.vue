@@ -282,10 +282,9 @@ section {
   }
 }
 h1 {
-  font:
-    700 min(5.34vw, 9svh, 107px) / 1.12 'Microsoft YaHei',
-    'PingFang SC',
-    sans-serif;
+  font-size: min(5.34vw, 9svh, 107px);
+  font-weight: 700;
+  line-height: 1.12;
   margin: 2.6svh 0;
   letter-spacing: -0.075em;
 }
@@ -315,9 +314,9 @@ h1 {
 .stat strong {
   display: block;
   color: var(--ink);
-  font:
-    520 clamp(28px, min(3.25vw, 6vh), 70px) / 1.28 'Segoe UI',
-    sans-serif;
+  font-size: clamp(28px, min(3.25vw, 6vh), 70px);
+  font-weight: 520;
+  line-height: 1.28;
   letter-spacing: -0.046em;
   margin: 0.25rem 0;
 }

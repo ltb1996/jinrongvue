@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="global-font">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -9,14 +9,19 @@
       * {
         box-sizing: border-box;
       }
+      /* 全局字体控制类：修改此处即可控制展示外壳页面字体 */
+      .global-font {
+        font-family: serif;
+        font-size: 16px;
+        line-height: 1.55;
+      }
       body {
         margin: 0;
         background: #080b0d;
         color: #eef4f6;
-        font:
-          16px/1.55 'Segoe UI',
-          'Microsoft YaHei',
-          sans-serif;
+        font-family: inherit;
+        font-size: 1rem;
+        line-height: inherit;
         color-scheme: dark;
       }
       header,

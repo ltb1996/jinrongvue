@@ -354,10 +354,8 @@ const maxNet = computed(() =>
   user-select: none;
 }
 text {
-  font:
-    600 13px 'Segoe UI',
-    'Microsoft YaHei',
-    sans-serif;
+  font-size: 13px;
+  font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;
   stroke: #111114;

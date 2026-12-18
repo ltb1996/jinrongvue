@@ -49,7 +49,9 @@ circle:hover {
   pointer-events: none;
 }
 b {
-  font: 600 clamp(42px, 6vw, 76px) / 1 'Segoe UI';
+  font-size: clamp(42px, 6vw, 76px);
+  font-weight: 600;
+  line-height: 1;
   letter-spacing: -0.05em;
 }
 </style>

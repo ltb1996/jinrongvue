@@ -10,6 +10,13 @@ const fade = (color: string, to: string) =>
     { offset: 0, color },
     { offset: 1, color: to },
   ])
+/** Reads the active global font family from the root element for ECharts rendering. */
+export function pageFont(): string {
+  return typeof document === 'undefined'
+    ? 'Segoe UI, Microsoft YaHei, sans-serif'
+    : getComputedStyle(document.documentElement).fontFamily || 'Segoe UI, Microsoft YaHei, sans-serif'
+}
+
 // Port of main's left-center, center-map, center-bottom, right-top and CapsuleChart.
 export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
   const flow = p.id === 'traffic',
@@ -32,7 +39,7 @@ export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
     animation: false,
     color: [cyan, amber, violet],
     tooltip,
-    textStyle: { color: ink, fontSize: f, fontFamily: 'Segoe UI, Microsoft YaHei, sans-serif' },
+    textStyle: { color: ink, fontSize: f, fontFamily: pageFont() },
   }
   const legend = {
     selectedMode: false,

@@ -10,16 +10,19 @@
   --quiet: #535e78;
   --mint: #a2f6d3;
   --edge: clamp(18px, 5vw, 96px);
-  font:
-    16px/1.6 'Segoe UI',
-    'Microsoft YaHei',
-    'PingFang SC',
-    Arial,
-    sans-serif;
   color: var(--ink);
   background: var(--fog);
   font-synthesis: weight;
   font-variant-numeric: tabular-nums;
+}
+/* 全局字体控制类：在 index.html 的 <html class="global-font"> 启用，全站只改这一处即可控制整个页面字体 */
+html.global-font,
+.global-font {
+  font-family: serif;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 body,
 h1,
@@ -216,7 +219,7 @@ dialog[open] {
   }
 }
 
-main[tabindex='-1']:focus {
+main[tabindex="-1"]:focus {
   outline: none;
 }
 .mast {
@@ -240,20 +243,20 @@ main[tabindex='-1']:focus {
 ::view-transition-new(root) {
   animation: through 0.48s cubic-bezier(0.18, 0.75, 0.2, 1) both;
 }
-[data-passage='fold']::view-transition-new(root) {
+[data-passage="fold"]::view-transition-new(root) {
   animation-name: unfold;
 }
-[data-passage='back']::view-transition-new(root) {
+[data-passage="back"]::view-transition-new(root) {
   animation: none;
   z-index: -1;
 }
-[data-passage='back']::view-transition-old(root) {
+[data-passage="back"]::view-transition-old(root) {
   animation: through 0.36s cubic-bezier(0.5, 0.08, 0.83, 0.4) reverse both;
 }
-[data-passage='ink']::view-transition-new(root) {
+[data-passage="ink"]::view-transition-new(root) {
   animation: develop 0.65s cubic-bezier(0.21, 0.72, 0.26, 1);
 }
-[data-passage='ink']::view-transition-group(artifact) {
+[data-passage="ink"]::view-transition-group(artifact) {
   animation-duration: 0.85s;
 }
 ::view-transition-old(artifact) {
@@ -309,23 +312,62 @@ main[tabindex='-1']:focus {
   pointer-events: none;
 }
 .academy {
-  color-scheme:dark;
-  --ink:#edf2f5; --quiet:#acbdc8; --blue:#76dcca; --fog:#0b1014; --panel:#151e25; --line:#304049;
-  color:var(--ink); background:var(--fog);
+  color-scheme: dark;
+  --ink: #edf2f5;
+  --quiet: #acbdc8;
+  --blue: #76dcca;
+  --fog: #0b1014;
+  --panel: #151e25;
+  --line: #304049;
+  color: var(--ink);
+  background: var(--fog);
 }
-.academy .mast {background:#0a0d10;color:#e3e9ea;border-color:#252d32}
-.academy .mast .active::after {background:var(--blue);height:2px}
-.academy .mast .back {color:var(--quiet)}
-.academy .cta {background:var(--blue);color:#091315}
-.academy .cta:hover {background:#b3f4e7}
-.academy dialog {background:#111a21;border:1px solid #35404c;color:var(--ink)}
-.academy dialog::backdrop {background:#020508cc}
-.academy :is(input:not([type=range],[type=radio],[type=checkbox]),select) {background:#0c1219;color:var(--ink);border:1px solid #526571}
-.academy .link:hover {color:#dafff5}
-.academy :focus-visible {outline-color:#ffaf69}
-html:has(.academy, .wall, .finance-site) {background: #090d11}
+.academy .mast {
+  background: #0a0d10;
+  color: #e3e9ea;
+  border-color: #252d32;
+}
+.academy .mast .active::after {
+  background: var(--blue);
+  height: 2px;
+}
+.academy .mast .back {
+  color: var(--quiet);
+}
+.academy .cta {
+  background: var(--blue);
+  color: #091315;
+}
+.academy .cta:hover {
+  background: #b3f4e7;
+}
+.academy dialog {
+  background: #111a21;
+  border: 1px solid #35404c;
+  color: var(--ink);
+}
+.academy dialog::backdrop {
+  background: #020508cc;
+}
+.academy
+  :is(input:not([type="range"], [type="radio"], [type="checkbox"]), select) {
+  background: #0c1219;
+  color: var(--ink);
+  border: 1px solid #526571;
+}
+.academy .link:hover {
+  color: #dafff5;
+}
+.academy :focus-visible {
+  outline-color: #ffaf69;
+}
+html:has(.academy, .wall, .finance-site) {
+  background: #090d11;
+}
 
-.mast dialog, dialog[aria-labelledby='uploadTitle'], dialog[aria-labelledby='settings'] {
+.mast dialog,
+dialog[aria-labelledby="uploadTitle"],
+dialog[aria-labelledby="settings"] {
   --ink: #edf2f5;
   --quiet: #acbdc8;
   --blue: #89e1f8;
@@ -337,9 +379,9 @@ html:has(.academy, .wall, .finance-site) {background: #090d11}
   border: 1px solid var(--line);
   font-size: 16px;
 }
-dialog[aria-labelledby='uploadTitle'] .cta {
+dialog[aria-labelledby="uploadTitle"] .cta {
   color: #081218;
 }
-dialog[aria-labelledby='uploadTitle'] .cta:hover {
+dialog[aria-labelledby="uploadTitle"] .cta:hover {
   background: #b3f4e7;
 }

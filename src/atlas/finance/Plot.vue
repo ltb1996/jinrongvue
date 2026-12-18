@@ -4,7 +4,7 @@ import { init, use, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { GridComponent, LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components'
 import { LineChart, BarChart, PieChart, RadarChart } from 'echarts/charts'
 import { SVGRenderer } from 'echarts/renderers'
-import { wallChart } from './wallCharts'
+import { pageFont, wallChart } from './wallCharts'
 import type { Panel } from './data'
 use([
   GridComponent,
@@ -36,7 +36,7 @@ function config(p: Panel, w: number): EChartsCoreOption {
   const common = {
     animation: false,
     color: colors,
-    textStyle: { fontFamily: 'Segoe UI, Microsoft YaHei, sans-serif', color: ink },
+    textStyle: { fontFamily: pageFont(), color: ink },
     tooltip: {
       trigger: 'item',
       renderMode: 'richText',
