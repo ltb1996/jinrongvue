@@ -1,10 +1,17 @@
 <template>
-  <img class="brand" src="@/assets/img/USYxiaohui.jpg" alt="三亚学院校徽" width="474" height="587" />
+  <img class="brand" src="@/assets/img/logo11.png" alt="三亚学院商学院" width="380" height="120" />
 </template>
 <style scoped>
 .brand {
+  display: block;
   width: auto;
-  height: 36px;
-  vertical-align: middle;
+  height: clamp(34px, 4.4svh, 44px);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+@media (max-width: 740px) {
+  .brand {
+    height: 30px;
+  }
 }
 </style>

@@ -18,7 +18,7 @@ function active(url: string) {
 </script>
 <template>
   <header class="mast">
-    <RouterLink to="/projectindex" aria-label="USY 项目介绍"><Brand /></RouterLink>
+    <RouterLink to="/projectindex" aria-label="三亚学院商学院 · USY 项目介绍"><Brand /></RouterLink>
     <nav aria-label="主导航">
       <RouterLink
         v-for="[title, url] in sections"
@@ -55,6 +55,12 @@ function active(url: string) {
 }
 .mast > a {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.mast > a:hover {
+  opacity: 0.9;
 }
 .back {
   font-size: 14px;
@@ -93,6 +99,7 @@ nav .active:after {
   .mast {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 42px 36px;
+    gap: 0 8px;
     font-size: min(14px, 3.8vw);
   }
   nav {

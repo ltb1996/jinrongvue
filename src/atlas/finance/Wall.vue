@@ -157,6 +157,9 @@ function trace(p: Panel, i: number) {
   border-color: #263441;
   font-size: clamp(12px, 0.74vw, 15px);
 }
+.wallNav :deep(.brand) {
+  height: clamp(30px, 4.4svh, 42px);
+}
 .wallNav :deep(.back) {
   font-size: inherit;
 }

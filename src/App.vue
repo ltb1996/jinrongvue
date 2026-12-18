@@ -31,7 +31,7 @@ provide('replayOpening', () => (opening.value = true))
   color: #e8f1f3;
 }
 .exhibit .mast .brand {
-  height: clamp(36px, 4.6svh, 82px);
+  height: clamp(34px, 4.6svh, 76px);
 }
 .exhibit .wall .clock {
   font-size: 0.94em;
@@ -205,6 +205,9 @@ provide('replayOpening', () => (opening.value = true))
 @media (max-width: 740px) {
   .exhibit .mast {
     min-height: 78px;
+  }
+  .exhibit .mast .brand {
+    height: 30px;
   }
 }
 @media (max-width: 740px) and (max-height: 790px) {

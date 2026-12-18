@@ -15,10 +15,12 @@ function show() {
 <template>
   <main class="gate">
     <section class="print">
-      <Brand />
-      <div class="caption">
-        <h1>金融数据可视化</h1>
-        <p>前端技术虚拟教学与实验平台</p>
+      <div class="heroTop">
+        <Brand />
+        <div class="caption">
+          <h1>金融数据可视化</h1>
+          <p>前端技术虚拟教学与实验平台</p>
+        </div>
       </div>
       <Intaglio :register="!!register" :stopped="paused || open" />
       <footer>
@@ -70,10 +72,20 @@ function show() {
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 20px;
   background:
     radial-gradient(ellipse at 63% 63%, #193341 0%, #14232d 34%, transparent 68%),
     #10171d;
   border-right: 1px solid #26333d;
+}
+.heroTop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(18px, 3.2svh, 42px);
+}
+.print :deep(.brand) {
+  height: clamp(38px, 4.8svh, 52px);
 }
 .print:before {
   content: '';
@@ -86,15 +98,13 @@ canvas {
   position: absolute;
   z-index: -1;
   left: 0;
-  top: 24%;
+  top: 27%;
   width: 100%;
-  height: 68%;
+  height: 65%;
   mask-image: linear-gradient(transparent, #000 10%, #000 93%, transparent);
 }
 .caption {
-  position: absolute;
-  top: 14%;
-  left: clamp(26px, 4vw, 76px);
+  position: relative;
 }
 h1 {
   font-size: clamp(32px, 3.65vw, 80px);
@@ -216,10 +226,18 @@ video {
     display: block;
   }
   .print {
-    height: clamp(180px, 25svh, 310px);
+    height: auto;
+    min-height: clamp(180px, 25svh, 310px);
     padding: 20px;
+    gap: 14px;
     border-right: 0;
     border-bottom: 1px solid #26333d;
+  }
+  .heroTop {
+    gap: 10px;
+  }
+  .print :deep(.brand) {
+    height: 32px;
   }
   .sheet {
     padding: 24px 7%;
@@ -281,8 +299,19 @@ video {
 }
 @media (max-width: 800px) and (max-height: 860px) {
   .print {
-    height: clamp(130px, 20svh, 170px);
-    padding: 12px 6%;
+    height: auto;
+    min-height: 0;
+    padding: 14px 6% 12px;
+    gap: 8px;
+  }
+  .heroTop {
+    gap: 6px;
+  }
+  .print :deep(.brand) {
+    height: 28px;
+  }
+  footer button {
+    min-height: 30px;
   }
   :deep(input),
   :deep(.cta),
