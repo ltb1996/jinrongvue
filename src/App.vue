@@ -31,11 +31,7 @@ provide('replayOpening', () => (opening.value = true))
   color: #e8f1f3;
 }
 .exhibit .mast .brand {
-  font-size: clamp(22px, 2vw, 68px);
-}
-.exhibit .mast .brand svg {
-  width: 1.15em;
-  height: 1.1em;
+  height: clamp(36px, 4.6svh, 82px);
 }
 .exhibit .wall .clock {
   font-size: 0.94em;

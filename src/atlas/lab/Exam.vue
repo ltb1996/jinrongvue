@@ -66,7 +66,6 @@ function download() {
       <button v-if="locked" class="rim" @click="emit('reset')">重新作答本课</button>
       <p class="sub" v-if="locked">仅清空本课答案，并解锁五科。</p>
       <button class="link" @click="download">导出本课习题 ↓</button>
-      <p class="sub">JSON 含当前选择与正确答案。</p>
     </aside>
     <section>
       <fieldset v-for="(q, j) in questions" v-show="j === index" :key="paper + q.id" :disabled="locked">

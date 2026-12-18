@@ -48,10 +48,18 @@ function show() {
 </template>
 <style scoped>
 .gate {
+  --ink: #edf3f7;
+  --quiet: #a6b4bf;
+  --blue: #8fddf4;
+  --line: #34424d;
+  --panel: #151d24;
+  --fog: #10171d;
   display: grid;
   grid-template-columns: 57% 1fr;
   min-height: 100svh;
-  background: #fff;
+  background: #0a0e12;
+  color: var(--ink);
+  color-scheme: dark;
 }
 .print {
   position: relative;
@@ -63,16 +71,16 @@ function show() {
   align-items: flex-start;
   justify-content: space-between;
   background:
-    radial-gradient(ellipse at 70% 77%, #fafffa 0%, #e6edff 39%, transparent 67%),
-    linear-gradient(135deg, #f0f4ff, #b0c4fc);
-  color: #182984;
+    radial-gradient(ellipse at 63% 63%, #193341 0%, #14232d 34%, transparent 68%),
+    #10171d;
+  border-right: 1px solid #26333d;
 }
 .print:before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: repeating-linear-gradient(90deg, #152ca00a 0 1px, transparent 1px 7.5vw);
+  background: repeating-linear-gradient(90deg, #b9e9ff0e 0 1px, transparent 1px 7.5vw);
 }
 canvas {
   position: absolute;
@@ -93,6 +101,7 @@ h1 {
   font-weight: 680;
 }
 .caption p {
+  color: var(--quiet);
   letter-spacing: 0.1em;
   margin-top: 8px;
 }
@@ -143,13 +152,18 @@ h2 {
   display: block;
   width: 100%;
   height: 50px;
-  background: #f7f8fc;
-  border: 1px solid #cfd5e7;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #50616e;
   border-radius: 7px;
   padding: 0 14px;
 }
+:deep(input::placeholder) {
+  color: #899ba9;
+}
 :deep(input:focus) {
-  outline: 3px solid #d6dfff;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
   border-color: var(--blue);
 }
 :deep(.cta),
@@ -159,6 +173,13 @@ h2 {
 }
 :deep(.cta) {
   margin-top: 28px;
+  color: #0a202a;
+}
+:deep(.cta:hover) {
+  background: #b8efff;
+}
+:deep([role='alert']) {
+  color: #ff9a9e;
 }
 :deep(.links) {
   display: flex;
@@ -182,8 +203,8 @@ h2 {
 }
 dialog {
   width: 900px;
-  background: #111837;
-  color: white;
+  background: var(--panel);
+  color: var(--ink);
 }
 video {
   margin-top: 18px;
@@ -197,6 +218,8 @@ video {
   .print {
     height: clamp(180px, 25svh, 310px);
     padding: 20px;
+    border-right: 0;
+    border-bottom: 1px solid #26333d;
   }
   .sheet {
     padding: 24px 7%;

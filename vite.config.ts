@@ -90,5 +90,8 @@ export default defineConfig({
     },
   },
   worker: { format: 'es' },
-  build: { outDir: 'dist' },
+  build: {
+    outDir: 'dist',
+    rollupOptions: { input: ['index.html', 'exhibit.html'] },
+  },
 })

@@ -28,16 +28,7 @@ onBeforeUnmount(() => clearInterval(timer))
     <label
       ><input type="checkbox" v-model="settings.indexConfig.rightBottomSwiper" /> 轮播经营现金记录</label
     >
-    <p class="sub">
-      大屏模式收紧间距，窄屏保持可读字号。指针停留或键盘聚焦时停止轮播，系统减弱动效时改为手动翻页。
-    </p>
-    <p class="sub">
-      {{
-        settings.volatile
-          ? '浏览器存储不可用，设置仅本次有效。'
-          : '在此浏览器保存显示偏好，导入内容仅本次查看有效。'
-      }}
-    </p>
+    <p v-if="settings.volatile" role="status">浏览器存储不可用，设置仅本次有效。</p>
     <footer>
       本机时间　{{ now.format('YYYY-MM-DD HH:mm:ss') }}　星期{{ '日一二三四五六'[now.day()]
       }}<br />原课件学期第 {{ week }} 周 · 2025-09-11 起，最多 20 周

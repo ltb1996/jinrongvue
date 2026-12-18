@@ -113,15 +113,8 @@ function activate(s: Snapshot) {
       <div>
         <h1 v-if="!overview">金融数据总览</h1>
         <strong v-else>金融数据分析</strong>
-        <p class="sub" role="status">
-          {{
-            snapshot
-              ? snapshot.file +
-                ' · 首表 ' +
-                snapshot.rows.length +
-                ' 行已应用于流量和两张现金表，另五项为模拟。'
-              : '课堂模拟数据 · 非实时'
-          }}
+        <p v-if="snapshot" class="sub" role="status">
+          {{ snapshot.file }} · 已导入 {{ snapshot.rows.length }} 行
         </p>
       </div>
       <button v-if="snapshot" class="link" @click="snapshot = null">恢复模拟数据</button>

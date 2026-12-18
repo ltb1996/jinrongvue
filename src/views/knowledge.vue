@@ -108,7 +108,6 @@ const focused = computed(() => links.filter(([a, b]) => a === active.value || b 
           </div>
         </article>
       </div>
-      <p class="sub">点选节点查看协作关系。沿放款记录跟踪数据如何从模拟接口进入图表。</p>
     </div>
   </main>
 </template>
@@ -363,9 +362,6 @@ article button {
   }
   article .row {
     margin-top: 9px;
-  }
-  .sub {
-    line-height: 1.5;
   }
 }
 @media (max-width: 410px) {

@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
 .slice,
 .sum {
   position: absolute;
-  font-size: min(3.2cqw, 8.5cqh);
+  font-size: min(2.8cqw, 7cqh, 17px);
   line-height: 1.45;
 }
 .sum {

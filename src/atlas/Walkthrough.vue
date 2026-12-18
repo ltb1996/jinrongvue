@@ -89,7 +89,6 @@ onMounted(async () => {
         {{ s }}
       </button>
     </nav>
-    <p class="sub">独立教学演示 · 使用成果页同一组模拟放款样本，金额单位待核。</p>
     <div class="grid">
       <section>
         <label

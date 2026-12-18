@@ -14,7 +14,10 @@ const fade = (color: string, to: string) =>
 export function wallChart(p: Panel, w: number, h: number): EChartsCoreOption {
   const flow = p.id === 'traffic',
     loan = p.id === 'loans'
-  const f = Math.max(h < 105 ? 8 : 10, Math.min(w / (flow || loan ? 42 : 32), h / (flow ? 24 : 13)))
+  const f = Math.max(
+    h < 105 ? 8 : 10,
+    Math.min(w / (flow || loan ? 49 : 38), h / (flow ? 29 : 15), 17),
+  )
   const keys = p.points.map((pt) => pt.key)
   const values = (i: number) => p.points.map((pt) => pt.values[i])
   const tooltip = {

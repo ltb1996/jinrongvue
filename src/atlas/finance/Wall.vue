@@ -31,7 +31,7 @@ const titles = {
   clients: '中国银行客户统计',
   trades: '中国银行交易金额分布',
   balances: '数据统计图 · 现金余额',
-  traffic: '实时流量检测',
+  traffic: '实时流量监测',
   loans: '放款情况统计',
   radar: '金融科技发展能力雷达图',
   products: '产品户均贷款余额',
@@ -88,13 +88,8 @@ function trace(p: Panel, i: number) {
         <section v-for="p in col" :key="p.id" :data-wall="p.id">
           <template v-if="p.id === 'traffic'">
             <h2>
-              <button @click="view(p)">{{ titles.traffic }}<small>（教学演示）</small></button>
+              <button @click="view(p)">{{ titles.traffic }}</button>
             </h2>
-            <p class="origin">
-              {{
-                finance.snapshot ? '首表流量和两张现金表 · 另五项模拟' : '课堂模拟数据 · 非实时'
-              }}　·　单位及业务口径待核
-            </p>
             <BorderBox13 class="flowbox">
               <div class="peak">
                 <span v-for="pk in peaks" :key="pk.name"
@@ -109,7 +104,7 @@ function trace(p: Panel, i: number) {
           </template>
           <ItemWrap
             v-else
-            :title="p.id === 'balances' && !p.excel ? '数据统计图 · 现金余额（重复样本）' : titles[p.id]"
+            :title="titles[p.id]"
           >
             <button
               class="inspectPanel"
@@ -127,7 +122,6 @@ function trace(p: Panel, i: number) {
             </div>
             <div
               v-else-if="p.id === 'balances' || p.id === 'cash'"
-              :class="{ ledger: p.id === 'balances' }"
             >
               <WallRows
                 :panel="p"
@@ -139,9 +133,6 @@ function trace(p: Panel, i: number) {
                 :hold="upload || !!inspect || (!!home && !running)"
                 @select="view(p, $event)"
               />
-              <span v-if="p.id === 'balances'" class="discrepancy"
-                >* 表示净增加额与期末减期初不符，点行核对</span
-              >
             </div>
             <Plot v-else wall :panel="p" @select="view(p, $event)" />
           </ItemWrap>
@@ -164,6 +155,10 @@ function trace(p: Panel, i: number) {
   color: #e3edf2;
   background: #090d11;
   border-color: #263441;
+  font-size: clamp(12px, 0.74vw, 15px);
+}
+.wallNav :deep(.back) {
+  font-size: inherit;
 }
 .wallNav :deep(nav .active::after) {
   height: 2px;
@@ -189,7 +184,7 @@ function trace(p: Panel, i: number) {
     url('@/assets/img/pageBg.png') center/cover #040913;
   color: #e4f4ff;
   padding: 1.2svh 0.84vw 1.05svh;
-  font-size: max(11px, 0.83vw);
+  font-size: clamp(10px, 0.68vw, 16px);
 }
 .wall.tight {
   --gap: 0.45svh;
@@ -219,7 +214,7 @@ function trace(p: Panel, i: number) {
   transform: rotate(180deg);
 }
 h1 {
-  font-size: calc(2.19 * var(--u));
+  font-size: calc(2 * var(--u));
   font-weight: 750;
   letter-spacing: 0.13em;
   margin-bottom: 0.45em;
@@ -296,7 +291,7 @@ section {
   line-height: 1;
 }
 .wall :deep(.title-inner) {
-  font-size: calc(1.19 * var(--u));
+  font-size: calc(0.88 * var(--u));
   letter-spacing: 0.05em;
   -webkit-text-fill-color: #a2e7ff;
   background: none;
@@ -315,19 +310,6 @@ section {
 .wall :deep(.item_title_content) > div:not(.rings, .plot) {
   height: 100%;
 }
-.ledger {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-.discrepancy {
-  color: #ffcf90;
-  font-size: max(8px, 0.74vw);
-  text-align: center;
-  padding-top: 0.3em;
-}
-[data-wall='balances'] :deep(.title-inner) {
-  font-size: calc(1.05 * var(--u));
-}
 .inspectPanel {
   position: absolute;
   right: 1.35vw;
@@ -339,41 +321,18 @@ section {
 }
 [data-wall='traffic'] {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 0.6svh;
   text-align: center;
   grid-template-columns: minmax(0, 1fr);
 }
 h2 {
-  font-size: calc(1.7 * var(--u));
+  font-size: calc(1.46 * var(--u));
   color: #aff6ff;
   letter-spacing: 0.16em;
 }
-h2 small {
-  font-size: 0.62em;
-  letter-spacing: 0.02em;
-  color: #b6d6e8;
-}
 h2 button {
   letter-spacing: inherit;
-}
-h2::before,
-h2::after {
-  content: '';
-  display: inline-block;
-  width: 0.46em;
-  height: 0.64em;
-  border-inline: 0.15em solid #60dbff;
-  transform: skew(-27deg);
-  margin: 0 0.8em;
-  opacity: 0.84;
-}
-h2::after {
-  transform: skew(27deg);
-}
-.origin {
-  color: #a9c6de;
-  font-size: max(11px, 0.78vw);
-  margin: 0.22em 0 0.48em;
 }
 .flowbox :deep(.dv-border-box-content) {
   grid-template-rows: auto minmax(0, 1fr);
@@ -403,7 +362,7 @@ h2::after {
 }
 .rings button {
   width: 25%;
-  font-size: 0.89vw;
+  font-size: calc(0.8 * var(--u));
   white-space: nowrap;
   color: #63f7ed;
 }
@@ -413,7 +372,7 @@ h2::after {
   width: min(90%, 10.4svh);
   aspect-ratio: 1;
   margin: 0 auto 2svh;
-  font-size: calc(1.15 * var(--u));
+  font-size: calc(1.12 * var(--u));
   font-weight: 650;
   background: center / contain no-repeat url('@/assets/img/left_top_lan.png');
 }
@@ -452,7 +411,7 @@ h2::after {
 }
 @media (min-width: 881px) and (max-height: 540px) {
   .crest h1 {
-    font-size: min(2.1vw, 4.7svh);
+    font-size: min(1.9vw, 4.5svh);
     margin: 0 0 0.1em;
   }
   .actions,
@@ -464,7 +423,7 @@ h2::after {
     padding: 0.2em 0.6em;
   }
   .wall :deep(.title-inner) {
-    font-size: 1.07vw;
+    font-size: 0.88vw;
   }
   .wall :deep(.dv-border-box-content) {
     padding-block: 0.9svh 1.8svh;
@@ -486,12 +445,8 @@ h2::after {
     font-size: 14px;
   }
   h2 {
-    font-size: clamp(18px, 5.25vw, 27px);
+    font-size: clamp(18px, 4.75vw, 25px);
     white-space: nowrap;
-  }
-  h2::before,
-  h2::after {
-    margin-inline: 0.32em;
   }
   .crest::before,
   .crest::after {
@@ -539,12 +494,8 @@ h2::after {
     grid-template-rows: auto minmax(0, 1fr);
     padding: 22px 10px 16px;
   }
-  .wall :deep(.title-inner),
-  [data-wall='balances'] :deep(.title-inner) {
+  .wall :deep(.title-inner) {
     font-size: clamp(13px, 4vw, 18px);
-  }
-  .discrepancy {
-    font-size: 11px;
   }
   .inspectPanel {
     top: 12px;

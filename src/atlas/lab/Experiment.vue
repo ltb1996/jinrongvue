@@ -213,9 +213,6 @@ async function run() {
     <SourcePane class="script" :code="code" :editable="id === 2" @change="input = $event" @run="run" />
     <section class="result">
       <h3>{{ labels[id - 1] }}</h3>
-      <p v-if="id !== 2" class="sub">
-        {{ id === 5 ? 'params 写法 · 只走本地适配器' : '更改参数后重新运行示例。' }}
-      </p>
       <label v-if="id !== 2"
         >{{ ['初始消息', '', '七天的数值', '年龄范围', '用户 ID'][id - 1]
         }}<input type="text" v-model="input" maxlength="140" @keydown.enter="run"

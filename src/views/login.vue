@@ -44,4 +44,4 @@ const help=shallowRef(false)
         />
       </div>
       <button type="submit" class="cta">登录</button>
-    </form><p role="alert" style="color:#ac2633">{{ state.errorMessage }}</p><div class="links"><RouterLink class="link" to="/register">用户注册</RouterLink><button type="button" :aria-expanded="help" @click="help=!help">忘记密码？</button></div><p v-if="help" class="sub">本地演示未接入账户找回。请联系授课教师，或使用访客入口。</p></Gateway></template>
+    </form><p role="alert">{{ state.errorMessage }}</p><div class="links"><RouterLink class="link" to="/register">用户注册</RouterLink><button type="button" :aria-expanded="help" @click="help=!help">忘记密码？</button></div><p v-if="help" class="sub">本地演示未接入账户找回。请联系授课教师，或使用访客入口。</p></Gateway></template>

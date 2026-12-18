@@ -5,7 +5,6 @@ import { iceSound } from '../ice/sound'
 import { trace } from '../ice/trace'
 import { loop } from '../ice/loop'
 import type { Point } from '../ice/frost'
-import Brand from '../Brand.vue'
 const emit = defineEmits<{ skip: [] }>()
 const router = useRouter(),
   canvas = ref<HTMLCanvasElement>(),
@@ -169,7 +168,7 @@ function reveal(p: Point) {
       <strong>在冰上画一个圈</strong>
     </div>
     <header>
-      <Brand /><button @click="audio">♫ 声音{{ sound ? '开' : '关' }}</button
+      <button @click="audio">♫ 声音{{ sound ? '开' : '关' }}</button
       ><button @click="$emit('skip')">跳过开场 →</button>
     </header>
     <footer>
@@ -221,10 +220,8 @@ footer {
 }
 header {
   top: 4vh;
+  justify-content: flex-end;
   text-shadow: 0 1px 7px #0c3a36;
-}
-header .brand {
-  margin-right: auto;
 }
 button {
   min-height: 42px;

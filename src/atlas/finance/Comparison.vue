@@ -12,9 +12,6 @@ import { delta } from './decimal'
     <div class="row">
       <button class="rim" v-if="anchor == null" @click="anchor = position">固定本条作比较</button>
       <button v-else class="link" @click="anchor = undefined">取消比较</button>
-      <span class="sub">{{
-        base ? '在表中选择另一条，查看同一列的数值差。' : '可在本表内任选两条记录对比。'
-      }}</span>
     </div>
     <template v-if="base">
       <p class="sub">

@@ -78,14 +78,14 @@ onMounted(() => {
       ctx.closePath()
       ctx.strokeStyle =
         i % 15 === 0
-          ? '#fbfcff'
+          ? '#ccf4ff'
           : 'rgba(' +
-            Math.round(9 + 40 * light) +
+            Math.round(49 + 70 * light) +
             ',' +
-            Math.round(37 + 53 * light) +
+            Math.round(118 + 79 * light) +
             ',' +
-            Math.round(146 + 109 * light) +
-            ',.86)'
+            Math.round(155 + 76 * light) +
+            ',.74)'
       ctx.lineWidth = ((i % 15 === 0 ? 1.6 : 1.03) * Math.min(lean ? 1.25 : 2, devicePixelRatio)) / scale
       ctx.stroke()
     }

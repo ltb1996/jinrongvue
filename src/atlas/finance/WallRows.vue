@@ -114,20 +114,20 @@ button {
   grid-template-columns: 9% 1fr;
   align-items: center;
   text-align: left;
-  font-size: min(3.7cqw, calc(34cqh / var(--rows)));
+  font-size: min(3.1cqw, calc(29cqh / var(--rows)), 17px);
   line-height: 1.26;
   border-bottom: 1px dashed #559bc57a;
   color: #d0e1ef;
 }
 .cash button {
-  font-size: min(3.41cqw, calc(23cqh / var(--rows)));
+  font-size: min(2.95cqw, calc(20cqh / var(--rows)), 17px);
 }
 .sheet button {
-  font-size: min(3.1cqw, calc(22cqh / var(--rows)));
+  font-size: min(2.85cqw, calc(20cqh / var(--rows)), 17px);
   grid-template-columns: 12% 1fr;
 }
 .sheet.cash button {
-  font-size: min(3.05cqw, calc(17cqh / var(--rows)));
+  font-size: min(2.7cqw, calc(16cqh / var(--rows)), 17px);
 }
 button > span > span {
   white-space: nowrap;

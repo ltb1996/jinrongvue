@@ -66,4 +66,4 @@ onUnmounted(()=>window.clearTimeout(timer))
         />
       </div>
       <button type="submit" class="cta" :disabled="success">注册</button>
-    </form><p role="status" v-if="success">{{ state.correctMessage }}</p><p role="alert" style="color:#ac2633">{{ state.errorMessage }}</p><div class="links"><RouterLink to="/login" class="link">返回登录</RouterLink></div></Gateway></template>
+    </form><p role="status" v-if="success">{{ state.correctMessage }}</p><p role="alert">{{ state.errorMessage }}</p><div class="links"><RouterLink to="/login" class="link">返回登录</RouterLink></div></Gateway></template>

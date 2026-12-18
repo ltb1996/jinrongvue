@@ -333,11 +333,7 @@ onBeforeUnmount(() => engine?.destroy())
         >拖动旋转视角　·　点还原查看读数</span
       >
       <div v-if="reading" class="record transcript" :inert="task.zoom > 1.2 && !task.skip && !failed">
-        <div class="eyebrow">
-          {{ p.excel ? '首表' : '课堂样本' }}　/　{{ p.title }}　·　点选文字或数值<span class="hint"
-            >，按住 Shift 可多选</span
-          >
-        </div>
+        <div class="eyebrow">{{ p.excel ? '首表' : '课堂样本' }}　/　{{ p.title }}</div>
         <div class="fields" @mousedown.shift.prevent @mouseup="readSelection">
           <p
             v-for="entry in paragraphs"
@@ -381,7 +377,7 @@ onBeforeUnmount(() => engine?.destroy())
         </div>
       </div>
       <div v-else class="record" :inert="task.zoom > 1.2 && !task.skip && !failed">
-        <div class="eyebrow">01　/　{{ p.excel ? '首表' : '模拟' }} · {{ row.line }}　点选字段</div>
+        <div class="eyebrow">{{ p.excel ? '首表' : '模拟' }} · 第 {{ row.line }} 行</div>
         <h2>{{ p.title }}</h2>
         <div class="fields" :class="{ words: wordTargets && !paired }">
           <button
@@ -401,8 +397,7 @@ onBeforeUnmount(() => engine?.destroy())
       <div class="dock"></div>
       <div class="outcome" :inert="task.zoom > 1.2 && !task.skip && !failed">
         <div class="eyebrow">
-          <span v-if="lastRead">{{ lastRead.key }}</span
-          ><span v-else>02</span>　/　{{ computedLoan ? '新增占比' : '字段取值' }}
+          <span v-if="lastRead">{{ lastRead.key }}　/　</span>{{ computedLoan ? '新增占比' : '字段取值' }}
         </div>
         <strong :class="{ ratio: computedLoan }">{{
           stage >= 4 || task.skip || reversed || lastRead ? result : '等待读取'
@@ -1230,9 +1225,6 @@ form button,
     height: auto;
     min-height: clamp(300px, calc(100svh - 392px), 537px);
     grid-template-rows: auto minmax(120px, auto);
-  }
-  .patrol .hint {
-    display: none;
   }
   .patrol .transcript {
     width: 100%;
