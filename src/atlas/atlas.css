@@ -10,10 +10,21 @@
   --quiet: #535e78;
   --mint: #a2f6d3;
   --edge: clamp(18px, 5vw, 96px);
+  --mast-h: clamp(48px, 7svh, 74px);
   color: var(--ink);
   background: var(--fog);
   font-synthesis: weight;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 740px) {
+  :root {
+    --mast-h: 78px;
+  }
+}
+@media (max-width: 740px) and (max-height: 790px) {
+  :root {
+    --mast-h: 46px;
+  }
 }
 /* 全局字体控制类：在 index.html 的 <html class="global-font"> 启用，全站只改这一处即可控制整个页面字体 */
 html.global-font,
@@ -322,17 +333,8 @@ main[tabindex="-1"]:focus {
   color: var(--ink);
   background: var(--fog);
 }
-.academy .mast {
-  background: #0a0d10;
-  color: #e3e9ea;
-  border-color: #252d32;
-}
 .academy .mast .active::after {
   background: var(--blue);
-  height: 2px;
-}
-.academy .mast .back {
-  color: var(--quiet);
 }
 .academy .cta {
   background: var(--blue);

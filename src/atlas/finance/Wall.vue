@@ -151,28 +151,12 @@ function trace(p: Panel, i: number) {
   </main>
 </template>
 <style scoped>
-.wallNav {
-  color: #e3edf2;
-  background: #090d11;
-  border-color: #263441;
-  font-size: clamp(12px, 0.74vw, 15px);
-}
-.wallNav :deep(.brand) {
-  height: clamp(30px, 4.4svh, 42px);
-}
-.wallNav :deep(.back) {
-  font-size: inherit;
-}
 .wallNav :deep(nav .active::after) {
-  height: 2px;
   background: #75def7;
 }
 @media (min-width: 881px) and (aspect-ratio > 6/5) {
-  .wallNav {
-    min-height: clamp(40px, 7svh, 74px);
-  }
   .wallNav + .wall {
-    height: calc(100dvh - clamp(40px, 7svh, 74px));
+    height: calc(100dvh - var(--mast-h));
   }
 }
 .wall {

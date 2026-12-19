@@ -2,7 +2,7 @@
   background: #0b0b0e;
   color: #eee;
   max-width: 2100px;
-  min-height: calc(100svh - clamp(48px, 7svh, 74px));
+  min-height: calc(100svh - var(--mast-h));
 }
 .finance-site .board > header {
   color: #eee;
@@ -33,7 +33,7 @@
   background: #1a1a1e;
 }
 .finance-site .board.overview {
-  --top: clamp(48px, 7svh, 74px);
+  --top: var(--mast-h);
   display: grid;
   grid-template-columns: clamp(122px, 12.6vw, 240px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -166,10 +166,10 @@
 }
 @media (max-width: 740px) {
   .finance-site .board {
-    min-height: calc(100svh - 78px);
+    min-height: calc(100svh - var(--mast-h));
   }
   .finance-site .board.overview {
-    --top: 78px;
+    --top: var(--mast-h);
     grid-template-rows: auto 36px minmax(0, 1fr);
     min-height: 575px;
   }
@@ -204,10 +204,10 @@
 }
 @media (max-width: 740px) and (max-height: 790px) {
   .finance-site .board.overview {
-    --top: 46px;
+    --top: var(--mast-h);
   }
   .finance-site .board {
-    min-height: calc(100svh - 46px);
+    min-height: calc(100svh - var(--mast-h));
   }
 }
 .finance-site .board:not(.overview) > .spider {

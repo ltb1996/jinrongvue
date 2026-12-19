@@ -5,7 +5,7 @@
 .brand {
   display: block;
   width: auto;
-  height: clamp(34px, 4.4svh, 44px);
+  height: clamp(30px, 4.4svh, 44px);
   object-fit: contain;
   flex-shrink: 0;
 }

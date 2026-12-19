@@ -49,8 +49,11 @@ function active(url: string) {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: clamp(57px, 8.2svh, 78px);
-  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  height: var(--mast-h);
+  min-height: var(--mast-h);
+  background: #0a0d10;
+  color: #e3e9ea;
+  border-bottom: 1px solid #252d32;
   font-size: 15px;
 }
 .mast > a {
@@ -64,6 +67,7 @@ function active(url: string) {
 }
 .back {
   font-size: 14px;
+  color: #acbdc8;
   justify-self: end !important;
 }
 nav {
@@ -83,7 +87,7 @@ nav a:after {
   bottom: 0;
   background: currentColor;
   width: 100%;
-  height: 3px;
+  height: 2px;
   transform: scaleX(0);
   transition: transform 0.4s cubic-bezier(0.17, 0.9, 0.32, 1);
   transform-origin: left;
@@ -98,7 +102,7 @@ nav .active:after {
 @media (max-width: 740px) {
   .mast {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 42px 36px;
+    grid-template-rows: 42px 1fr;
     gap: 0 8px;
     font-size: min(14px, 3.8vw);
   }
@@ -124,8 +128,7 @@ dialog a {
 @media (max-width: 740px) and (max-height: 790px) {
   .mast {
     grid-template-columns: 1fr auto 1fr;
-    grid-template-rows: 45px;
-    min-height: 45px;
+    grid-template-rows: 1fr;
   }
   nav {
     display: none;

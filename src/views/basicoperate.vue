@@ -45,7 +45,7 @@ main {
   gap: 8vw;
   align-items: center;
   margin: auto;
-  min-height: calc(100svh - 78px);
+  min-height: calc(100svh - var(--mast-h));
   padding: 5vh var(--edge);
   max-width: 1720px;
 }

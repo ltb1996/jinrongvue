@@ -521,7 +521,7 @@ nav button:nth-child(6) {
 .exploring {
   background: #09121b;
   color: #ecf5f4;
-  min-height: calc(100svh - clamp(57px, 8.2svh, 78px));
+  min-height: calc(100svh - var(--mast-h));
 }
 .exploring header .sub,
 .exploring header > .link {
@@ -584,12 +584,12 @@ nav button:nth-child(6) {
     font-size: 13px;
   }
   .exploring {
-    min-height: calc(100svh - 78px);
+    min-height: calc(100svh - var(--mast-h));
   }
 }
 @media (max-width: 740px) and (max-height: 790px) {
   .exploring {
-    min-height: calc(100svh - 46px);
+    min-height: calc(100svh - var(--mast-h));
   }
 }
 </style>

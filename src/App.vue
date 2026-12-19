@@ -24,11 +24,13 @@ provide('replayOpening', () => (opening.value = true))
   }
 }
 .exhibit .mast {
-  background: #090d11;
-  min-height: clamp(48px, 7svh, 130px);
   font-size: clamp(14px, 1.15vw, 40px);
   padding-inline: 3.2vw;
-  color: #e8f1f3;
+}
+@media (min-width: 741px) {
+  .exhibit {
+    --mast-h: clamp(48px, 7svh, 130px);
+  }
 }
 .exhibit .mast .brand {
   height: clamp(34px, 4.6svh, 76px);
@@ -103,7 +105,7 @@ provide('replayOpening', () => (opening.value = true))
     padding: 1.45vw;
   }
   .exhibit .finance-site .board.overview {
-    --top: clamp(48px, 7svh, 130px);
+    --top: var(--mast-h);
     max-width: none;
   }
   .exhibit
@@ -203,16 +205,8 @@ provide('replayOpening', () => (opening.value = true))
   }
 }
 @media (max-width: 740px) {
-  .exhibit .mast {
-    min-height: 78px;
-  }
   .exhibit .mast .brand {
     height: 30px;
-  }
-}
-@media (max-width: 740px) and (max-height: 790px) {
-  .exhibit .mast {
-    min-height: 46px;
   }
 }
 </style>
